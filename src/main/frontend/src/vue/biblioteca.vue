@@ -119,7 +119,8 @@
         <template v-slot:header="{ column }">
           {{ column.label }}
           <br/>
-          <b-tooltip class="onlyFilter" :label="soloAutoresFavoritos?'Click para todos los autores':'Click para solo autores favoritos'" position="is-left" dashed>
+          <!-- .stop: el clic als interruptors de les capçaleres no ha d'ordenar la columna -->
+          <b-tooltip class="onlyFilter" @click.native.stop :label="soloAutoresFavoritos?'Click para todos los autores':'Click para solo autores favoritos'" position="is-left" dashed>
             <b-switch v-model="soloAutoresFavoritos" @input="cambioAutoresFavoritos()" />          
           </b-tooltip>
         </template>
@@ -147,7 +148,7 @@
         <template v-slot:header="{ column }">
           {{ column.label }}
           <br/>
-          <b-tooltip class="onlyFilter" :label="soloIdiomasFavoritos?'Click para todos los idiomas':'Click para solo idiomas favoritos'" position="is-left" dashed>
+          <b-tooltip class="onlyFilter" @click.native.stop :label="soloIdiomasFavoritos?'Click para todos los idiomas':'Click para solo idiomas favoritos'" position="is-left" dashed>
             <b-switch v-model="soloIdiomasFavoritos" @input="cambioIdiomasFavoritos()"/>          
           </b-tooltip>
         </template>
@@ -169,7 +170,7 @@
         <template v-slot:header="{ column }">
           {{ column.label }}
           <br/>
-          <b-tooltip class="onlyFilter" :label="soloGenerosFavoritos?'Click para todos los géneros':'Click para solo géneros favoritos'" position="is-top" dashed>
+          <b-tooltip class="onlyFilter" @click.native.stop :label="soloGenerosFavoritos?'Click para todos los géneros':'Click para solo géneros favoritos'" position="is-top" dashed>
             <b-switch v-model="soloGenerosFavoritos" @input="cambioGenerosFavoritos()" />          
           </b-tooltip>
         </template>
@@ -202,7 +203,7 @@
         <template v-slot:header="{ column }">
           {{ column.label }}
           <br/>
-          <b-tooltip v-if="fechaBase" class="onlyFilter" :label="soloNovedades?'Mostrando novedades posteriores a ' + fechaBase.toLocaleDateString() + ', click para mostrar todos los libros':'Click para mostrar las novedades posteriores a ' + fechaBase.toLocaleDateString()" position="is-top" dashed>
+          <b-tooltip v-if="fechaBase" class="onlyFilter" @click.native.stop :label="soloNovedades?'Mostrando novedades posteriores a ' + fechaBase.toLocaleDateString() + ', click para mostrar todos los libros':'Click para mostrar las novedades posteriores a ' + fechaBase.toLocaleDateString()" position="is-top" dashed>
             <b-switch v-model="soloNovedades" @input="cambioNovedades()"/>          
           </b-tooltip>
         </template>
@@ -226,7 +227,7 @@
         <template v-slot:header="{ column }">
           {{ column.label }}
           <br/>
-          <b-tooltip class="onlyFilter" :label="soloNoEnPropiedad?'Click para mostrar también los que tengo':'Click para ocultar los que tengo'" position="is-left" dashed>
+          <b-tooltip class="onlyFilter" @click.native.stop :label="soloNoEnPropiedad?'Click para mostrar también los que tengo':'Click para ocultar los que tengo'" position="is-left" dashed>
           <b-switch v-model="soloNoEnPropiedad" @input="cambioSoloNoEnPropiedad()" v-if="integracioncalibre"/>          
           </b-tooltip>
         </template>
@@ -249,7 +250,7 @@
         <template v-slot:header="{ column }">
           {{ column.label }}
           <br/>
-          <b-tooltip class="onlyFilter" :label="ocultarDescartados?'Click para mostrar también los descartados':'Click para ocultar los descartados'" position="is-left" dashed>
+          <b-tooltip class="onlyFilter" @click.native.stop :label="ocultarDescartados?'Click para mostrar también los descartados':'Click para ocultar los descartados'" position="is-left" dashed>
           <b-switch v-model="ocultarDescartados" @input="cambioOcultarDescartados()" />          
           </b-tooltip>
         </template>

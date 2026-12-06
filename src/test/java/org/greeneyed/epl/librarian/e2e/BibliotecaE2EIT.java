@@ -62,6 +62,12 @@ class BibliotecaE2EIT extends BaseE2E {
             new String[] { "El nombre del viento", "El temor de un hombre sabio" }));
   }
 
+  static Stream<Arguments> interruptorsCapcalera() {
+    return Stream.of(Arguments.of(ColumnaLlibres.AUTOR, "favoritos_autores=true"), Arguments.of(ColumnaLlibres.IDIOMA, "favoritos_idiomas=true"),
+        Arguments.of(ColumnaLlibres.GENERES, "favoritos_generos=true"), Arguments.of(ColumnaLlibres.PUBLICACIO, "filtro_fecha=&"),
+        Arguments.of(ColumnaLlibres.CALIBRE, "solo_no_en_propiedad=true"), Arguments.of(ColumnaLlibres.DESCART, "ocultar_descartados=true"));
+  }
+
   static Stream<Arguments> ordenacions() {
     return Stream.of(Arguments.of(ColumnaLlibres.AUTOR, ColumnaLlibres.AUTOR, DadesProvaE2E.AUTOR_COLLECTIU),
         Arguments.of(ColumnaLlibres.COLLECCIO, ColumnaLlibres.COLLECCIO, ""), Arguments.of(ColumnaLlibres.IDIOMA, ColumnaLlibres.IDIOMA, "Catalán"),
@@ -158,12 +164,8 @@ class BibliotecaE2EIT extends BaseE2E {
     assertThat(biblioteca.titols()).hasCount(16);
   }
 
-  /**
-   * El clic a l'interruptor arriba també a la capçalera, de manera que, a més de
-   * mostrar tots els llibres, ordena per data de publicació.
-   */
   @Test
-  void novetats_desactivarInterruptor_mostraTotsElsLlibresOrdenatsPerPublicacio() {
+  void novetats_desactivarInterruptor_mostraTotsElsLlibresSenseCanviarOrdre() {
     SeccioBiblioteca biblioteca = obreBiblioteca();
     assertThat(biblioteca.titols()).hasCount(15);
 
@@ -172,11 +174,28 @@ class BibliotecaE2EIT extends BaseE2E {
     assertThat(biblioteca.interruptor(ColumnaLlibres.PUBLICACIO)).not()
         .isChecked();
     assertThat(biblioteca.titols()
-        .first()).hasText("Le Petit Prince");
+        .last()).hasText("Good Omens");
     biblioteca.taula()
         .seguentPagina();
-    assertThat(biblioteca.titols()).hasText(new String[] { "Antología de relatos 4", "Antología de relatos 5", "Antología de relatos 6",
-        "Antología de relatos 7", "Antología de relatos 8" });
+    assertThat(biblioteca.titols()).hasText(new String[] { "La plaça del Diamant", "Le Petit Prince", "Mirall trencat", "The Colour of Magic", "Yo, robot" });
+  }
+
+  @ParameterizedTest
+  @MethodSource("interruptorsCapcalera")
+  void interruptorCapcalera_commutar_filtraSenseCanviarOrdenacio(ColumnaLlibres columna,
+      String parametreFiltre) {
+    modificaSumari(AMB_CALIBRE);
+    SeccioBiblioteca biblioteca = obreBiblioteca();
+    assertThat(biblioteca.titols()).hasCount(15);
+    List<Request> peticions = registraPeticions(PATRO_LLIBRES);
+
+    biblioteca.commuta(columna);
+
+    esperaPeticio(peticions, parametreFiltre);
+    Assertions.assertThat(peticions)
+        .as("Commutar l'interruptor de %s no ha de canviar l'ordenació per títol", columna.getEtiqueta())
+        .allSatisfy(peticio -> Assertions.assertThat(peticio.url())
+            .contains("orden=POR_TITULO"));
   }
 
   /**
