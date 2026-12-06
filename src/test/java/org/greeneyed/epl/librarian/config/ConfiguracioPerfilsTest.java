@@ -10,7 +10,8 @@ import org.springframework.core.env.StandardEnvironment;
 import org.springframework.core.io.DefaultResourceLoader;
 
 /**
- * Tests unitaris de la configuració de {@code application.yml} segons el perfil actiu.
+ * Tests unitaris de la configuració de {@code application.yml} segons el perfil
+ * actiu.
  */
 class ConfiguracioPerfilsTest {
 

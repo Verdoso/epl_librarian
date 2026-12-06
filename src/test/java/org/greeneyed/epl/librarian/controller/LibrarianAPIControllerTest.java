@@ -196,7 +196,8 @@ class LibrarianAPIControllerTest {
 
   @ParameterizedTest
   @CsvSource({ "0, 10", "-1, 10", "1, 0", "1, -5" })
-  void paginaLibro_paginacioInvalida_llancaPeticioIncorrecta(int numeroPagina, int porPagina) {
+  void paginaLibro_paginacioInvalida_llancaPeticioIncorrecta(int numeroPagina,
+      int porPagina) {
     assertThatThrownBy(() -> controller.paginaLibro(numeroPagina, porPagina, false, BOOK_ORDERING.POR_TITULO, null, null, null, null, null, false,
         false, false, null, null, null)).as("Una paginació invàlida s'ha de rebutjar")
         .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));

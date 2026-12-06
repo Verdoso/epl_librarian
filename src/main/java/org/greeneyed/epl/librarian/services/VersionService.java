@@ -70,7 +70,8 @@ public class VersionService {
   }
 
   /**
-   * Extreu la darrera versió publicada del contingut del README, a partir de la primera línia {@code * Release X:}.
+   * Extreu la darrera versió publicada del contingut del README, a partir de la
+   * primera línia {@code * Release X:}.
    *
    * @param readme contingut del README
    * @return la versió trobada, o nul si el format no coincideix

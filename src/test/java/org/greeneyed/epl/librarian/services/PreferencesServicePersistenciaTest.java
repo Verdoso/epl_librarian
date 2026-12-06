@@ -225,12 +225,10 @@ class PreferencesServicePersistenciaTest {
 
     assertThat(copia).as("La còpia no ha de reflectir canvis posteriors")
         .containsExactly("A");
-    assertThatThrownBy(() -> copia.add("C"))
-        .as("La còpia no s'ha de poder modificar")
+    assertThatThrownBy(() -> copia.add("C")).as("La còpia no s'ha de poder modificar")
         .isInstanceOf(UnsupportedOperationException.class);
     assertThatThrownBy(() -> servei.getDescartadosOcultos()
-        .add(1))
-        .as("Els descartats retornats no s'han de poder modificar")
+        .add(1)).as("Els descartats retornats no s'han de poder modificar")
         .isInstanceOf(UnsupportedOperationException.class);
   }
 

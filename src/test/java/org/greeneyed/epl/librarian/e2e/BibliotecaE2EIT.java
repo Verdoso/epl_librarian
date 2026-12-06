@@ -178,7 +178,8 @@ class BibliotecaE2EIT extends BaseE2E {
         .last()).hasText("Good Omens");
     biblioteca.taula()
         .seguentPagina();
-    assertThat(biblioteca.titols()).hasText(new String[] { "La plaça del Diamant", "Le Petit Prince", "Mirall trencat", "The Colour of Magic", "Yo, robot" });
+    assertThat(biblioteca.titols())
+        .hasText(new String[] { "La plaça del Diamant", "Le Petit Prince", "Mirall trencat", "The Colour of Magic", "Yo, robot" });
   }
 
   @ParameterizedTest
@@ -428,7 +429,8 @@ class BibliotecaE2EIT extends BaseE2E {
       String parametre) {
     pagina().waitForCondition(() -> peticions.stream()
         .anyMatch(peticio -> peticio.url()
-            .contains(parametre)), new Page.WaitForConditionOptions().setTimeout(5_000));
+            .contains(parametre)),
+        new Page.WaitForConditionOptions().setTimeout(5_000));
   }
 
   /**

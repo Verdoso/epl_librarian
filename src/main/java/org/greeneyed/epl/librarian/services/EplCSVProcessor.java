@@ -81,10 +81,11 @@ public class EplCSVProcessor implements EnvironmentAware {
   private static final String ERROR_DETALLADO = "Error detallado";
 
   /**
-   * Filtre de deserialització del backup: només admet {@link LibroCSV} i els tipus dels seus camps.
+   * Filtre de deserialització del backup: només admet {@link LibroCSV} i els
+   * tipus dels seus camps.
    */
-  static final ObjectInputFilter FILTRO_BACKUP = ObjectInputFilter.Config.createFilter(LibroCSV.class.getName()
-      + ";java.lang.String;java.lang.Number;java.lang.Integer;java.math.BigDecimal;java.math.BigInteger;maxdepth=5;!*");
+  static final ObjectInputFilter FILTRO_BACKUP = ObjectInputFilter.Config.createFilter(
+      LibroCSV.class.getName() + ";java.lang.String;java.lang.Number;java.lang.Integer;java.math.BigDecimal;java.math.BigInteger;maxdepth=5;!*");
 
   private static final int TIMEOUT_HTTP_MILLIS = (int) TimeUnit.SECONDS.toMillis(50);
 

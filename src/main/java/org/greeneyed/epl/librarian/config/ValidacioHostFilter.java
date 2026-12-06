@@ -17,9 +17,11 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Rebutja les peticions amb una capçalera {@code Host} que no és a la llista de hosts permesos. Protegeix contra el <i>DNS rebinding</i>: una web
- * maliciosa que fa resoldre el seu domini a {@code 127.0.0.1} envia les peticions amb el seu propi nom a {@code Host}, de manera que es poden
- * distingir de les peticions legítimes a {@code localhost}.
+ * Rebutja les peticions amb una capçalera {@code Host} que no és a la llista de
+ * hosts permesos. Protegeix contra el <i>DNS rebinding</i>: una web maliciosa
+ * que fa resoldre el seu domini a {@code 127.0.0.1} envia les peticions amb el
+ * seu propi nom a {@code Host}, de manera que es poden distingir de les
+ * peticions legítimes a {@code localhost}.
  */
 @Slf4j
 public class ValidacioHostFilter extends OncePerRequestFilter {
@@ -34,7 +36,9 @@ public class ValidacioHostFilter extends OncePerRequestFilter {
   /**
    * Crea el filtre amb els hosts permesos.
    *
-   * @param hostsPermesos noms de host admesos (sense port; les adreces IPv6 entre claudàtors), o {@value #QUALSEVOL_HOST} per admetre'ls tots
+   * @param hostsPermesos noms de host admesos (sense port; les adreces IPv6 entre
+   *                      claudàtors), o {@value #QUALSEVOL_HOST} per admetre'ls
+   *                      tots
    */
   public ValidacioHostFilter(Collection<String> hostsPermesos) {
     this.hostsPermesos = hostsPermesos.stream()
