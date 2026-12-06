@@ -58,7 +58,7 @@ public class BusquedaLibro {
     Query<Libro> query;
     List<Query<Libro>> partialQueries = Arrays.asList(getPartialQuery(getFiltroTitulo(), Libro.LIBRO_TITULO),
         getPartialQuery(getFiltroAutor(), Libro.LIBRO_AUTOR), getPartialQuery(getFiltroIdioma(), Libro.LIBRO_IDIOMA),
-        getPartialQuery(getFiltroColeccion(), Libro.LIBRO_COLECCION), getPartialQuery(getFiltroGenero(), Libro.LIBRO_GENERO),
+        getPartialQuery(getFiltroColeccion(), Libro.LIBRO_COLECCION), getPartialQuery(getFiltroGenero(), Libro.LIBRO_GENEROS),
         //
         getNoEnCalibreQuery(),
         //

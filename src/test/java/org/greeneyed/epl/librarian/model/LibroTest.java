@@ -65,8 +65,6 @@ class LibroTest {
         .isEmpty();
     assertThat(libro.getListaMagnetIds()).as("Sense magnet, la llista de magnets ha de ser buida")
         .isEmpty();
-    assertThat(libro.getGeneroNormalizado()).as("Sense gèneres, el gènere normalitzat ha de ser nul")
-        .isNull();
   }
 
   @Test
@@ -78,8 +76,6 @@ class LibroTest {
         .containsExactly("Ficción", "Novela");
     assertThat(libro.getListaGenerosNormalizados()).as("Els gèneres normalitzats no haurien de tenir accents")
         .containsExactly("ficcion", "novela");
-    assertThat(libro.getGeneroNormalizado()).as("El gènere normalitzat ha d'eliminar les comes")
-        .isEqualTo("ficcionnovela");
   }
 
   @Test

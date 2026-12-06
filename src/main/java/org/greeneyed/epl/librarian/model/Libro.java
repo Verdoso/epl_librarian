@@ -34,7 +34,6 @@ public class Libro {
   private static final String LIBRO_AUTOR_PARAM = "libroAUTOR";
   private static final String LIBRO_AUTORES_PARAM = "libroAUTORES";
   private static final String LIBRO_COLECCION_PARAM = "libroCOLECCION";
-  private static final String LIBRO_GENERO_PARAM = "libroGENERO";
   private static final String LIBRO_GENEROS_PARAM = "libroGENEROS";
   private static final String LIBRO_IDIOMA_PARAM = "libroIDIOMA";
   private static final String LIBRO_VOLUMEN_PARAM = "libroVOLUMEN";
@@ -63,8 +62,6 @@ public class Libro {
       Libro::getColeccionNormalizada);
   public static final SimpleNullableAttribute<Libro, BigDecimal> LIBRO_VOLUMEN = nullableAttribute(Libro.class, BigDecimal.class, LIBRO_VOLUMEN_PARAM,
       Libro::getVolumen);
-  public static final SimpleNullableAttribute<Libro, String> LIBRO_GENERO = nullableAttribute(Libro.class, String.class, LIBRO_GENERO_PARAM,
-      Libro::getGeneroNormalizado);
   public static final MultiValueNullableAttribute<Libro, String> LIBRO_GENEROS = nullableAttribute(Libro.class, String.class, LIBRO_GENEROS_PARAM,
       Libro::getListaGenerosNormalizados);
 
@@ -194,15 +191,6 @@ public class Libro {
   @JsonIgnore
   public String getColeccionNormalizada() {
     return flattenToAscii(coleccion);
-  }
-
-  @JsonIgnore
-  public String getGeneroNormalizado() {
-    if (generos != null) {
-      return flattenToAscii(generos).replace(",", "");
-    } else {
-      return null;
-    }
   }
 
   public static String tituloComparable(String unNombre) {

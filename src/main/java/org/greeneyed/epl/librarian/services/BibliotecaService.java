@@ -15,7 +15,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock.ReadLock;
@@ -167,7 +166,7 @@ public class BibliotecaService {
     libreria.addIndex(HashIndex.onAttribute(Libro.LIBRO_AUTORES));
     libreria.addIndex(HashIndex.onAttribute(Libro.LIBRO_GENEROS));
     libreria.addIndex(SuffixTreeIndex.onAttribute(Libro.LIBRO_COLECCION));
-    libreria.addIndex(SuffixTreeIndex.onAttribute(Libro.LIBRO_GENERO));
+    libreria.addIndex(SuffixTreeIndex.onAttribute(Libro.LIBRO_GENEROS));
     libreria.addIndex(HashIndex.onAttribute(Libro.LIBRO_EN_CALIBRE));
     //
     autores.addIndex(UniqueIndex.onAttribute(Autor.AUTOR_ID));
@@ -267,34 +266,18 @@ public class BibliotecaService {
   }
 
   public Sumario getSumario() {
-    if (sumario == null) {
-      int numLibros = libreria.size();
-      int numIdiomas = (int) libreria.stream()
-          .map(Libro::getIdioma)
-          .distinct()
-          .count();
-      int numAutores = (int) libreria.stream()
-          .map(Libro::getListaAutores)
-          .flatMap(List::stream)
-          .map(String::trim)
-          .distinct()
-          .count();
-      int numGeneros = (int) libreria.stream()
-          .map(Libro::getListaGeneros)
-          .flatMap(List::stream)
-          .filter(Objects::nonNull)
-          .distinct()
-          .count();
+    // La versió es comprova en segon pla: si arriba després de calcular el sumari, cal recalcular-lo
+    if (sumario == null || (sumario.getLatestVersion() == null && versionService.getLatestVersion() != null)) {
       sumario = Sumario.builder()
           .buildVersion(buildVersion)
           .latestVersion(versionService.getLatestVersion())
           .fechaActualizacion(fechaActualizacion.atZone(ZoneId.systemDefault())
               .toInstant()
               .toEpochMilli())
-          .libros(numLibros)
-          .autores(numAutores)
-          .generos(numGeneros)
-          .idiomas(numIdiomas)
+          .libros(libreria.size())
+          .autores(autores.size())
+          .generos(generos.size())
+          .idiomas(idiomas.size())
           .miniaturasEnTabla(preferencesService.thumbnailsInMain())
           .integracionCalibreHabilitada(calibreService.isEnabled())
           .recargaEPLHabilitada(isEplReloadEnabled())

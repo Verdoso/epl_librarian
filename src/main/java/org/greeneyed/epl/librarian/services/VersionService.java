@@ -1,6 +1,7 @@
 package org.greeneyed.epl.librarian.services;
 
 import java.io.IOException;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 import org.apache.http.HttpEntity;
@@ -26,7 +27,7 @@ public class VersionService {
   private final PreferencesService preferencesService;
 
   @Getter
-  private String latestVersion = null;
+  private volatile String latestVersion = null;
 
   private static final String RELEASE_INIT_TAG = "* Release ";
 
@@ -41,12 +42,11 @@ public class VersionService {
     if (preferencesService.skipVersionCheck()) {
       log.warn("Comprobaci\u00f3n de versi\u00f3n deshabilitada, respetando decisi\u00f3n y no comprobando GitHub.");
     } else {
-      this.findOutLatestVersion();
+      CompletableFuture.runAsync(this::findOutLatestVersion);
     }
   }
 
-  private String findOutLatestVersion() {
-    String ultimaVersion = null;
+  private void findOutLatestVersion() {
     HttpGet httpget = new HttpGet(README_URL);
     RequestConfig defaultRequestConfig = RequestConfig.custom()
         .setConnectionRequestTimeout(TIMEOUT_HTTP_MILLIS)
@@ -58,21 +58,35 @@ public class VersionService {
         .build();) {
       try (CloseableHttpResponse response = httpclient.execute(httpget)) {
         HttpEntity entity = response.getEntity();
-        String readme = EntityUtils.toString(entity);
-        int release = readme.indexOf(RELEASE_INIT_TAG);
-        if (release > 0) {
-          int end = readme.indexOf(RELEASE_END_TAG, release);
-          if (end > 0) {
-            this.latestVersion = readme.substring(release + RELEASE_INIT_TAG_LENGTH, end);
-            log.info("Última versión de EPL Librarian publicada: {}", this.latestVersion);
-          }
+        this.latestVersion = extraeVersion(EntityUtils.toString(entity));
+        if (this.latestVersion != null) {
+          log.info("Última versión de EPL Librarian publicada: {}", this.latestVersion);
         }
         EntityUtils.consume(entity);
       }
     } catch (IOException e) {
-      log.error("Error obteniendo versión");
+      log.error("Error obteniendo versión: {}", e.getMessage());
     }
-    return ultimaVersion;
+  }
+
+  /**
+   * Extreu la darrera versió publicada del contingut del README, a partir de la primera línia {@code * Release X:}.
+   *
+   * @param readme contingut del README
+   * @return la versió trobada, o nul si el format no coincideix
+   */
+  static String extraeVersion(String readme) {
+    String version = null;
+    if (readme != null) {
+      int release = readme.indexOf(RELEASE_INIT_TAG);
+      if (release >= 0) {
+        int end = readme.indexOf(RELEASE_END_TAG, release + RELEASE_INIT_TAG_LENGTH);
+        if (end >= 0) {
+          version = readme.substring(release + RELEASE_INIT_TAG_LENGTH, end);
+        }
+      }
+    }
+    return version;
   }
 
 }

@@ -175,7 +175,7 @@ public class EplCSVProcessor implements EnvironmentAware {
           temp = LocalDate.parse(publicado.substring(publicado.indexOf(":") + 1), PUBLICADO_FORMATTER);
         }
       } catch (Exception e) {
-        log.error("Error parseando fecha de publicacion {}", publicado, e.getMessage());
+        log.error("Error parseando fecha de publicacion {}: {}", publicado, e.getMessage());
         log.trace(ERROR_DETALLADO, e);
       }
       return temp;
