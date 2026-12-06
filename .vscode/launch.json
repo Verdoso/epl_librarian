@@ -1,0 +1,21 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "Librarian",
+      "request": "launch",
+      "mainClass": "org.greeneyed.epl.librarian.Application",
+      "projectName": "epl_librarian",
+      "cwd": "${workspaceFolder}",
+      "vmArgs": [
+        "-Dspring.profiles.active=devel",
+        // Propiedades a mano para pruebas: descomentar para activarlas
+        // "-Dantiguedad_maxima=12",
+        // "-Dsuperportable=true",
+        "-Dcan_reload_epl=true"
+      ],
+      "preLaunchTask": "Generar git.properties"
+    }
+  ]
+}
