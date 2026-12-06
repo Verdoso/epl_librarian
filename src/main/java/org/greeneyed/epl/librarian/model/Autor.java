@@ -42,6 +42,6 @@ public class Autor implements PuedeSerFavorito {
 
   public static String getNombreComparable(String unNombre) {
     final String flattened = Libro.flattenToAscii(unNombre);
-    return flattened.replaceAll("\\s+\\w\\.\\s+", " ");
+    return flattened.replaceAll("\\s+\\w\\.(?=\\s)", "");
   }
 }

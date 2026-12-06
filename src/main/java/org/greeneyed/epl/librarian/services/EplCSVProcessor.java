@@ -90,6 +90,8 @@ public class EplCSVProcessor implements EnvironmentAware {
   private static final String EPUB_LIBRE_CSV = "https://www.dropbox.com/s/a9r4p7oyaftaz1b/csv_full_imgs.zip?dl=1";
   private static final String ERROR_DETALLADO = "Error detallado";
 
+  private static final int TIMEOUT_HTTP_MILLIS = (int) TimeUnit.SECONDS.toMillis(50);
+
   @Data
   public static class LibroCSV implements Serializable {
 
@@ -340,9 +342,9 @@ public class EplCSVProcessor implements EnvironmentAware {
   public UpdateSpec updateFromEPL() {
     UpdateSpec updateSpec = UpdateSpec.NO_SPEC;
     RequestConfig defaultRequestConfig = RequestConfig.custom()
-        .setConnectionRequestTimeout((int) TimeUnit.MILLISECONDS.convert(50_000, TimeUnit.SECONDS))
-        .setConnectTimeout((int) TimeUnit.MILLISECONDS.convert(50_000, TimeUnit.SECONDS))
-        .setSocketTimeout((int) TimeUnit.MILLISECONDS.convert(50_000, TimeUnit.SECONDS))
+        .setConnectionRequestTimeout(TIMEOUT_HTTP_MILLIS)
+        .setConnectTimeout(TIMEOUT_HTTP_MILLIS)
+        .setSocketTimeout(TIMEOUT_HTTP_MILLIS)
         .build();
     try (CloseableHttpClient httpclient = HttpClients.custom()
         .setDefaultRequestConfig(defaultRequestConfig)

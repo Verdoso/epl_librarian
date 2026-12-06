@@ -281,7 +281,9 @@ public class BibliotecaService {
           .distinct()
           .count();
       int numAutores = (int) libreria.stream()
-          .map(Libro::getAutor)
+          .map(Libro::getListaAutores)
+          .flatMap(List::stream)
+          .map(String::trim)
           .distinct()
           .count();
       int numGeneros = (int) libreria.stream()

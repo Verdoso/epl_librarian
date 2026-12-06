@@ -41,6 +41,7 @@ import lombok.extern.slf4j.Slf4j;
 public class LibrarianAPIController {
 
   private static final String ERROR_DETALLADO = "Error detallado";
+  private static final String DEFAULT_PAGINA = "1";
   private static final String DEFAULT_ORDER = "POR_TITULO";
   private static final String DEFAULT_ORDER_AUTOR = "POR_AUTOR";
   private static final String DEFAULT_ORDER_GENERO = "POR_GENERO";
@@ -90,7 +91,7 @@ public class LibrarianAPIController {
   }
 
   @GetMapping(value = "/libros")
-  public ResponseEntity<Pagina<Libro>> paginaLibro(@RequestParam(name = "numero_pagina", defaultValue = "0") int numeroPagina,
+  public ResponseEntity<Pagina<Libro>> paginaLibro(@RequestParam(name = "numero_pagina", defaultValue = DEFAULT_PAGINA) int numeroPagina,
       @RequestParam(name = "por_pagina", defaultValue = "10") int porPagina,
       @RequestParam(name = "desc", defaultValue = "false") boolean reversed,
       @RequestParam(name = "orden", defaultValue = DEFAULT_ORDER) BOOK_ORDERING ordering,
@@ -142,7 +143,7 @@ public class LibrarianAPIController {
   }
 
   @GetMapping(value = "/autores")
-  public ResponseEntity<Pagina<Autor>> paginaAutores(@RequestParam(name = "numero_pagina", defaultValue = "0") int numeroPagina,
+  public ResponseEntity<Pagina<Autor>> paginaAutores(@RequestParam(name = "numero_pagina", defaultValue = DEFAULT_PAGINA) int numeroPagina,
       @RequestParam(name = "por_pagina", defaultValue = "10") int porPagina,
       @RequestParam(name = "desc", defaultValue = "false") boolean reversed,
       @RequestParam(name = "orden", defaultValue = DEFAULT_ORDER_AUTOR) AUTOR_ORDERING ordering,
@@ -154,7 +155,7 @@ public class LibrarianAPIController {
   }
 
   @GetMapping(value = "/generos")
-  public ResponseEntity<Pagina<Genero>> paginaGeneros(@RequestParam(name = "numero_pagina", defaultValue = "0") int numeroPagina,
+  public ResponseEntity<Pagina<Genero>> paginaGeneros(@RequestParam(name = "numero_pagina", defaultValue = DEFAULT_PAGINA) int numeroPagina,
       @RequestParam(name = "por_pagina", defaultValue = "10") int porPagina,
       @RequestParam(name = "desc", defaultValue = "false") boolean reversed,
       @RequestParam(name = "orden", defaultValue = DEFAULT_ORDER_GENERO) GENERO_ORDERING ordering,
@@ -166,7 +167,7 @@ public class LibrarianAPIController {
   }
 
   @GetMapping(value = "/idiomas")
-  public ResponseEntity<Pagina<Idioma>> paginaIdiomas(@RequestParam(name = "numero_pagina", defaultValue = "0") int numeroPagina,
+  public ResponseEntity<Pagina<Idioma>> paginaIdiomas(@RequestParam(name = "numero_pagina", defaultValue = DEFAULT_PAGINA) int numeroPagina,
       @RequestParam(name = "por_pagina", defaultValue = "10") int porPagina,
       @RequestParam(name = "desc", defaultValue = "false") boolean reversed,
       @RequestParam(name = "orden", defaultValue = DEFAULT_ORDER_IDIOMA) IDIOMA_ORDERING ordering,
