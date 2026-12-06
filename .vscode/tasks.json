@@ -10,6 +10,15 @@
       "options": {
         "cwd": "${workspaceFolder}"
       },
+      "windows": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "shell": {
+            "executable": "cmd.exe",
+            "args": ["/d", "/c"]
+          }
+        }
+      },
       "problemMatcher": []
     }
   ]
