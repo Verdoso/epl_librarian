@@ -2,6 +2,14 @@ package org.greeneyed.epl.librarian.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
+import java.net.InetAddress;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Map;
@@ -10,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpEntity;
@@ -34,6 +43,21 @@ class LibrarianAPIControllerIT {
 
   @Value("${server.address}")
   private String adrecaServidor;
+
+  @LocalServerPort
+  private int port;
+
+  private String liniaEstatAmbHost(String host,
+      String ruta) throws IOException {
+    try (Socket socket = new Socket(InetAddress.getLoopbackAddress(), port);
+        Writer sortida = new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.US_ASCII);
+        BufferedReader entrada = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.US_ASCII))) {
+      socket.setSoTimeout(10_000);
+      sortida.write("GET " + ruta + " HTTP/1.1\r\nHost: " + host + "\r\nConnection: close\r\n\r\n");
+      sortida.flush();
+      return entrada.readLine();
+    }
+  }
 
   private static HttpEntity<Void> ambCapcaleraAjax() {
     HttpHeaders capcaleres = new HttpHeaders();
@@ -87,6 +111,22 @@ class LibrarianAPIControllerIT {
 
       assertThat(resposta.getStatusCode()).as("Paginació invàlida a %s", url)
           .isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+  }
+
+  @Test
+  void peticio_hostExtern_esRebutjaPerDnsRebinding() throws IOException {
+    for (String ruta : new String[] { "/librarian/sumario", "/librarian/", "/manage/health" }) {
+      assertThat(liniaEstatAmbHost("atacant.example.com:" + port, ruta)).as("Una petició a %s amb host extern s'ha de rebutjar", ruta)
+          .contains(" 403 ");
+    }
+  }
+
+  @Test
+  void peticio_hostLocal_esAccepta() throws IOException {
+    for (String host : new String[] { "localhost:" + port, "127.0.0.1:" + port }) {
+      assertThat(liniaEstatAmbHost(host, "/librarian/sumario")).as("Una petició amb host %s s'ha d'acceptar", host)
+          .contains(" 200 ");
     }
   }
 

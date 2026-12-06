@@ -34,6 +34,16 @@ class ConfiguracioPerfilsTest {
   }
 
   @Test
+  void hostsPermesos_segonsPerfil_restringeixNomesForaDeDocker() {
+    String propietat = "librarian.hosts-permesos";
+
+    assertThat(carregaEntorn().getProperty(propietat)).as("Per defecte només s'admeten els hosts locals")
+        .isEqualTo("localhost,127.0.0.1,[::1]");
+    assertThat(carregaEntorn("docker").getProperty(propietat)).as("Dins de Docker s'admet qualsevol host")
+        .isEqualTo("*");
+  }
+
+  @Test
   void actuator_segonsPerfil_exposaEndpointsCorresponents() {
     String propietat = "management.endpoints.web.exposure.include";
 
