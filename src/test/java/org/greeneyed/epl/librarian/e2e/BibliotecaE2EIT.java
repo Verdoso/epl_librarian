@@ -14,7 +14,6 @@ import org.assertj.core.api.Assertions;
 import org.greeneyed.epl.librarian.e2e.pagines.ColumnaLlibres;
 import org.greeneyed.epl.librarian.e2e.pagines.PaginaPrincipal;
 import org.greeneyed.epl.librarian.e2e.pagines.SeccioBiblioteca;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -120,20 +119,20 @@ class BibliotecaE2EIT extends BaseE2E {
   }
 
   @Test
-  void paginacio_menysLlibresPerPagina_mostraMenysFiles() {
+  void paginacio_menysLlibresPerPagina_demanaIMostraMenysFiles() {
     SeccioBiblioteca biblioteca = obreBiblioteca();
     assertThat(biblioteca.titols()).hasCount(15);
+    List<Request> peticions = registraPeticions(PATRO_LLIBRES);
 
     biblioteca.mostraPerPagina(10);
 
     assertThat(biblioteca.titols()).hasCount(10);
     assertThat(biblioteca.taula()
         .enllacosPagina()).hasText(new String[] { "1", "2" });
+    esperaPeticio(peticions, "por_pagina=10");
   }
 
   @Test
-  @Disabled("Error conegut: el selector no torna a demanar llibres al servidor (b-select no emet 'change'), "
-      + "de manera que en augmentar els llibres per pàgina només es veuen els ja carregats. Cal activar-lo quan es corregeixi.")
   void paginacio_mesLlibresPerPagina_demanaIMostraMesFiles() {
     SeccioBiblioteca biblioteca = obreBiblioteca();
     assertThat(biblioteca.titols()).hasCount(15);
@@ -143,6 +142,20 @@ class BibliotecaE2EIT extends BaseE2E {
     assertThat(biblioteca.titols()).hasCount(16);
     assertThat(biblioteca.taula()
         .enllacosPagina()).hasText(new String[] { "1" });
+  }
+
+  @Test
+  void paginacio_canviLlibresPerPaginaDesDeSegonaPagina_tornaAPrimeraPagina() {
+    SeccioBiblioteca biblioteca = obreBiblioteca();
+    biblioteca.taula()
+        .seguentPagina();
+    assertThat(biblioteca.titols()).hasText(new String[] { "Yo, robot" });
+
+    biblioteca.mostraPerPagina(25);
+
+    assertThat(biblioteca.taula()
+        .paginaActual()).hasText("1");
+    assertThat(biblioteca.titols()).hasCount(16);
   }
 
   /**
@@ -378,10 +391,7 @@ class BibliotecaE2EIT extends BaseE2E {
     biblioteca.commuta(ColumnaLlibres.CALIBRE);
 
     assertThat(biblioteca.interruptor(ColumnaLlibres.CALIBRE)).isChecked();
-    pagina().waitForCondition(() -> peticions.stream()
-        .anyMatch(peticio -> peticio.url()
-            .contains("solo_no_en_propiedad=true")),
-        new Page.WaitForConditionOptions().setTimeout(5_000));
+    esperaPeticio(peticions, "solo_no_en_propiedad=true");
   }
 
   @Test
@@ -393,6 +403,13 @@ class BibliotecaE2EIT extends BaseE2E {
     assertThat(biblioteca.miniatures()).hasCount(15);
     assertThat(biblioteca.miniatures()
         .first()).hasAttribute("src", "https://i.imgur.com/portada13.jpg");
+  }
+
+  private void esperaPeticio(List<Request> peticions,
+      String parametre) {
+    pagina().waitForCondition(() -> peticions.stream()
+        .anyMatch(peticio -> peticio.url()
+            .contains(parametre)), new Page.WaitForConditionOptions().setTimeout(5_000));
   }
 
   /**
