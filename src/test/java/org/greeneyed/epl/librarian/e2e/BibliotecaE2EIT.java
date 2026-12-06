@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
@@ -198,24 +199,23 @@ class BibliotecaE2EIT extends BaseE2E {
             .contains("orden=POR_TITULO"));
   }
 
-  /**
-   * La columna de miniatures comparteix camp amb la de títol i el component la
-   * pren com a ordenada per defecte: el primer clic al títol manté l'ordre
-   * ascendent i cal un segon clic per invertir-lo.
-   */
-  @Test
-  void ordenacio_dosClicsTitol_inverteixOrdre() {
+  @ParameterizedTest
+  @ValueSource(booleans = { false, true })
+  void ordenacio_clicTitol_inverteixOrdreAmbOSenseMiniatures(boolean miniatures) {
+    modificaSumari(Map.of("miniaturasEnTabla", miniatures));
     SeccioBiblioteca biblioteca = obreBiblioteca();
     assertThat(biblioteca.titols()
         .first()).hasText("Antología de relatos 1");
 
     biblioteca.ordenaPer(ColumnaLlibres.TITOL);
-    assertThat(biblioteca.titols()
-        .first()).hasText("Antología de relatos 1");
-    biblioteca.ordenaPer(ColumnaLlibres.TITOL);
 
     assertThat(biblioteca.titols()
         .first()).hasText("Yo, robot");
+
+    biblioteca.ordenaPer(ColumnaLlibres.TITOL);
+
+    assertThat(biblioteca.titols()
+        .first()).hasText("Antología de relatos 1");
   }
 
   @ParameterizedTest

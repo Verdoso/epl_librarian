@@ -61,7 +61,7 @@
       striped
     >
       <b-table-column
-        field="POR_TITULO"
+        field="PORTADA"
         width="10%"
         :visible="miniaturasEnTabla"
       >
