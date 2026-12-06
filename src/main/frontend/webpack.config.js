@@ -125,7 +125,8 @@ if (process.env.NODE_ENV === 'development') {
   module.exports.devServer = {
       proxy: [{
           context: ['/librarian'],
-          target: 'http://localhost:7070',
+          // 127.0.0.1 i no localhost: Node 17+ resol localhost a ::1 i el backend només escolta a 127.0.0.1
+          target: 'http://127.0.0.1:7070',
           ws: true,
           changeOrigin: true
         }]
