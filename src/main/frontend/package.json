@@ -14,7 +14,8 @@
     "axios": "^1.18.0",
     "bootstrap": "^4.2.1",
     "bottleneck": "^2.19.5",
-    "buefy": "^0.9.29",
+    "buefy": "^3.1.0",
+    "chart.js": "^4.6.3",
     "color-hash": "^2.0.1",
     "font-awesome": "^4.7.0",
     "glyphicons-only-bootstrap": "^1.0.1",
@@ -24,11 +25,9 @@
     "metismenu": "^2.7.7",
     "node-forge": "^1.4.0",
     "popper.js": "^1.14.4",
-    "vue": "^2.6.12",
-    "vue-chartjs": "^4.1.2",
-    "vue-worker": "^1.2.1",
-    "vue2-filters": "^0.11.0",
-    "vuex": "^3.6.0"
+    "vue": "^3.5.47",
+    "vue-chartjs": "^5.3.7",
+    "vuex": "^4.1.0"
   },
   "browserslist": [
     "> 1%",
@@ -50,8 +49,8 @@
     "node-forge": "^1.4.0",
     "node-sass": "^9.0.0",
     "sass-loader": "^14.1.1",
-    "vue-loader": "^15.11.1",
-    "vue-template-compiler": "^2.6.12",
+    "style-loader": "^4.0.0",
+    "vue-loader": "^17.4.2",
     "webpack": "^5.105.0",
     "webpack-cli": "^5.1.4",
     "webpack-dev-server": "^6.0.0"

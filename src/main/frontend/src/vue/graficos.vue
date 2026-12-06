@@ -1,13 +1,14 @@
 <template>
   <section>
+    <!-- Valors de text: Buefy interpreta un v-model numèric com a índex de pestanya -->
     <b-tabs v-model="activeTab" position="is-centered" expanded size="is-medium" type="is-boxed">
-        <b-tab-item label="Autores" icon="address-card-o" icon-pack="fa">
+        <b-tab-item value="autores" label="Autores" icon="address-card-o" icon-pack="fa">
           <autores-chart />
         </b-tab-item>
-        <b-tab-item label="Generos" icon="sitemap" icon-pack="fa">
+        <b-tab-item value="generos" label="Generos" icon="sitemap" icon-pack="fa">
           <generos-chart />
         </b-tab-item>
-        <b-tab-item label="Idiomas" icon="flag" icon-pack="fa">
+        <b-tab-item value="idiomas" label="Idiomas" icon="flag" icon-pack="fa">
           <idiomas-chart />
         </b-tab-item>
     </b-tabs>    
@@ -15,20 +16,19 @@
 </template>
 
 <script>
-import Vue from "vue";
-import axios from "axios";
 import generosChart from './generos-chart.vue';
 import autoresChart from './autores-chart.vue';
 import idiomasChart from './idiomas-chart.vue';
 
-Vue.component('generos-chart', generosChart)
-Vue.component('autores-chart', autoresChart)
-Vue.component('idiomas-chart', idiomasChart)
-
 export default {
+  components: {
+    'generos-chart': generosChart,
+    'autores-chart': autoresChart,
+    'idiomas-chart': idiomasChart
+  },
   data() {
     return {
-      activeTab: undefined
+      activeTab: 'autores'
     };
   },
   methods: {

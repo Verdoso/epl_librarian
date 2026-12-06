@@ -5,7 +5,7 @@
         <p class="control">
           <b-switch
             v-model="soloGenerosFavoritos"
-            @input="cambioGenerosFavoritos()"
+            @update:model-value="cambioGenerosFavoritos()"
           >Solo géneros favoritos</b-switch>
         </p>
       </b-field>
@@ -18,7 +18,7 @@
       :per-page="perPage"
       :default-sort-direction="defaultSortOrder"
       :default-sort="[sortField, sortOrder]"
-      :checked-rows.sync="checkedRows"
+      v-model:checked-rows="checkedRows"
       :is-row-checkable="(row) => true"
       checkable
       checkbox-position="left"
@@ -44,12 +44,9 @@
 </template>
 
 <script>
-import Vue from "vue";
 import axios from "axios";
-import Vuex from "vuex";
 import Bottleneck from "bottleneck";
 
-Vue.use(Vuex);
 
 const limiter = new Bottleneck({
   maxConcurrent: 1,
@@ -110,7 +107,7 @@ export default {
             this.checkedRows = [];
             this.total = 0;
             this.loading = false;
-            throw error;
+            console.error(error);
           });
         });
     },
@@ -185,7 +182,7 @@ export default {
           this.$buefy.notification.open({
             type: "is-danger",
             duration: 5000,
-            message: "Error almacenando genero favoritos: " + e,
+            message: "Error almacenando genero favoritos: " + error,
             hasIcon: true
           });
           throw error;

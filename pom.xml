@@ -613,6 +613,31 @@
             <artifactId>frontend-maven-plugin</artifactId>
           </plugin>
           <plugin>
+            <!-- Failsafe acumula els resultats al resum existent: sense esborrar-lo, un error d'una execució anterior fa fallar la següent.
+                 Lligat a test-compile perquè també s'executi amb la invocació directa de failsafe:integration-test@e2e -->
+            <artifactId>maven-clean-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>neteja-resultats-e2e</id>
+                <phase>test-compile</phase>
+                <goals>
+                  <goal>clean</goal>
+                </goals>
+                <configuration>
+                  <excludeDefaultDirectories>true</excludeDefaultDirectories>
+                  <filesets>
+                    <fileset>
+                      <directory>${project.build.directory}/failsafe-reports-e2e</directory>
+                    </fileset>
+                    <fileset>
+                      <directory>${project.build.directory}/e2e-traces</directory>
+                    </fileset>
+                  </filesets>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
             <artifactId>maven-failsafe-plugin</artifactId>
             <executions>
               <execution>

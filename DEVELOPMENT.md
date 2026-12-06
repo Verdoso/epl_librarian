@@ -54,7 +54,7 @@ Algunos detalles a tener en cuenta:
 
 * **Aislamiento:** se ejecutan con `target/e2e` como directorio de trabajo, así que no tocan las preferencias del usuario. Antes de cada test se restablecen las preferencias y se vuelve a cargar la biblioteca de prueba (`DadesProvaE2E`).
 * **Sin Internet:** el navegador bloquea cualquier petición que no vaya al servidor local. Las acciones con efectos externos (cerrar la aplicación, sincronizar con Calibre, recargar desde ePubLibre) se prueban simulando la respuesta del servidor.
-* **Fallos:** si un test falla, en `target/e2e-traces` quedan una captura de pantalla y la traza de Playwright. La traza se puede abrir en https://trace.playwright.dev (se procesa en el propio navegador) o con `mvn exec:java -Dexec.classpathScope=test -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="show-trace target/e2e-traces/<test>.zip"`.
+* **Fallos:** si un test falla, en `target/e2e-traces` quedan una captura de pantalla y la traza de Playwright. Al empezar cada ejecución se borran las capturas, trazas y resultados de la anterior (`target/failsafe-reports-e2e`), para que un fallo antiguo no haga fallar la siguiente ejecución. La traza se puede abrir en https://trace.playwright.dev (se procesa en el propio navegador) o con `mvn exec:java -Dexec.classpathScope=test -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="show-trace target/e2e-traces/<test>.zip"`.
 * **Errores JavaScript:** un test también falla si la página lanza una excepción JavaScript no controlada.
 
 ### Migración del frontend

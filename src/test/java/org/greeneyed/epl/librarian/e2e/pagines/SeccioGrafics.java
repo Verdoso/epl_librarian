@@ -36,8 +36,7 @@ public class SeccioGrafics {
    * @param nom text de la pestanya
    */
   public void obrePestanya(String nom) {
-    pestanya(nom).locator("a")
-        .click();
+    pestanya(nom).click();
   }
 
   /**

@@ -1,17 +1,18 @@
 <template>
   <section>
     <p class="control" v-if="this.$store.state.calibreIntegration">
-      <b-switch v-model="calibre" @input="loadAsyncData()">Mi biblioteca calibre</b-switch>
+      <b-switch v-model="calibre" @update:model-value="loadAsyncData()">Mi biblioteca calibre</b-switch>
     </p>
-    <Doughnut :chart-options="chartOptions" :chart-data="chartData" :chart-id="chartId" :dataset-id-key="datasetIdKey"
-      :plugins="plugins" :css-classes="cssClasses" :styles="styles" :width="width" :height="height" />
+    <div :class="cssClasses" :style="styles">
+      <Doughnut :id="chartId" :data="chartData" :options="chartOptions" :plugins="plugins" :dataset-id-key="datasetIdKey"
+        :width="width" :height="height" />
+    </div>
   </section>
 </template>
 
 <script>
-import Vue from "vue";
 import axios from "axios";
-import { Doughnut } from 'vue-chartjs/legacy'
+import { Doughnut } from 'vue-chartjs'
 import Chart from 'chart.js/auto';
 import ColorHash from 'color-hash'
 import { EventBus } from '../event-bus';
@@ -143,19 +144,18 @@ export default {
       let url = this.calibre ? 'top_idiomas_propios' : '/librarian/idiomas';
       axios.get(`${url}?${params}`)
         .then(({ data }) => {
-          this.chartData.labels.splice(0, this.chartData.labels.length);
-          this.chartData.datasets[0].data.splice(0, this.chartData.datasets[0].data.length);
-          this.chartData.datasets[0].backgroundColor.splice(0, this.chartData.datasets[0].backgroundColor.length);
-          data.results.forEach(item => {
-            this.chartData.labels.push(item.nombre)
-            this.chartData.datasets[0].data.push(item.libros)
-            this.chartData.datasets[0].backgroundColor.push(colorHash.hex(item.nombre))
-          });
+          // vue-chartjs només redibuixa el gràfic si rep un objecte de dades nou
+          const resultats = data.results;
+          this.chartData = {
+            labels: resultats.map(item => item.nombre),
+            datasets: [{
+              data: resultats.map(item => item.libros),
+              backgroundColor: resultats.map(item => colorHash.hex(item.nombre))
+            }]
+          };
         })
         .catch(error => {
-          this.$nextTick(() => {
-            throw error;
-          });
+          console.error(error);
         });
     }
   },

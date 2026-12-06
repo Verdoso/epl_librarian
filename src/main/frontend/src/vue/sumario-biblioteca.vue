@@ -7,30 +7,32 @@
                         "medium"
                 }).format(this.fechaActualizacion) }}</small>
             </caption>
-            <tr>
-                <th>Libros</th>
-                <td align="right">
-                    {{ Intl.NumberFormat('ca').format(this.sumario.libros) }}
-                </td>
-            </tr>
-            <tr>
-                <th>Autores</th>
-                <td align="right">
-                    {{ Intl.NumberFormat('ca').format(this.sumario.autores) }}
-                </td>
-            </tr>
-            <tr>
-                <th>Idiomas</th>
-                <td align="right">
-                    {{ Intl.NumberFormat('ca').format(this.sumario.idiomas) }}
-                </td>
-            </tr>
-            <tr>
-                <th>Generos</th>
-                <td align="right">
-                    {{ Intl.NumberFormat('ca').format(this.sumario.generos) }}
-                </td>
-            </tr>
+            <tbody>
+                <tr>
+                    <th>Libros</th>
+                    <td align="right">
+                        {{ Intl.NumberFormat('ca').format(this.sumario.libros) }}
+                    </td>
+                </tr>
+                <tr>
+                    <th>Autores</th>
+                    <td align="right">
+                        {{ Intl.NumberFormat('ca').format(this.sumario.autores) }}
+                    </td>
+                </tr>
+                <tr>
+                    <th>Idiomas</th>
+                    <td align="right">
+                        {{ Intl.NumberFormat('ca').format(this.sumario.idiomas) }}
+                    </td>
+                </tr>
+                <tr>
+                    <th>Generos</th>
+                    <td align="right">
+                        {{ Intl.NumberFormat('ca').format(this.sumario.generos) }}
+                    </td>
+                </tr>
+            </tbody>
         </table>
         <span></span>
         <div class="brief_summary">
@@ -51,12 +53,9 @@
 </template>
 
 <script>
-import Vue from "vue";
 import axios from "axios";
-import Vuex from "vuex";
 import { EventBus } from '../event-bus';
 
-Vue.use(Vuex);
 
 export default {
     data() {
@@ -120,9 +119,7 @@ export default {
                                 , message: 'Error recargando los datos de la biblioteca.'
                                 , hasIcon: true
                             });
-                            this.$nextTick(() => {
-                                throw error;
-                            });
+                            console.error(error);
                         }
                     });
             }
@@ -150,9 +147,7 @@ export default {
                             , message: 'Error sincronizando con Calibre.'
                             , hasIcon: true
                         });
-                        this.$nextTick(() => {
-                            throw error;
-                        });
+                        console.error(error);
                     });
             }
         }

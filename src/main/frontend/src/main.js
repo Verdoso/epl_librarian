@@ -1,4 +1,4 @@
-import 'buefy/dist/buefy.css'
+import 'buefy/dist/css/buefy.css'
 import 'bootstrap/dist/css/bootstrap.css';
 import '@mdi/font/css/materialdesignicons.css'
 import 'metismenu/dist/metisMenu.css';
@@ -13,16 +13,13 @@ import 'bootstrap/dist/js/bootstrap'
 import 'metismenu/dist/metisMenu'
 import './sb-admin-2'
 
-import Vue from 'vue'
+import { createApp } from 'vue'
 import Buefy from 'buefy'
-import Vuex from 'vuex'
+import { createStore } from 'vuex'
 import axios from "axios";
 
-// El backend rebutja les peticions que modifiquen l'estat sense aquesta capçalera (protecció CSRF)
+// El backend rebutja les peticions que modifiquen l'estat sense aquesta capÃ§alera (protecciÃ³ CSRF)
 axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest'
-
-Vue.use(Buefy)
-Vue.use(Vuex)
 
 import sumarioBiblioteca from './vue/sumario-biblioteca.vue';
 import navigationOption from './vue/navigation-option.vue';
@@ -32,15 +29,8 @@ import generos from './vue/generos.vue';
 import idiomas from './vue/idiomas.vue';
 import graficos from './vue/graficos.vue';
 
-Vue.component('sumario-biblioteca', sumarioBiblioteca)
-Vue.component('biblioteca', biblioteca)
-Vue.component('autores', autores)
-Vue.component('generos', generos)
-Vue.component('idiomas', idiomas)
-Vue.component('graficos', graficos)
-Vue.component('navigation-option', navigationOption)
 
-const store = new Vuex.Store({
+const store = createStore({
   state: {
   currentTab: 'biblioteca',
   lastupdate: null,
@@ -92,18 +82,7 @@ const store = new Vuex.Store({
   }
 })
 
-var app = new Vue({
-  el: '#app',
-  store,
-  data() {
-    return {
-      currentTab: this.$store.state.currentTab,
-      autorfilter: this.$store.state.autorfilter,
-      generofilter: this.$store.state.generofilter,
-      idiomafilter: this.$store.state.idiomafilter,
-      buildVersion: this.$store.state.buildVersion
-    }
-  },
+const app = createApp({
   methods: {
     salir(){
       console.log('Saliendo...')
@@ -134,3 +113,16 @@ var app = new Vue({
     document.getElementById("app").style.display = "block";
   }
 })
+
+app.use(store)
+app.use(Buefy)
+
+app.component('sumario-biblioteca', sumarioBiblioteca)
+app.component('biblioteca', biblioteca)
+app.component('autores', autores)
+app.component('generos', generos)
+app.component('idiomas', idiomas)
+app.component('graficos', graficos)
+app.component('navigation-option', navigationOption)
+
+app.mount('#app')
