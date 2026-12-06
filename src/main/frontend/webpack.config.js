@@ -24,6 +24,11 @@ module.exports = {
       contextRegExp: /moment$/,
     }),
     new VueLoaderPlugin(),
+    new webpack.DefinePlugin({
+      __VUE_OPTIONS_API__: 'true',
+      __VUE_PROD_DEVTOOLS__: 'false',
+      __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false'
+    }),
   ],
   output: {
     path: path.resolve(APP_PATH, 'dist'),
@@ -35,14 +40,14 @@ module.exports = {
       {
         test: /\.css$/,
         use: [
-          'vue-style-loader',
+          'style-loader',
           'css-loader'
         ],
       },
       {
         test: /\.less$/,
         use: [
-          'vue-style-loader',
+          'style-loader',
           'css-loader',
           'less-loader'
         ]
@@ -50,7 +55,7 @@ module.exports = {
       {
         test: /\.scss$/,
         use: [
-          'vue-style-loader',
+          'style-loader',
           'css-loader',
           'sass-loader'
         ]
@@ -58,7 +63,7 @@ module.exports = {
       {
         test: /\.sass$/,
         use: [
-          'vue-style-loader',
+          'style-loader',
           'css-loader',
           {
             loader: 'sass-loader',
@@ -104,7 +109,8 @@ module.exports = {
   },
   resolve: {
     alias: {
-      'vue$': 'vue/dist/vue.esm.js',
+      // Compilador inclòs: la plantilla arrel és l'HTML que genera Thymeleaf
+      'vue$': 'vue/dist/vue.esm-bundler.js',
       jquery: "jquery/src/jquery",
     },
     extensions: ['*', '.js', '.vue', '.json']

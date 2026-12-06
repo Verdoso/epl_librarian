@@ -10,7 +10,7 @@
           :month-names="['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']"
           trap-focus
           v-model="fechaBase"
-          @input="cambioFechaNovedades()"
+          @update:model-value="cambioFechaNovedades()"
           class="fechaBaseSelector"          
         >
           <button class="button is-primary" @click="fechaBaseHoy()">
@@ -25,7 +25,7 @@
             label="Por pàgina"
             horizontal
         >
-            <b-select v-model="perPage" @input="cambioPorPagina">
+            <b-select v-model="perPage" @update:model-value="cambioPorPagina">
                 <option value="10">10</option>
                 <option value="15">15</option>
                 <option value="25">25</option>
@@ -40,7 +40,7 @@
       :loading="loading"
       :total="total"
       :per-page="perPage"
-      :current-page.sync="page"
+      v-model:current-page="page"
       :default-sort-direction="defaultSortOrder"
       :default-sort="[sortField, sortOrder]"
       :page-input="true"
@@ -68,7 +68,7 @@
         <template  v-slot="props">
           <figure class="media-left">
             <p class="image">
-                <img :src="props.row | toPortada">
+                <img :src="toPortada(props.row)">
             </p>
           </figure>
         </template>
@@ -120,8 +120,8 @@
           {{ column.label }}
           <br/>
           <!-- .stop: el clic als interruptors de les capçaleres no ha d'ordenar la columna -->
-          <b-tooltip class="onlyFilter" @click.native.stop :label="soloAutoresFavoritos?'Click para todos los autores':'Click para solo autores favoritos'" position="is-left" dashed>
-            <b-switch v-model="soloAutoresFavoritos" @input="cambioAutoresFavoritos()" />          
+          <b-tooltip class="onlyFilter" @click.stop :label="soloAutoresFavoritos?'Click para todos los autores':'Click para solo autores favoritos'" position="is-left" dashed>
+            <b-switch v-model="soloAutoresFavoritos" @update:model-value="cambioAutoresFavoritos()" />          
           </b-tooltip>
         </template>
         <template #searchable="props">
@@ -135,11 +135,11 @@
         </template>
         <template  v-slot="props">
           <b-tooltip
-            :label="props.row.autor | truncate(120)"
+            :label="truncate(props.row.autor, 120)"
             type="is-light"
             position="is-bottom"
             v-if="(props.row.autor.length > 45)"
-          >{{ props.row.autor | truncate(45) }}</b-tooltip>
+          >{{ truncate(props.row.autor, 45) }}</b-tooltip>
           <span v-if="(props.row.autor.length <= 45)">{{ props.row.autor }}</span>
         </template>
       </b-table-column>
@@ -148,8 +148,8 @@
         <template v-slot:header="{ column }">
           {{ column.label }}
           <br/>
-          <b-tooltip class="onlyFilter" @click.native.stop :label="soloIdiomasFavoritos?'Click para todos los idiomas':'Click para solo idiomas favoritos'" position="is-left" dashed>
-            <b-switch v-model="soloIdiomasFavoritos" @input="cambioIdiomasFavoritos()"/>          
+          <b-tooltip class="onlyFilter" @click.stop :label="soloIdiomasFavoritos?'Click para todos los idiomas':'Click para solo idiomas favoritos'" position="is-left" dashed>
+            <b-switch v-model="soloIdiomasFavoritos" @update:model-value="cambioIdiomasFavoritos()"/>          
           </b-tooltip>
         </template>
         <template #searchable="props">
@@ -170,8 +170,8 @@
         <template v-slot:header="{ column }">
           {{ column.label }}
           <br/>
-          <b-tooltip class="onlyFilter" @click.native.stop :label="soloGenerosFavoritos?'Click para todos los géneros':'Click para solo géneros favoritos'" position="is-top" dashed>
-            <b-switch v-model="soloGenerosFavoritos" @input="cambioGenerosFavoritos()" />          
+          <b-tooltip class="onlyFilter" @click.stop :label="soloGenerosFavoritos?'Click para todos los géneros':'Click para solo géneros favoritos'" position="is-top" dashed>
+            <b-switch v-model="soloGenerosFavoritos" @update:model-value="cambioGenerosFavoritos()" />          
           </b-tooltip>
         </template>
         <template #searchable="props">
@@ -189,7 +189,7 @@
             type="is-light"
             position="is-bottom"
             v-if="(props.row.generos.length > 45)"
-          >{{ props.row.generos | truncate(45) }}</b-tooltip>
+          >{{ truncate(props.row.generos, 45) }}</b-tooltip>
           <span v-if="(props.row.generos.length <= 45)">{{ props.row.generos }}</span>
         </template>
       </b-table-column>
@@ -203,8 +203,8 @@
         <template v-slot:header="{ column }">
           {{ column.label }}
           <br/>
-          <b-tooltip v-if="fechaBase" class="onlyFilter" @click.native.stop :label="soloNovedades?'Mostrando novedades posteriores a ' + fechaBase.toLocaleDateString() + ', click para mostrar todos los libros':'Click para mostrar las novedades posteriores a ' + fechaBase.toLocaleDateString()" position="is-top" dashed>
-            <b-switch v-model="soloNovedades" @input="cambioNovedades()"/>          
+          <b-tooltip v-if="fechaBase" class="onlyFilter" @click.stop :label="soloNovedades?'Mostrando novedades posteriores a ' + fechaBase.toLocaleDateString() + ', click para mostrar todos los libros':'Click para mostrar las novedades posteriores a ' + fechaBase.toLocaleDateString()" position="is-top" dashed>
+            <b-switch v-model="soloNovedades" @update:model-value="cambioNovedades()"/>          
           </b-tooltip>
         </template>
         <template  v-slot="props">
@@ -227,8 +227,8 @@
         <template v-slot:header="{ column }">
           {{ column.label }}
           <br/>
-          <b-tooltip class="onlyFilter" @click.native.stop :label="soloNoEnPropiedad?'Click para mostrar también los que tengo':'Click para ocultar los que tengo'" position="is-left" dashed>
-          <b-switch v-model="soloNoEnPropiedad" @input="cambioSoloNoEnPropiedad()" v-if="integracioncalibre"/>          
+          <b-tooltip class="onlyFilter" @click.stop :label="soloNoEnPropiedad?'Click para mostrar también los que tengo':'Click para ocultar los que tengo'" position="is-left" dashed>
+          <b-switch v-model="soloNoEnPropiedad" @update:model-value="cambioSoloNoEnPropiedad()" v-if="integracioncalibre"/>          
           </b-tooltip>
         </template>
         <template v-slot="props">
@@ -250,8 +250,8 @@
         <template v-slot:header="{ column }">
           {{ column.label }}
           <br/>
-          <b-tooltip class="onlyFilter" @click.native.stop :label="ocultarDescartados?'Click para mostrar también los descartados':'Click para ocultar los descartados'" position="is-left" dashed>
-          <b-switch v-model="ocultarDescartados" @input="cambioOcultarDescartados()" />          
+          <b-tooltip class="onlyFilter" @click.stop :label="ocultarDescartados?'Click para mostrar también los descartados':'Click para ocultar los descartados'" position="is-left" dashed>
+          <b-switch v-model="ocultarDescartados" @update:model-value="cambioOcultarDescartados()" />          
           </b-tooltip>
         </template>
         <template v-slot="props">
@@ -275,7 +275,7 @@
         <article class="media">
           <figure class="media-left">
               <p class="image">
-                  <img :src="props.row | toPortada" style="height: 350px; width: auto;">
+                  <img :src="toPortada(props.row)" style="height: 350px; width: auto;">
               </p>
           </figure>
           <div class="media-content">
@@ -292,7 +292,7 @@
                 <p class="control">
                   <b-button
                     tag="a"
-                    :href="props.row | toEplURL"
+                    :href="toEplURL(props.row)"
                     type="is-info"
                     icon-pack="fa"
                     icon-left="book"
@@ -307,7 +307,7 @@
                   >
                     <b-button
                       tag="a"
-                      :href="magnet_id | toMagnet(props.row)"
+                      :href="toMagnet(magnet_id, props.row)"
                       type="is-link"
                       icon-pack="fa"
                       icon-left="magnet"
@@ -324,14 +324,11 @@
 </template>
 
 <script>
-import Vue from "vue";
 import axios from "axios";
-import Vuex from "vuex";
 import Bottleneck from "bottleneck";
 import { EventBus } from '../event-bus';
 import es from 'javascript-time-ago/locale/es'
 
-Vue.use(Vuex);
 import TimeAgo from 'javascript-time-ago'
 TimeAgo.addLocale(es)
 
@@ -377,6 +374,34 @@ export default {
     },
   },
   methods: {
+    /**
+     * Filter to truncate string, accepts a length parameter
+     */
+    truncate(value, length) {
+      return value.length > length ? value.substr(0, length) + "..." : value;
+    },
+    toPortada(book) {
+      if(book.portada.startsWith('http')) {
+        return book.portada;
+      } else {
+        return `https://i.imgur.com/${book.portada}.jpg`;
+      }
+    },
+    toEplURL(book) {
+      return `https://www.epublibre.org/libro/detalle/${book.id}`;
+    },
+    toMagnet(magnet_id, book) {
+      return (
+        `magnet:?xt=urn:btih:${magnet_id}&dn=EPL_${
+          book.id
+        }_${encodeURIComponent(book.titulo)}` +
+        "&tr=http://tracker.tfile.me/announce" +
+        "&tr=udp://tracker.opentrackr.org:1337/announce" +
+        "&tr=udp://tracker.openbittorrent.com:80" +
+        "&tr=udp://tracker.publicbt.com:80" +
+        "&tr=udp://open.demonii.com:1337/announce"
+      );
+    },
     /*
      * Load async data
      */
@@ -416,7 +441,7 @@ export default {
           this.$nextTick(() => {
             this.data = [];
             this.total = 0;
-            throw error;
+            console.error(error);
             this.loading = false;
           });
         });
@@ -601,53 +626,23 @@ export default {
     autorfilter: function() {
       if (this.$refs.table.filters['POR_AUTOR'] !== this.autorfilter) {
         this.$nextTick(() => {
-          this.$set(this.$refs.table.filters,'POR_AUTOR',this.autorfilter);
+          this.$refs.table.filters['POR_AUTOR'] = this.autorfilter;
         });
       }
     },
     generofilter: function() {
       if (this.$refs.table.filters['POR_GENERO'] !== this.generofilter) {
         this.$nextTick(() => {
-          this.$set(this.$refs.table.filters,'POR_GENERO',this.generofilter);
+          this.$refs.table.filters['POR_GENERO'] = this.generofilter;
         });
       }
     },
     idiomafilter: function() {
       if (this.$refs.table.filters['POR_IDIOMA'] !== this.idiomafilter) {
         this.$nextTick(() => {
-          this.$set(this.$refs.table.filters,'POR_IDIOMA',this.idiomafilter);
+          this.$refs.table.filters['POR_IDIOMA'] = this.idiomafilter;
         });
       }
-    }
-  },
-  filters: {
-    /**
-     * Filter to truncate string, accepts a length parameter
-     */
-    truncate(value, length) {
-      return value.length > length ? value.substr(0, length) + "..." : value;
-    },
-    toPortada(book) {
-      if(book.portada.startsWith('http')) {
-        return book.portada;
-      } else {
-        return `https://i.imgur.com/${book.portada}.jpg`;
-      }
-    },
-    toEplURL(book) {
-      return `https://www.epublibre.org/libro/detalle/${book.id}`;
-    },
-    toMagnet(magnet_id, book) {
-      return (
-        `magnet:?xt=urn:btih:${magnet_id}&dn=EPL_${
-          book.id
-        }_${encodeURIComponent(book.titulo)}` +
-        "&tr=http://tracker.tfile.me/announce" +
-        "&tr=udp://tracker.opentrackr.org:1337/announce" +
-        "&tr=udp://tracker.openbittorrent.com:80" +
-        "&tr=udp://tracker.publicbt.com:80" +
-        "&tr=udp://open.demonii.com:1337/announce"
-      );
     }
   },
   mounted() {

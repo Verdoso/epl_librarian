@@ -1,26 +1,18 @@
 <template>
   <section>
     <p class="control" v-if="this.$store.state.calibreIntegration">
-      <b-switch v-model="calibre" @input="loadAsyncData()">Mi biblioteca calibre</b-switch>
+      <b-switch v-model="calibre" @update:model-value="loadAsyncData()">Mi biblioteca calibre</b-switch>
     </p>
-    <Bar
-      :chart-options="chartOptions"
-      :chart-data="chartData"
-      :chart-id="chartId"
-      :dataset-id-key="datasetIdKey"
-      :plugins="plugins"
-      :css-classes="cssClasses"
-      :styles="styles"
-      :width="width"
-      :height="height"
-    />
+    <div :class="cssClasses" :style="styles">
+      <Bar :id="chartId" :data="chartData" :options="chartOptions" :plugins="plugins" :dataset-id-key="datasetIdKey"
+        :width="width" :height="height" />
+    </div>
   </section>
 </template>
 
 <script>
-import Vue from "vue";
 import axios from "axios";
-import { Bar } from 'vue-chartjs/legacy'
+import { Bar } from 'vue-chartjs'
 import Chart from 'chart.js/auto';
 import ColorHash from 'color-hash'
 import { EventBus } from '../event-bus';
@@ -120,21 +112,19 @@ export default {
       let url = this.calibre ? 'top_autores_propios' : '/librarian/autores';
       axios.get(`${url}?${params}`)
               .then(({ data }) => {
-                this.chartData.labels.splice(0,this.chartData.labels.length);
-                this.chartData.datasets[0].data.splice(0,this.chartData.datasets[0].data.length);
-                this.chartData.datasets[0].backgroundColor.splice(0,this.chartData.datasets[0].backgroundColor.length);
-                data.results.forEach(item => {
-                  if(item.nombre !== 'AA. VV.') {
-                    this.chartData.labels.push(item.nombre)
-                    this.chartData.datasets[0].data.push(item.libros)
-                    this.chartData.datasets[0].backgroundColor.push(colorHash.hex(item.nombre))
-                  }
-                });
+                // vue-chartjs només redibuixa el gràfic si rep un objecte de dades nou
+                const resultats = data.results.filter(item => item.nombre !== 'AA. VV.');
+                this.chartData = {
+                  labels: resultats.map(item => item.nombre),
+                  datasets: [{
+                    label: 'Libros',
+                    data: resultats.map(item => item.libros),
+                    backgroundColor: resultats.map(item => colorHash.hex(item.nombre))
+                  }]
+                };
               })
               .catch(error => {
-                this.$nextTick(() => {
-                  throw error;
-                });
+                console.error(error);
               });
     }
   },
