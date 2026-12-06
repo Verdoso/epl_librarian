@@ -61,7 +61,7 @@ Algunos detalles a tener en cuenta:
 
 Los tests no usan selectores directamente: pasan por los objetos de página de `e2e/pagines` (`PaginaPrincipal`, `SeccioBiblioteca`, `SeccioElements`, `SeccioGrafics`, `Taula`...). Los selectores que dependen de Buefy están concentrados en esas clases, así que al migrar la interfaz debería bastar con adaptarlas y volver a pasar los tests.
 
-Los tests describen el comportamiento actual, peculiaridades incluidas, que se explican en el Javadoc de cada test. El test `paginacio_mesLlibresPerPagina_demanaIMostraMesFiles` está desactivado porque reproduce un error conocido: cambiar los libros por página no vuelve a pedirlos al servidor. Hay que activarlo cuando se corrija.
+Los tests describen el comportamiento actual, peculiaridades incluidas, que se explican en el Javadoc de cada test.
 
 ## Referencias
 

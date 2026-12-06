@@ -25,7 +25,7 @@
             label="Por pàgina"
             horizontal
         >
-            <b-select v-model="perPage" @change="cambioPorPagina">
+            <b-select v-model="perPage" @input="cambioPorPagina">
                 <option value="10">10</option>
                 <option value="15">15</option>
                 <option value="25">25</option>
@@ -40,6 +40,7 @@
       :loading="loading"
       :total="total"
       :per-page="perPage"
+      :current-page.sync="page"
       :default-sort-direction="defaultSortOrder"
       :default-sort="[sortField, sortOrder]"
       :page-input="true"
@@ -493,6 +494,8 @@ export default {
       this.guardarFechaBase();
     },
     cambioPorPagina() {
+      // Amb una altra mida de pàgina, la pàgina actual pot quedar fora de rang
+      this.page = 1;
       this.loadAsyncData();
     },
     cambioNovedades() {
