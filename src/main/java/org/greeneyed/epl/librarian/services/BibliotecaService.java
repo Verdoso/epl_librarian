@@ -266,7 +266,8 @@ public class BibliotecaService {
   }
 
   public Sumario getSumario() {
-    // La versió es comprova en segon pla: si arriba després de calcular el sumari, cal recalcular-lo
+    // La versió es comprova en segon pla: si arriba després de calcular el sumari,
+    // cal recalcular-lo
     if (sumario == null || (sumario.getLatestVersion() == null && versionService.getLatestVersion() != null)) {
       sumario = Sumario.builder()
           .buildVersion(buildVersion)
@@ -380,7 +381,8 @@ public class BibliotecaService {
   }
 
   /**
-   * Sincronitza l'estat de favorit dels autors amb el conjunt indicat: marca els que hi són i desmarca els que no.
+   * Sincronitza l'estat de favorit dels autors amb el conjunt indicat: marca els
+   * que hi són i desmarca els que no.
    *
    * @param autoresFavoritos noms dels autors favorits
    */
@@ -389,7 +391,8 @@ public class BibliotecaService {
   }
 
   /**
-   * Sincronitza l'estat de favorit dels idiomes amb el conjunt indicat: marca els que hi són i desmarca els que no.
+   * Sincronitza l'estat de favorit dels idiomes amb el conjunt indicat: marca els
+   * que hi són i desmarca els que no.
    *
    * @param idiomasFavoritos noms dels idiomes favorits
    */
@@ -398,7 +401,8 @@ public class BibliotecaService {
   }
 
   /**
-   * Sincronitza l'estat de favorit dels gèneres amb el conjunt indicat: marca els que hi són i desmarca els que no.
+   * Sincronitza l'estat de favorit dels gèneres amb el conjunt indicat: marca els
+   * que hi són i desmarca els que no.
    *
    * @param generosFavoritos noms dels gèneres favorits
    */

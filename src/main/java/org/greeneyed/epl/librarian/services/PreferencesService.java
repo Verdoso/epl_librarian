@@ -101,7 +101,8 @@ public class PreferencesService implements EnvironmentAware {
   private void leerYCargarPreferencias() {
     writeLock.lock();
     try (FileInputStream theFIS = new FileInputStream(preferencesFile)) {
-      // Properties.store(OutputStream) escriu en ISO-8859-1: es llegeix amb la mateixa codificació
+      // Properties.store(OutputStream) escriu en ISO-8859-1: es llegeix amb la
+      // mateixa codificació
       preferences.load(theFIS);
       cargarPreferencias();
     } catch (Exception e) {
@@ -336,7 +337,8 @@ public class PreferencesService implements EnvironmentAware {
   }
 
   /**
-   * Actualitza i desa el valor per defecte del marcat corresponent; només escriu al fitxer si el valor canvia.
+   * Actualitza i desa el valor per defecte del marcat corresponent; només escriu
+   * al fitxer si el valor canvia.
    *
    * @param newIdiomasPreferidosMarcado nou valor, o nul per eliminar-lo
    */
@@ -345,7 +347,8 @@ public class PreferencesService implements EnvironmentAware {
   }
 
   /**
-   * Actualitza i desa el valor per defecte del marcat corresponent; només escriu al fitxer si el valor canvia.
+   * Actualitza i desa el valor per defecte del marcat corresponent; només escriu
+   * al fitxer si el valor canvia.
    *
    * @param newAutoresPreferidosMarcado nou valor, o nul per eliminar-lo
    */
@@ -354,7 +357,8 @@ public class PreferencesService implements EnvironmentAware {
   }
 
   /**
-   * Actualitza i desa el valor per defecte del marcat corresponent; només escriu al fitxer si el valor canvia.
+   * Actualitza i desa el valor per defecte del marcat corresponent; només escriu
+   * al fitxer si el valor canvia.
    *
    * @param newGenerosPreferidosMarcado nou valor, o nul per eliminar-lo
    */
@@ -363,7 +367,8 @@ public class PreferencesService implements EnvironmentAware {
   }
 
   /**
-   * Actualitza i desa el valor per defecte del marcat corresponent; només escriu al fitxer si el valor canvia.
+   * Actualitza i desa el valor per defecte del marcat corresponent; només escriu
+   * al fitxer si el valor canvia.
    *
    * @param newDescartadosOcultosMarcado nou valor, o nul per eliminar-lo
    */
@@ -372,7 +377,8 @@ public class PreferencesService implements EnvironmentAware {
   }
 
   /**
-   * Actualitza i desa el valor per defecte del marcat corresponent; només escriu al fitxer si el valor canvia.
+   * Actualitza i desa el valor per defecte del marcat corresponent; només escriu
+   * al fitxer si el valor canvia.
    *
    * @param newSoloNoEnPropiedadMarcado nou valor, o nul per eliminar-lo
    */
@@ -621,7 +627,8 @@ public class PreferencesService implements EnvironmentAware {
   public ValoresPorDefecto getValoresPorDefecto() {
     readLock.lock();
     try {
-      return new ValoresPorDefecto(idiomasPreferidosMarcado, autoresPreferidosMarcado, generosPreferidosMarcado, descartadosOcultosMarcado, soloNoEnPropiedadMarcado);
+      return new ValoresPorDefecto(idiomasPreferidosMarcado, autoresPreferidosMarcado, generosPreferidosMarcado, descartadosOcultosMarcado,
+          soloNoEnPropiedadMarcado);
     } finally {
       readLock.unlock();
     }

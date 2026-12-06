@@ -11,9 +11,12 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Rebutja les peticions que modifiquen l'estat si no porten la capçalera {@value #CAPCALERA}. Un formulari o una imatge d'una altra web no
- * poden afegir capçaleres personalitzades, i una petició {@code fetch} d'un altre origen que ho intenti necessita una verificació CORS prèvia
- * que l'aplicació no autoritza. Així s'evita que qualsevol pàgina oberta al navegador pugui llançar accions contra l'aplicació local.
+ * Rebutja les peticions que modifiquen l'estat si no porten la capçalera
+ * {@value #CAPCALERA}. Un formulari o una imatge d'una altra web no poden
+ * afegir capçaleres personalitzades, i una petició {@code fetch} d'un altre
+ * origen que ho intenti necessita una verificació CORS prèvia que l'aplicació
+ * no autoritza. Així s'evita que qualsevol pàgina oberta al navegador pugui
+ * llançar accions contra l'aplicació local.
  */
 @Slf4j
 public class ProteccioCsrfInterceptor implements HandlerInterceptor {
@@ -24,11 +27,12 @@ public class ProteccioCsrfInterceptor implements HandlerInterceptor {
   private static final Set<String> METODES_SEGURS = Set.of("GET", "HEAD", "OPTIONS", "TRACE");
 
   /**
-   * Comprova que les peticions que modifiquen l'estat porten la capçalera esperada; si no, respon 403.
+   * Comprova que les peticions que modifiquen l'estat porten la capçalera
+   * esperada; si no, respon 403.
    *
-   * @param request petició rebuda
+   * @param request  petició rebuda
    * @param response resposta on s'escriu l'error si es rebutja
-   * @param handler controlador destinatari
+   * @param handler  controlador destinatari
    * @return cert si la petició pot continuar
    */
   @Override

@@ -95,9 +95,9 @@ public class DataLoaderService implements ApplicationRunner, EnvironmentAware {
     if (updateSpec.isEmpty()) {
       throw new IOException("Sin datos, para qu\u00e9 arrancar.");
     } else {
-        log.info("Preparando {} libros de la descarga con fecha {}", updateSpec.getLibroCSVs()
-            .size(), DateTimeFormatter.ISO_LOCAL_DATE_TIME.format(updateSpec.getFechaActualizacion()));
-        bibliotecaService.update(updateSpec);
+      log.info("Preparando {} libros de la descarga con fecha {}", updateSpec.getLibroCSVs()
+          .size(), DateTimeFormatter.ISO_LOCAL_DATE_TIME.format(updateSpec.getFechaActualizacion()));
+      bibliotecaService.update(updateSpec);
       timeMeasure.stop();
       log.info("EPL Librarian inicializado en ~{}s", (int) timeMeasure.getTotalTimeSeconds());
     }

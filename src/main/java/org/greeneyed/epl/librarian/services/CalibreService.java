@@ -163,10 +163,13 @@ public class CalibreService {
   }
 
   /**
-   * Recorre els llibres de Calibre i retorna els identificadors d'EPL dels que hi són, ja sigui per l'identificador desat o cercant-los per títol,
-   * autors i idioma. Si Calibre és en mode actualització, desa l'identificador dels llibres trobats amb una única coincidència.
+   * Recorre els llibres de Calibre i retorna els identificadors d'EPL dels que hi
+   * són, ja sigui per l'identificador desat o cercant-los per títol, autors i
+   * idioma. Si Calibre és en mode actualització, desa l'identificador dels
+   * llibres trobats amb una única coincidència.
    *
-   * @param searchAndUpdateAction cerca que, donat títol, autors i idioma, retorna els identificadors d'EPL coincidents o nul
+   * @param searchAndUpdateAction cerca que, donat títol, autors i idioma, retorna
+   *                              els identificadors d'EPL coincidents o nul
    * @return identificadors d'EPL dels llibres presents a Calibre
    */
   public Set<Integer> updateLibros(TriFunction<String, String, CALIBRE_LANGUAGE, List<Integer>> searchAndUpdateAction) {

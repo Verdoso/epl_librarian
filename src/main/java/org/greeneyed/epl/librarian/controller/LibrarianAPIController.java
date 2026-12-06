@@ -68,13 +68,15 @@ public class LibrarianAPIController {
   public ResponseEntity<String> updateData() {
     try {
       boolean newData = dataLoaderService.loadData();
-      if(newData) {
+      if (newData) {
         return ResponseEntity.ok("OK");
       } else {
-        return ResponseEntity.status(HttpStatus.NOT_MODIFIED_304).build();
+        return ResponseEntity.status(HttpStatus.NOT_MODIFIED_304)
+            .build();
       }
     } catch (IOException e) {
-      return ResponseEntity.internalServerError().body(e.getMessage());
+      return ResponseEntity.internalServerError()
+          .body(e.getMessage());
     }
   }
 
@@ -190,8 +192,7 @@ public class LibrarianAPIController {
   private static void validaPaginacion(int numeroPagina,
       int porPagina) {
     if (numeroPagina < 1 || porPagina < 1) {
-      throw new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,
-          "numero_pagina i por_pagina han de ser més grans que zero");
+      throw new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "numero_pagina i por_pagina han de ser més grans que zero");
     }
   }
 }

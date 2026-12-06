@@ -465,8 +465,8 @@ class BibliotecaServiceTest {
 
   @Test
   void getSumario_generesAmbEspais_comptaGeneresSenseDuplicats() {
-    bibliotecaService.update(new UpdateSpec(DATA_ACTUALITZACIO, List.of(creaLibroCSV(1, "A", "Autor", "Fantasía, Novela", "Español"),
-        creaLibroCSV(2, "B", "Autor", "Novela", "Español ")), true));
+    bibliotecaService.update(new UpdateSpec(DATA_ACTUALITZACIO,
+        List.of(creaLibroCSV(1, "A", "Autor", "Fantasía, Novela", "Español"), creaLibroCSV(2, "B", "Autor", "Novela", "Español ")), true));
 
     Sumario sumario = bibliotecaService.getSumario();
 
