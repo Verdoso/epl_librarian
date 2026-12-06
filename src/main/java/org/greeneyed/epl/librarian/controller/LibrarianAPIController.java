@@ -28,6 +28,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
@@ -41,6 +42,7 @@ import lombok.extern.slf4j.Slf4j;
 public class LibrarianAPIController {
 
   private static final String ERROR_DETALLADO = "Error detallado";
+  private static final String DEFAULT_PAGINA = "1";
   private static final String DEFAULT_ORDER = "POR_TITULO";
   private static final String DEFAULT_ORDER_AUTOR = "POR_AUTOR";
   private static final String DEFAULT_ORDER_GENERO = "POR_GENERO";
@@ -90,7 +92,7 @@ public class LibrarianAPIController {
   }
 
   @GetMapping(value = "/libros")
-  public ResponseEntity<Pagina<Libro>> paginaLibro(@RequestParam(name = "numero_pagina", defaultValue = "0") int numeroPagina,
+  public ResponseEntity<Pagina<Libro>> paginaLibro(@RequestParam(name = "numero_pagina", defaultValue = DEFAULT_PAGINA) int numeroPagina,
       @RequestParam(name = "por_pagina", defaultValue = "10") int porPagina,
       @RequestParam(name = "desc", defaultValue = "false") boolean reversed,
       @RequestParam(name = "orden", defaultValue = DEFAULT_ORDER) BOOK_ORDERING ordering,
@@ -105,6 +107,7 @@ public class LibrarianAPIController {
       @RequestParam(name = "solo_no_en_propiedad", required = false) Boolean soloNoEnPropiedad,
       @RequestParam(name = "ocultar_descartados", required = false) Boolean ocultarDescartados,
       @RequestParam(name = "filtro_fecha", required = false) Long filtroFechaLong) {
+    validaPaginacion(numeroPagina, porPagina);
     LocalDate filtroFecha = null;
     if (filtroFechaLong != null) {
       try {
@@ -125,55 +128,69 @@ public class LibrarianAPIController {
 
   @GetMapping(value = "/top_autores_propios")
   public ResponseEntity<Pagina<Autor>> paginaAutores(@RequestParam(name = "por_pagina", defaultValue = "10") int porPagina) {
+    validaPaginacion(1, porPagina);
     Pagina<Autor> topAutores = bibliotecaService.getTopAutores(porPagina);
     return ResponseEntity.ok(topAutores);
   }
 
   @GetMapping(value = "/top_idiomas_propios")
   public ResponseEntity<Pagina<Idioma>> paginaIdiomas(@RequestParam(name = "por_pagina", defaultValue = "10") int porPagina) {
+    validaPaginacion(1, porPagina);
     Pagina<Idioma> topIdiomas = bibliotecaService.getTopIdiomas(porPagina);
     return ResponseEntity.ok(topIdiomas);
   }
 
   @GetMapping(value = "/top_generos_propios")
   public ResponseEntity<Pagina<Genero>> paginaGeneros(@RequestParam(name = "por_pagina", defaultValue = "10") int porPagina) {
+    validaPaginacion(1, porPagina);
     Pagina<Genero> topGeneros = bibliotecaService.getTopGeneros(porPagina);
     return ResponseEntity.ok(topGeneros);
   }
 
   @GetMapping(value = "/autores")
-  public ResponseEntity<Pagina<Autor>> paginaAutores(@RequestParam(name = "numero_pagina", defaultValue = "0") int numeroPagina,
+  public ResponseEntity<Pagina<Autor>> paginaAutores(@RequestParam(name = "numero_pagina", defaultValue = DEFAULT_PAGINA) int numeroPagina,
       @RequestParam(name = "por_pagina", defaultValue = "10") int porPagina,
       @RequestParam(name = "desc", defaultValue = "false") boolean reversed,
       @RequestParam(name = "orden", defaultValue = DEFAULT_ORDER_AUTOR) AUTOR_ORDERING ordering,
       @RequestParam(name = "favoritos_autores", required = false) boolean soloAutoresFavoritos,
       @RequestParam(name = "filtro_autor", required = false) String filtroAutor) {
+    validaPaginacion(numeroPagina, porPagina);
     BusquedaElemento<Autor> busquedaAutor = new BusquedaElemento<>(numeroPagina, porPagina, ordering, reversed, soloAutoresFavoritos, filtroAutor);
     log.trace("BusquedaAutor: {}", busquedaAutor);
     return ResponseEntity.ok(bibliotecaService.paginaAutor(busquedaAutor));
   }
 
   @GetMapping(value = "/generos")
-  public ResponseEntity<Pagina<Genero>> paginaGeneros(@RequestParam(name = "numero_pagina", defaultValue = "0") int numeroPagina,
+  public ResponseEntity<Pagina<Genero>> paginaGeneros(@RequestParam(name = "numero_pagina", defaultValue = DEFAULT_PAGINA) int numeroPagina,
       @RequestParam(name = "por_pagina", defaultValue = "10") int porPagina,
       @RequestParam(name = "desc", defaultValue = "false") boolean reversed,
       @RequestParam(name = "orden", defaultValue = DEFAULT_ORDER_GENERO) GENERO_ORDERING ordering,
       @RequestParam(name = "favoritos_generos", required = false) boolean soloGenerosFavoritos,
       @RequestParam(name = "filtro_genero", required = false) String filtroGenero) {
+    validaPaginacion(numeroPagina, porPagina);
     BusquedaElemento<Genero> busquedaGenero = new BusquedaElemento<>(numeroPagina, porPagina, ordering, reversed, soloGenerosFavoritos, filtroGenero);
     log.trace("BusquedaGenero: {}", busquedaGenero);
     return ResponseEntity.ok(bibliotecaService.paginaGenero(busquedaGenero));
   }
 
   @GetMapping(value = "/idiomas")
-  public ResponseEntity<Pagina<Idioma>> paginaIdiomas(@RequestParam(name = "numero_pagina", defaultValue = "0") int numeroPagina,
+  public ResponseEntity<Pagina<Idioma>> paginaIdiomas(@RequestParam(name = "numero_pagina", defaultValue = DEFAULT_PAGINA) int numeroPagina,
       @RequestParam(name = "por_pagina", defaultValue = "10") int porPagina,
       @RequestParam(name = "desc", defaultValue = "false") boolean reversed,
       @RequestParam(name = "orden", defaultValue = DEFAULT_ORDER_IDIOMA) IDIOMA_ORDERING ordering,
       @RequestParam(name = "favoritos_idiomas", required = false) boolean soloIdiomasFavoritos,
       @RequestParam(name = "filtro_idioma", required = false) String filtroIdioma) {
+    validaPaginacion(numeroPagina, porPagina);
     BusquedaElemento<Idioma> busquedaIdioma = new BusquedaElemento<>(numeroPagina, porPagina, ordering, reversed, soloIdiomasFavoritos, filtroIdioma);
     log.trace("BusquedaIdioma: {}", busquedaIdioma);
     return ResponseEntity.ok(bibliotecaService.paginaIdioma(busquedaIdioma));
+  }
+
+  private static void validaPaginacion(int numeroPagina,
+      int porPagina) {
+    if (numeroPagina < 1 || porPagina < 1) {
+      throw new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,
+          "numero_pagina i por_pagina han de ser més grans que zero");
+    }
   }
 }

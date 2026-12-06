@@ -20,11 +20,10 @@ import java.util.Set;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock.ReadLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock.WriteLock;
-import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
+import org.apache.commons.lang3.StringUtils;
 import org.greeneyed.epl.librarian.model.Autor;
 import org.greeneyed.epl.librarian.model.Genero;
 import org.greeneyed.epl.librarian.model.Idioma;
@@ -186,15 +185,6 @@ public class BibliotecaService {
     log.info("Inicializando versi\u00f3n: {}", buildVersion);
   }
 
-  public void clean() {
-    writeLock.lock();
-    libreria.clear();
-    try {
-    } finally {
-      writeLock.unlock();
-    }
-  }
-
   public void update(UpdateSpec updateSpec) {
     writeLock.lock();
     try {
@@ -211,9 +201,10 @@ public class BibliotecaService {
       log.info("Recopilando autores...");
       autores.clear();
       autores.addAll(libreria.stream()
-          .map(Libro::getAutor)
-          .flatMap(autor -> Stream.of(autor.split(" & ")))
+          .flatMap(libro -> libro.getListaAutores()
+              .stream())
           .map(String::trim)
+          .filter(StringUtils::isNotBlank)
           .distinct()
           .map(nombre -> {
             try (final ResultSet<Libro> queryResult = libreria.retrieve(in(Libro.LIBRO_AUTORES, Libro.flattenToAscii(nombre)))) {
@@ -229,6 +220,7 @@ public class BibliotecaService {
           .flatMap(libro -> libro.getListaGeneros()
               .stream())
           .map(String::trim)
+          .filter(StringUtils::isNotBlank)
           .distinct()
           .map(nombre -> {
             try (final ResultSet<Libro> queryResult = libreria.retrieve(in(Libro.LIBRO_GENEROS, Libro.flattenToAscii(nombre)))) {
@@ -242,6 +234,7 @@ public class BibliotecaService {
       idiomas.clear();
       idiomas.addAll(libreria.stream()
           .map(Libro::getIdioma)
+          .filter(StringUtils::isNotBlank)
           .map(String::trim)
           .distinct()
           .map(nombre -> {
@@ -281,7 +274,9 @@ public class BibliotecaService {
           .distinct()
           .count();
       int numAutores = (int) libreria.stream()
-          .map(Libro::getAutor)
+          .map(Libro::getListaAutores)
+          .flatMap(List::stream)
+          .map(String::trim)
           .distinct()
           .count();
       int numGeneros = (int) libreria.stream()
@@ -314,12 +309,12 @@ public class BibliotecaService {
 
   public Pagina<Libro> paginaLibros(BusquedaLibro busquedaLibro) {
     Pagina<Libro> pagina = new Pagina<>();
-    readLock.lock();
     preferencesService.actualizarAutoresPreferidosMarcado(busquedaLibro.isSoloAutoresFavoritos());
     preferencesService.actualizarGenerosPreferidosMarcado(busquedaLibro.isSoloGenerosFavoritos());
     preferencesService.actualizarIdiomasPreferidosMarcado(busquedaLibro.isSoloIdiomasFavoritos());
     preferencesService.actualizarDescartadosOcultosMarcado(busquedaLibro.getOcultarDescartados());
     preferencesService.actualizarSoloNoEnPropiedadMarcado(busquedaLibro.getSoloNoEnPropiedad());
+    readLock.lock();
     try (final ResultSet<Libro> queryResult = libreria.retrieve(busquedaLibro.getQuery(preferencesService), busquedaLibro.getQueryOptions())) {
       pagina.setTotal(queryResult.size());
       pagina.setResults(queryResult.stream()
@@ -333,42 +328,31 @@ public class BibliotecaService {
   }
 
   public Pagina<Autor> paginaAutor(BusquedaElemento<Autor> busquedaAutor) {
-    return paginaElementos(autores, busquedaAutor, preferencesService::checkAutorFavorito);
+    return paginaElementos(autores, busquedaAutor);
   }
 
   public Pagina<Genero> paginaGenero(BusquedaElemento<Genero> busquedaGenero) {
-    return paginaElementos(generos, busquedaGenero, preferencesService::checkGeneroFavorito);
+    return paginaElementos(generos, busquedaGenero);
   }
 
   public Pagina<Idioma> paginaIdioma(BusquedaElemento<Idioma> busquedaIdioma) {
-    return paginaElementos(idiomas, busquedaIdioma, preferencesService::checkIdiomaFavorito);
+    return paginaElementos(idiomas, busquedaIdioma);
   }
 
   private <O extends PuedeSerFavorito> Pagina<O> paginaElementos(IndexedCollection<O> elementos,
-      BusquedaElemento<O> busqueda,
-      Function<String, Boolean> esFavorito) {
+      BusquedaElemento<O> busqueda) {
     Pagina<O> pagina = new Pagina<>();
     readLock.lock();
     try (final ResultSet<O> queryResult = elementos.retrieve(busqueda.getQuery(), busqueda.getQueryOptions())) {
-      if (busqueda.isSoloFavoritos()) {
-        Predicate<O> filterPredicate = object -> esFavorito.apply(object.getNombre());
-        pagina.setTotal((int) queryResult.stream()
-            .filter(filterPredicate)
-            .count());
-        pagina.setResults(queryResult.stream()
-            .filter(filterPredicate)
-            .skip((busqueda.getNumeroPagina() - 1) * (long) busqueda.getPorPagina())
-            .limit(busqueda.getPorPagina())
-            .peek(object -> object.setFavorito(true))
-            .collect(Collectors.toList()));
-      } else {
-        pagina.setTotal(queryResult.size());
-        pagina.setResults(queryResult.stream()
-            .skip((busqueda.getNumeroPagina() - 1) * (long) busqueda.getPorPagina())
-            .limit(busqueda.getPorPagina())
-            .peek(object -> object.setFavorito(esFavorito.apply(object.getNombre())))
-            .collect(Collectors.toList()));
-      }
+      Predicate<O> filtreFavorits = element -> !busqueda.isSoloFavoritos() || Boolean.TRUE.equals(element.getFavorito());
+      pagina.setTotal((int) queryResult.stream()
+          .filter(filtreFavorits)
+          .count());
+      pagina.setResults(queryResult.stream()
+          .filter(filtreFavorits)
+          .skip((busqueda.getNumeroPagina() - 1) * (long) busqueda.getPorPagina())
+          .limit(busqueda.getPorPagina())
+          .toList());
     } finally {
       readLock.unlock();
     }
@@ -400,6 +384,7 @@ public class BibliotecaService {
     try {
       libreria.stream()
           .filter(libro -> libros.contains(libro.getId()))
+          .toList()
           .forEach(libro -> {
             libreria.remove(libro);
             libro.setDescartado(true);
@@ -411,55 +396,49 @@ public class BibliotecaService {
     log.info("...actualizados");
   }
 
+  /**
+   * Sincronitza l'estat de favorit dels autors amb el conjunt indicat: marca els que hi són i desmarca els que no.
+   *
+   * @param autoresFavoritos noms dels autors favorits
+   */
   public void actualizaAutoresPreferidos(Set<String> autoresFavoritos) {
-    log.info("Actualizando autores preferidos...");
-    writeLock.lock();
-    try {
-      autores.stream()
-          .filter(autor -> autoresFavoritos.contains(autor.getNombre()))
-          .forEach(autor -> {
-            autores.remove(autor);
-            autor.setFavorito(true);
-            autores.add(autor);
-          });
-    } finally {
-      writeLock.unlock();
-    }
-    log.info("...actualizados");
+    actualizaFavoritos(autores, autoresFavoritos);
   }
 
+  /**
+   * Sincronitza l'estat de favorit dels idiomes amb el conjunt indicat: marca els que hi són i desmarca els que no.
+   *
+   * @param idiomasFavoritos noms dels idiomes favorits
+   */
   public void actualizaIdiomasFavoritos(Set<String> idiomasFavoritos) {
-    log.info("Actualizando idiomas preferidos...");
-    writeLock.lock();
-    try {
-      idiomas.stream()
-          .filter(idioma -> idiomasFavoritos.contains(idioma.getNombre()))
-          .forEach(idioma -> {
-            idiomas.remove(idioma);
-            idioma.setFavorito(true);
-            idiomas.add(idioma);
-          });
-    } finally {
-      writeLock.unlock();
-    }
-    log.info("...actualizados");
+    actualizaFavoritos(idiomas, idiomasFavoritos);
   }
 
+  /**
+   * Sincronitza l'estat de favorit dels gèneres amb el conjunt indicat: marca els que hi són i desmarca els que no.
+   *
+   * @param generosFavoritos noms dels gèneres favorits
+   */
   public void actualizaGenerosFavoritos(Set<String> generosFavoritos) {
-    log.info("Actualizando generos preferidos...");
+    actualizaFavoritos(generos, generosFavoritos);
+  }
+
+  private <O extends PuedeSerFavorito> void actualizaFavoritos(IndexedCollection<O> elementos,
+      Set<String> favoritos) {
     writeLock.lock();
     try {
-      generos.stream()
-          .filter(genero -> generosFavoritos.contains(genero.getNombre()))
-          .forEach(genero -> {
-            generos.remove(genero);
-            genero.setFavorito(true);
-            generos.add(genero);
-          });
+      List<O> canviats = elementos.stream()
+          .filter(element -> favoritos.contains(element.getNombre()) != Boolean.TRUE.equals(element.getFavorito()))
+          .toList();
+      canviats.forEach(element -> {
+        elementos.remove(element);
+        element.setFavorito(favoritos.contains(element.getNombre()));
+        elementos.add(element);
+      });
+      log.info("Actualitzats {} elements favorits", canviats.size());
     } finally {
       writeLock.unlock();
     }
-    log.info("...actualizados");
   }
 
   private TriFunction<String, String, CalibreService.CALIBRE_LANGUAGE, List<Integer>> SEARCH_AND_UDPATE_BOOK = (titulo,

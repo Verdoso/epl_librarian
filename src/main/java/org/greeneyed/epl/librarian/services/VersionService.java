@@ -34,6 +34,8 @@ public class VersionService {
 
   private static final int RELEASE_INIT_TAG_LENGTH = RELEASE_INIT_TAG.length();
 
+  private static final int TIMEOUT_HTTP_MILLIS = (int) TimeUnit.SECONDS.toMillis(50);
+
   @PostConstruct
   public void postConstruct() {
     if (preferencesService.skipVersionCheck()) {
@@ -47,9 +49,9 @@ public class VersionService {
     String ultimaVersion = null;
     HttpGet httpget = new HttpGet(README_URL);
     RequestConfig defaultRequestConfig = RequestConfig.custom()
-        .setConnectionRequestTimeout((int) TimeUnit.MILLISECONDS.convert(50_000, TimeUnit.SECONDS))
-        .setConnectTimeout((int) TimeUnit.MILLISECONDS.convert(50_000, TimeUnit.SECONDS))
-        .setSocketTimeout((int) TimeUnit.MILLISECONDS.convert(50_000, TimeUnit.SECONDS))
+        .setConnectionRequestTimeout(TIMEOUT_HTTP_MILLIS)
+        .setConnectTimeout(TIMEOUT_HTTP_MILLIS)
+        .setSocketTimeout(TIMEOUT_HTTP_MILLIS)
         .build();
     try (CloseableHttpClient httpclient = HttpClients.custom()
         .setDefaultRequestConfig(defaultRequestConfig)

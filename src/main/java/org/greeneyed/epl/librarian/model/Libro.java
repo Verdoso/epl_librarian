@@ -47,11 +47,11 @@ public class Libro {
       Libro::getTituloNormalizado);
   public static final SimpleAttribute<Libro, String> LIBRO_TITULO_COMPARABLE = attribute(Libro.class, String.class, LIBRO_TITULO_COMPARABLE_PARAM,
       Libro::getTituloComparable);
-  public static final SimpleAttribute<Libro, String> LIBRO_AUTOR = attribute(Libro.class, String.class, LIBRO_AUTOR_PARAM,
+  public static final SimpleNullableAttribute<Libro, String> LIBRO_AUTOR = nullableAttribute(Libro.class, String.class, LIBRO_AUTOR_PARAM,
       Libro::getAutorNormalizado);
   public static final MultiValueAttribute<Libro, String> LIBRO_AUTORES = attribute(Libro.class, String.class, LIBRO_AUTORES_PARAM,
       Libro::getListaAutoresNormalizados);
-  public static final SimpleAttribute<Libro, String> LIBRO_IDIOMA = attribute(Libro.class, String.class, LIBRO_IDIOMA_PARAM,
+  public static final SimpleNullableAttribute<Libro, String> LIBRO_IDIOMA = nullableAttribute(Libro.class, String.class, LIBRO_IDIOMA_PARAM,
       Libro::getIdiomaNormalizado);
   public static final SimpleAttribute<Libro, Boolean> LIBRO_EN_CALIBRE = attribute(Libro.class, Boolean.class, LIBRO_EN_CALIBRE_PARAM,
       Libro::getInCalibre);

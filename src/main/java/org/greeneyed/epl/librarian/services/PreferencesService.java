@@ -4,19 +4,20 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStreamReader;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.Set;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock.ReadLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock.WriteLock;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -99,8 +100,9 @@ public class PreferencesService implements EnvironmentAware {
 
   private void leerYCargarPreferencias() {
     writeLock.lock();
-    try (FileInputStream theFIS = new FileInputStream(preferencesFile); InputStreamReader theISW = new InputStreamReader(theFIS)) {
-      preferences.load(theISW);
+    try (FileInputStream theFIS = new FileInputStream(preferencesFile)) {
+      // Properties.store(OutputStream) escriu en ISO-8859-1: es llegeix amb la mateixa codificació
+      preferences.load(theFIS);
       cargarPreferencias();
     } catch (Exception e) {
       log.error("No se han podido leer las preferencias: {}", e.getMessage());
@@ -277,99 +279,49 @@ public class PreferencesService implements EnvironmentAware {
     }
   }
 
+  /**
+   * Actualitza i desa el valor per defecte del marcat corresponent; només escriu al fitxer si el valor canvia.
+   *
+   * @param newIdiomasPreferidosMarcado nou valor, o nul per eliminar-lo
+   */
   public void actualizarIdiomasPreferidosMarcado(Boolean newIdiomasPreferidosMarcado) {
-    writeLock.lock();
-    try {
-      if (newIdiomasPreferidosMarcado != null) {
-        this.setIdiomasPreferidosMarcado(newIdiomasPreferidosMarcado);
-        preferences.setProperty(IDIOMAS_PREFERIDOS_MARCADO_KEY, newIdiomasPreferidosMarcado.toString());
-      } else {
-        this.setIdiomasPreferidosMarcado(null);
-        preferences.remove(IDIOMAS_PREFERIDOS_MARCADO_KEY);
-      }
-      guardarPreferencias();
-    } catch (Exception e) {
-      log.error("Error almacenando idiomas marcado por defecto: {}", e.getMessage());
-      log.trace("Error detallado", e);
-    } finally {
-      writeLock.unlock();
-    }
+    actualizarMarcado(IDIOMAS_PREFERIDOS_MARCADO_KEY, newIdiomasPreferidosMarcado, this::setIdiomasPreferidosMarcado);
   }
 
+  /**
+   * Actualitza i desa el valor per defecte del marcat corresponent; només escriu al fitxer si el valor canvia.
+   *
+   * @param newAutoresPreferidosMarcado nou valor, o nul per eliminar-lo
+   */
   public void actualizarAutoresPreferidosMarcado(Boolean newAutoresPreferidosMarcado) {
-    writeLock.lock();
-    try {
-      if (newAutoresPreferidosMarcado != null) {
-        this.setAutoresPreferidosMarcado(newAutoresPreferidosMarcado);
-        preferences.setProperty(AUTORES_PREFERIDOS_MARCADO_KEY, newAutoresPreferidosMarcado.toString());
-      } else {
-        this.setAutoresPreferidosMarcado(null);
-        preferences.remove(AUTORES_PREFERIDOS_MARCADO_KEY);
-      }
-      guardarPreferencias();
-    } catch (Exception e) {
-      log.error("Error almacenando autores marcado por defecto: {}", e.getMessage());
-      log.trace("Error detallado", e);
-    } finally {
-      writeLock.unlock();
-    }
+    actualizarMarcado(AUTORES_PREFERIDOS_MARCADO_KEY, newAutoresPreferidosMarcado, this::setAutoresPreferidosMarcado);
   }
 
+  /**
+   * Actualitza i desa el valor per defecte del marcat corresponent; només escriu al fitxer si el valor canvia.
+   *
+   * @param newGenerosPreferidosMarcado nou valor, o nul per eliminar-lo
+   */
   public void actualizarGenerosPreferidosMarcado(Boolean newGenerosPreferidosMarcado) {
-    writeLock.lock();
-    try {
-      if (newGenerosPreferidosMarcado != null) {
-        this.setGenerosPreferidosMarcado(newGenerosPreferidosMarcado);
-        preferences.setProperty(GENEROS_PREFERIDOS_MARCADO_KEY, newGenerosPreferidosMarcado.toString());
-      } else {
-        this.setGenerosPreferidosMarcado(null);
-        preferences.remove(GENEROS_PREFERIDOS_MARCADO_KEY);
-      }
-      guardarPreferencias();
-    } catch (Exception e) {
-      log.error("Error almacenando generos marcado por defecto: {}", e.getMessage());
-      log.trace("Error detallado", e);
-    } finally {
-      writeLock.unlock();
-    }
+    actualizarMarcado(GENEROS_PREFERIDOS_MARCADO_KEY, newGenerosPreferidosMarcado, this::setGenerosPreferidosMarcado);
   }
 
+  /**
+   * Actualitza i desa el valor per defecte del marcat corresponent; només escriu al fitxer si el valor canvia.
+   *
+   * @param newDescartadosOcultosMarcado nou valor, o nul per eliminar-lo
+   */
   public void actualizarDescartadosOcultosMarcado(Boolean newDescartadosOcultosMarcado) {
-    writeLock.lock();
-    try {
-      if (newDescartadosOcultosMarcado != null) {
-        this.setDescartadosOcultosMarcado(newDescartadosOcultosMarcado);
-        preferences.setProperty(DESCARTADOS_OCULTOS_MARCADO_KEY, newDescartadosOcultosMarcado.toString());
-      } else {
-        this.setDescartadosOcultosMarcado(null);
-        preferences.remove(DESCARTADOS_OCULTOS_MARCADO_KEY);
-      }
-      guardarPreferencias();
-    } catch (Exception e) {
-      log.error("Error almacenando descartar ocultos marcado por defecto: {}", e.getMessage());
-      log.trace("Error detallado", e);
-    } finally {
-      writeLock.unlock();
-    }
+    actualizarMarcado(DESCARTADOS_OCULTOS_MARCADO_KEY, newDescartadosOcultosMarcado, this::setDescartadosOcultosMarcado);
   }
 
+  /**
+   * Actualitza i desa el valor per defecte del marcat corresponent; només escriu al fitxer si el valor canvia.
+   *
+   * @param newSoloNoEnPropiedadMarcado nou valor, o nul per eliminar-lo
+   */
   public void actualizarSoloNoEnPropiedadMarcado(Boolean newSoloNoEnPropiedadMarcado) {
-    writeLock.lock();
-    try {
-      if (newSoloNoEnPropiedadMarcado != null) {
-        this.setSoloNoEnPropiedadMarcado(newSoloNoEnPropiedadMarcado);
-        preferences.setProperty(SOLO_NO_EN_PROPIEDAD_MARCADO_KEY, newSoloNoEnPropiedadMarcado.toString());
-      } else {
-        this.setSoloNoEnPropiedadMarcado(null);
-        preferences.remove(SOLO_NO_EN_PROPIEDAD_MARCADO_KEY);
-      }
-      guardarPreferencias();
-    } catch (Exception e) {
-      log.error("Error almacenando solo los que tengo marcado por defecto: {}", e.getMessage());
-      log.trace("Error detallado", e);
-    } finally {
-      writeLock.unlock();
-    }
+    actualizarMarcado(SOLO_NO_EN_PROPIEDAD_MARCADO_KEY, newSoloNoEnPropiedadMarcado, this::setSoloNoEnPropiedadMarcado);
   }
 
   public void actualizarAutoresPreferidos(Set<String> autoresPreferidosToAdd,
@@ -430,6 +382,26 @@ public class PreferencesService implements EnvironmentAware {
     } catch (Exception e) {
       log.error("Error parseando generos preferidos: {}", e.getMessage());
       log.trace("Error detallado", e);
+    } finally {
+      writeLock.unlock();
+    }
+  }
+
+  private void actualizarMarcado(String clave,
+      Boolean valor,
+      Consumer<Boolean> asignador) {
+    writeLock.lock();
+    try {
+      asignador.accept(valor);
+      String valorNuevo = valor == null ? null : valor.toString();
+      if (!Objects.equals(preferences.getProperty(clave), valorNuevo)) {
+        if (valorNuevo == null) {
+          preferences.remove(clave);
+        } else {
+          preferences.setProperty(clave, valorNuevo);
+        }
+        guardarPreferencias();
+      }
     } finally {
       writeLock.unlock();
     }
