@@ -6,6 +6,9 @@ import static org.mockito.Mockito.mock;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.ObjectInputFilter;
+import java.io.ObjectOutputStream;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -13,6 +16,8 @@ import java.nio.file.attribute.FileTime;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.Date;
+import java.util.HashMap;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -134,6 +139,55 @@ class EplCSVProcessorIT {
         .containsExactly(1, 2);
     assertThat(backup.getFechaActualizacion()).as("La data del backup ha de ser la del fitxer original")
         .isEqualTo(DATA_FITXER);
+  }
+
+  @Test
+  void processBackup_backupAmbClasseNoPermesa_rebutjaElBackup() throws IOException {
+    Path directoriTmp = Files.createDirectories(directoriTemporal.resolve("tmp"));
+    LibroCSV libroCSV = new LibroCSV();
+    libroCSV.setId(1);
+    libroCSV.setVolumen(BigDecimal.ONE);
+    try (ObjectOutputStream sortida = new ObjectOutputStream(Files.newOutputStream(directoriTmp.resolve("Libros1." + 1L + ".epl_bck")))) {
+      sortida.writeObject(libroCSV);
+      sortida.writeObject(new Date());
+    }
+
+    UpdateSpec backup = eplCSVProcessor.processBackup();
+
+    assertThat(backup.isEmpty()).as("Un backup amb classes no permeses s'ha de descartar sencer")
+        .isTrue();
+  }
+
+  @Test
+  void filtroBackup_classesDelBackup_lesAdmetINoneAltres() {
+    assertThat(EplCSVProcessor.FILTRO_BACKUP.checkInput(new FiltreDeProva(LibroCSV.class))).as("LibroCSV s'ha d'admetre")
+        .isEqualTo(ObjectInputFilter.Status.ALLOWED);
+    assertThat(EplCSVProcessor.FILTRO_BACKUP.checkInput(new FiltreDeProva(BigDecimal.class))).as("BigDecimal s'ha d'admetre")
+        .isEqualTo(ObjectInputFilter.Status.ALLOWED);
+    assertThat(EplCSVProcessor.FILTRO_BACKUP.checkInput(new FiltreDeProva(HashMap.class))).as("Altres classes s'han de rebutjar")
+        .isEqualTo(ObjectInputFilter.Status.REJECTED);
+  }
+
+  private record FiltreDeProva(Class<?> serialClass) implements ObjectInputFilter.FilterInfo {
+    @Override
+    public long arrayLength() {
+      return -1;
+    }
+
+    @Override
+    public long depth() {
+      return 1;
+    }
+
+    @Override
+    public long references() {
+      return 0;
+    }
+
+    @Override
+    public long streamBytes() {
+      return 0;
+    }
   }
 
   @Test

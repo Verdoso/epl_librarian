@@ -25,6 +25,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.context.ApplicationContext;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -57,13 +58,13 @@ public class LibrarianAPIController {
     return ResponseEntity.ok(bibliotecaService.getSumario());
   }
 
-  @GetMapping(value = "/updateCalibre")
+  @PostMapping(value = "/updateCalibre")
   public ResponseEntity<String> updateCalibre() {
     bibliotecaService.updateCalibre(true);
     return ResponseEntity.ok("OK");
   }
 
-  @GetMapping(value = "/updateData")
+  @PostMapping(value = "/updateData")
   public ResponseEntity<String> updateData() {
     try {
       boolean newData = dataLoaderService.loadData();
@@ -77,7 +78,7 @@ public class LibrarianAPIController {
     }
   }
 
-  @GetMapping(value = "/exit")
+  @PostMapping(value = "/exit")
   public ResponseEntity<String> exit() {
     new Thread(() -> {
       try {

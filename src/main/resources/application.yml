@@ -1,18 +1,30 @@
 server:
   port: 7070
+  # Aplicació d'ús local: només escolta a la interfície de loopback
+  address: 127.0.0.1
 spring:
   application:
     name: librarian
   thymeleaf:
     cache: false
     mode: HTML
+librarian:
+  # Hosts admesos a la capçalera Host (protecció contra DNS rebinding); "*" desactiva la validació
+  hosts-permesos: localhost,127.0.0.1,[::1]
 management:
    endpoints:
       web:
          base-path: /manage
          exposure:
-            include: health,info,env,mappings,refresh,loggers,configInspector,configprops,actuators
+            include: health,info
 logging.config: classpath:logback-spring.xml
 ---
 spring.config.activate.on-profile: devel
 logging.config: classpath:logback-spring-devel.xml
+management.endpoints.web.exposure.include: health,info,env,mappings,refresh,loggers,configInspector,configprops,actuators
+---
+# Dins del contenidor cal escoltar a totes les interfícies perquè es pugui publicar el port
+spring.config.activate.on-profile: docker
+server.address: 0.0.0.0
+# S'hi accedeix amb el nom o la IP de la màquina amfitriona, que no es coneix per endavant
+librarian.hosts-permesos: "*"

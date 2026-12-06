@@ -2,15 +2,27 @@ package org.greeneyed.epl.librarian.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
+import java.net.InetAddress;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -28,6 +40,30 @@ class LibrarianAPIControllerIT {
 
   @Autowired
   private TestRestTemplate restTemplate;
+
+  @Value("${server.address}")
+  private String adrecaServidor;
+
+  @LocalServerPort
+  private int port;
+
+  private String liniaEstatAmbHost(String host,
+      String ruta) throws IOException {
+    try (Socket socket = new Socket(InetAddress.getLoopbackAddress(), port);
+        Writer sortida = new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.US_ASCII);
+        BufferedReader entrada = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.US_ASCII))) {
+      socket.setSoTimeout(10_000);
+      sortida.write("GET " + ruta + " HTTP/1.1\r\nHost: " + host + "\r\nConnection: close\r\n\r\n");
+      sortida.flush();
+      return entrada.readLine();
+    }
+  }
+
+  private static HttpEntity<Void> ambCapcaleraAjax() {
+    HttpHeaders capcaleres = new HttpHeaders();
+    capcaleres.set("X-Requested-With", "XMLHttpRequest");
+    return new HttpEntity<>(capcaleres);
+  }
 
   private ResponseEntity<Map<String, Object>> getJson(String url) {
     return restTemplate.exchange(url, HttpMethod.GET, null, new ParameterizedTypeReference<Map<String, Object>>() {
@@ -79,6 +115,69 @@ class LibrarianAPIControllerIT {
   }
 
   @Test
+  void peticio_hostExtern_esRebutjaPerDnsRebinding() throws IOException {
+    for (String ruta : new String[] { "/librarian/sumario", "/librarian/", "/manage/health" }) {
+      assertThat(liniaEstatAmbHost("atacant.example.com:" + port, ruta)).as("Una petició a %s amb host extern s'ha de rebutjar", ruta)
+          .contains(" 403 ");
+    }
+  }
+
+  @Test
+  void peticio_hostLocal_esAccepta() throws IOException {
+    for (String host : new String[] { "localhost:" + port, "127.0.0.1:" + port }) {
+      assertThat(liniaEstatAmbHost(host, "/librarian/sumario")).as("Una petició amb host %s s'ha d'acceptar", host)
+          .contains(" 200 ");
+    }
+  }
+
+  @Test
+  void servidor_configuracioPerDefecte_escoltaNomesEnLoopback() {
+    assertThat(adrecaServidor).as("El servidor només ha d'escoltar a la interfície local")
+        .isEqualTo("127.0.0.1");
+  }
+
+  @Test
+  void peticioPost_senseCapcaleraAjax_esRebutja() {
+    for (String url : new String[] { "/librarian/exit", "/librarian/updateData", "/librarian/updateCalibre",
+        "/librarian/preferences/fecha_base?fechaBase=0", "/librarian/preferences/descarte?id=1&descartado=true" }) {
+      ResponseEntity<String> resposta = restTemplate.postForEntity(url, null, String.class);
+
+      assertThat(resposta.getStatusCode()).as("Un POST sense capçalera a %s s'ha de rebutjar", url)
+          .isEqualTo(HttpStatus.FORBIDDEN);
+    }
+  }
+
+  @Test
+  void accionsQueModifiquenEstat_peticioGet_noEstanPermeses() {
+    for (String url : new String[] { "/librarian/exit", "/librarian/updateData", "/librarian/updateCalibre" }) {
+      ResponseEntity<String> resposta = restTemplate.getForEntity(url, String.class);
+
+      assertThat(resposta.getStatusCode()).as("Un GET a %s no ha d'executar l'acció", url)
+          .isEqualTo(HttpStatus.METHOD_NOT_ALLOWED);
+    }
+  }
+
+  @Test
+  void updateCalibre_postAmbCapcaleraAjax_retornaOk() {
+    ResponseEntity<String> resposta = restTemplate.exchange("/librarian/updateCalibre", HttpMethod.POST, ambCapcaleraAjax(), String.class);
+
+    assertThat(resposta.getStatusCode()).as("Un POST amb la capçalera s'ha d'acceptar")
+        .isEqualTo(HttpStatus.OK);
+  }
+
+  @Test
+  void actuator_perfilPerDefecte_exposaNomesHealthIInfo() {
+    assertThat(restTemplate.getForEntity("/manage/health", String.class)
+        .getStatusCode()).as("El endpoint health ha d'estar exposat")
+        .isEqualTo(HttpStatus.OK);
+    for (String url : new String[] { "/manage/env", "/manage/configprops", "/manage/loggers", "/manage/mappings" }) {
+      assertThat(restTemplate.getForEntity(url, String.class)
+          .getStatusCode()).as("%s no ha d'estar exposat", url)
+          .isEqualTo(HttpStatus.NOT_FOUND);
+    }
+  }
+
+  @Test
   void libros_ordreInexistent_retornaPeticioIncorrecta() {
     ResponseEntity<String> resposta = restTemplate.getForEntity("/librarian/libros?numero_pagina=1&orden=INEXISTENT", String.class);
 
@@ -107,7 +206,8 @@ class LibrarianAPIControllerIT {
         .toInstant()
         .toEpochMilli();
 
-    ResponseEntity<String> desat = restTemplate.postForEntity("/librarian/preferences/fecha_base?fechaBase={data}", null, String.class, dataMillis);
+    ResponseEntity<String> desat = restTemplate.exchange("/librarian/preferences/fecha_base?fechaBase={data}", HttpMethod.POST, ambCapcaleraAjax(),
+        String.class, dataMillis);
     ResponseEntity<Long> llegit = restTemplate.getForEntity("/librarian/preferences/fecha_base", Long.class);
 
     assertThat(desat.getStatusCode()).as("Codi de resposta en desar la data base")

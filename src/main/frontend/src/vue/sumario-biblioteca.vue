@@ -92,7 +92,7 @@ export default {
         recargarDatos() {
             if (this.$store.state.eplReloadEnabled) {
                 this.actualizando = true;
-                axios.get('/librarian/updateData', { timeout: 60000 })
+                axios.post('/librarian/updateData', null, { timeout: 60000 })
                     .then(() => {
                         this.actualizando = false;
                         EventBus.$emit('updatedData', 'Correct');
@@ -130,7 +130,7 @@ export default {
         actualizar() {
             if (this.$store.state.calibreIntegration) {
                 this.actualizando = true;
-                axios.get('/librarian/updateCalibre')
+                axios.post('/librarian/updateCalibre')
                     .then(({ data }) => {
                         this.actualizando = false;
                         EventBus.$emit('updatedCalibre', 'Correct');
