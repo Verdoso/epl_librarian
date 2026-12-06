@@ -68,6 +68,17 @@ class LibrarianAPIControllerIT {
   }
 
   @Test
+  void paginacio_valorsInvalids_retornaPeticioIncorrecta() {
+    for (String url : new String[] { "/librarian/libros?numero_pagina=0", "/librarian/autores?por_pagina=-1", "/librarian/generos?numero_pagina=-2",
+        "/librarian/idiomas?por_pagina=0", "/librarian/top_autores_propios?por_pagina=0" }) {
+      ResponseEntity<String> resposta = restTemplate.getForEntity(url, String.class);
+
+      assertThat(resposta.getStatusCode()).as("Paginació invàlida a %s", url)
+          .isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+  }
+
+  @Test
   void libros_ordreInexistent_retornaPeticioIncorrecta() {
     ResponseEntity<String> resposta = restTemplate.getForEntity("/librarian/libros?numero_pagina=1&orden=INEXISTENT", String.class);
 

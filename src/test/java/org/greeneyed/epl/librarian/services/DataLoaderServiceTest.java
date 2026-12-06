@@ -61,7 +61,6 @@ class DataLoaderServiceTest {
 
     assertThat(newData).as("Les dades del backup no són noves")
         .isFalse();
-    verify(bibliotecaService).clean();
     verify(bibliotecaService).update(backup);
     verify(eplCSVProcessor, never()).updateFromEPL();
   }
@@ -132,14 +131,14 @@ class DataLoaderServiceTest {
   }
 
   @Test
-  void loadData_senseCapFontDeDades_llancaIOException() {
+  void loadData_senseCapFontDeDades_llancaIOExceptionSenseTocarBiblioteca() {
     when(eplCSVProcessor.processBackup()).thenReturn(UpdateSpec.NO_SPEC);
     when(eplCSVProcessor.updateFromEPL()).thenReturn(UpdateSpec.NO_SPEC);
     when(eplCSVProcessor.updateFromEPLManual()).thenReturn(UpdateSpec.NO_SPEC);
 
     assertThatThrownBy(dataLoaderService::loadData).as("Sense dades no s'ha d'arrencar")
         .isInstanceOf(IOException.class);
-    verify(bibliotecaService, never()).update(any());
+    verifyNoInteractions(bibliotecaService);
   }
 
   @Test

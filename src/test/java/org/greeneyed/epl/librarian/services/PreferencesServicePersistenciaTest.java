@@ -5,6 +5,7 @@ import static org.mockito.Mockito.mock;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -124,6 +125,31 @@ class PreferencesServicePersistenciaTest {
         .isTrue();
     assertThat(valors.getSoloNoEnPropiedadMarcado()).as("Només no en propietat marcat")
         .isTrue();
+  }
+
+  @Test
+  void postConstruct_fitxerIso88591AmbAccents_llegeixValorsCorrectament() throws IOException {
+    Path fitxer = Files.createDirectories(directoriTemporal.resolve(".librarian"))
+        .resolve("preferences.properties");
+    Files.write(fitxer, (PreferencesService.IDIOMAS_PREFERIDOS_KEY + "=Catalán,Español\n").getBytes(StandardCharsets.ISO_8859_1));
+
+    assertThat(creaServeiInicialitzat().getIdiomasPreferidos()).as("Els accents s'han de llegir amb la codificació amb què s'escriuen")
+        .containsExactlyInAnyOrder("Catalán", "Español");
+  }
+
+  @Test
+  void actualizarMarcado_mateixValor_noReescriuFitxer() throws IOException {
+    PreferencesService servei = creaServeiInicialitzat();
+    servei.actualizarAutoresPreferidosMarcado(Boolean.TRUE);
+    Files.delete(fitxerPreferencies().toPath());
+
+    servei.actualizarAutoresPreferidosMarcado(Boolean.TRUE);
+
+    assertThat(fitxerPreferencies()).as("Si el valor no canvia no s'ha d'escriure el fitxer")
+        .doesNotExist();
+    servei.actualizarAutoresPreferidosMarcado(Boolean.FALSE);
+    assertThat(fitxerPreferencies()).as("Si el valor canvia s'ha d'escriure el fitxer")
+        .isFile();
   }
 
   @Test

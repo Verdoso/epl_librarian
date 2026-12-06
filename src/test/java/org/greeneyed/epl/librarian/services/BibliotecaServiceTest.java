@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -286,7 +287,7 @@ class BibliotecaServiceTest {
 
   @Test
   void paginaAutor_filtreNom_retornaAutorsCoincidentsAmbFavorit() {
-    when(preferencesService.checkAutorFavorito("Terry Pratchett")).thenReturn(true);
+    when(preferencesService.getAutoresPreferidos()).thenReturn(Set.of("Terry Pratchett"));
     carregaBiblioteca();
 
     Pagina<Autor> pagina = bibliotecaService.paginaAutor(new BusquedaElemento<>(1, 10, AUTOR_ORDERING.POR_AUTOR, false, false, "PRATCH"));
@@ -301,7 +302,7 @@ class BibliotecaServiceTest {
 
   @Test
   void paginaAutor_nomesFavorits_retornaNomesFavorits() {
-    when(preferencesService.checkAutorFavorito("Mercè Rodoreda")).thenReturn(true);
+    when(preferencesService.getAutoresPreferidos()).thenReturn(Set.of("Mercè Rodoreda"));
     carregaBiblioteca();
 
     Pagina<Autor> pagina = bibliotecaService.paginaAutor(new BusquedaElemento<>(1, 10, AUTOR_ORDERING.POR_AUTOR, false, true, null));
@@ -311,6 +312,81 @@ class BibliotecaServiceTest {
     assertThat(pagina.getResults()).extracting(Autor::getNombre)
         .as("L'únic resultat ha de ser l'autor favorit")
         .containsExactly("Mercè Rodoreda");
+  }
+
+  @Test
+  void actualizaAutoresPreferidos_favoritEliminat_desmarcaAutor() {
+    when(preferencesService.getAutoresPreferidos()).thenReturn(Set.of("Patrick Rothfuss", "Mercè Rodoreda"));
+    carregaBiblioteca();
+
+    bibliotecaService.actualizaAutoresPreferidos(Set.of("Mercè Rodoreda"));
+
+    assertThat(bibliotecaService.getAutores()).filteredOn(Autor::getFavorito)
+        .extracting(Autor::getNombre)
+        .as("Un autor eliminat de favorits s'ha de desmarcar")
+        .containsExactly("Mercè Rodoreda");
+  }
+
+  @Test
+  void actualizaIdiomasYGenerosFavoritos_favoritsEliminats_desmarcaElements() {
+    when(preferencesService.getIdiomasPreferidos()).thenReturn(Set.of("Catalán"));
+    when(preferencesService.getGenerosPreferidos()).thenReturn(Set.of("Humor"));
+    carregaBiblioteca();
+
+    bibliotecaService.actualizaIdiomasFavoritos(Set.of());
+    bibliotecaService.actualizaGenerosFavoritos(Set.of("Novela"));
+
+    assertThat(bibliotecaService.getIdiomas()).filteredOn(Idioma::getFavorito)
+        .as("Cap idioma ha de quedar com a favorit")
+        .isEmpty();
+    assertThat(bibliotecaService.getGeneros()).filteredOn(Genero::getFavorito)
+        .extracting(Genero::getNombre)
+        .as("Només el nou gènere favorit ha d'estar marcat")
+        .containsExactly("Novela");
+  }
+
+  @Test
+  void paginaLibros_soloAutoresFavoritosDespresDEliminarFavorit_noRetornaLlibresDeLAutorEliminat() {
+    when(preferencesService.getAutoresPreferidos()).thenReturn(Set.of("Patrick Rothfuss"));
+    when(preferencesService.canAplyAutoresFavoritos()).thenReturn(true);
+    carregaBiblioteca();
+    bibliotecaService.actualizaAutoresPreferidos(Set.of("Mercè Rodoreda"));
+
+    Pagina<Libro> pagina = bibliotecaService.paginaLibros(busquedaAmbFlags(true, null, null));
+
+    assertThat(ids(pagina)).as("L'índex de favorits ha de reflectir l'autor eliminat")
+        .containsExactly(4);
+  }
+
+  @Test
+  void paginaAutor_consulta_noModificaEstatDeFavorit() {
+    when(preferencesService.getAutoresPreferidos()).thenReturn(Set.of("Mercè Rodoreda"));
+    carregaBiblioteca();
+
+    bibliotecaService.paginaAutor(new BusquedaElemento<>(1, 10, AUTOR_ORDERING.POR_AUTOR, false, false, null));
+
+    assertThat(bibliotecaService.getAutores()).filteredOn(Autor::getFavorito)
+        .extracting(Autor::getNombre)
+        .as("Consultar autors no ha de canviar quins són favorits")
+        .containsExactly("Mercè Rodoreda");
+  }
+
+  @Test
+  void update_llibresSenseAutorNiIdioma_carregaBibliotecaSencera() {
+    LibroCSV senseAutorNiIdioma = creaLibroCSV(5, "Anònim", null, null, null);
+    List<LibroCSV> llibres = new ArrayList<>(llibresDeProva());
+    llibres.add(senseAutorNiIdioma);
+
+    bibliotecaService.update(new UpdateSpec(DATA_ACTUALITZACIO, llibres, true));
+
+    assertThat(bibliotecaService.getLibreria()).as("Tots els llibres s'han de carregar")
+        .hasSize(5);
+    assertThat(bibliotecaService.getAutores()).as("Els llibres sense autor no han d'afegir autors")
+        .hasSize(4);
+    assertThat(bibliotecaService.getIdiomas()).as("Els llibres sense idioma no han d'afegir idiomes")
+        .hasSize(3);
+    assertThat(bibliotecaService.getGeneros()).as("Els llibres sense gènere no han d'afegir gèneres")
+        .hasSize(3);
   }
 
   @Test

@@ -1,7 +1,9 @@
 package org.greeneyed.epl.librarian.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
@@ -21,12 +23,15 @@ import org.greeneyed.epl.librarian.services.model.BusquedaLibro;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationContext;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Tests unitaris de {@link LibrarianAPIController}.
@@ -187,6 +192,28 @@ class LibrarianAPIControllerTest {
         .isTrue();
     assertThat(busqueda.getFiltro()).as("Filtre")
         .isEqualTo("rodoreda");
+  }
+
+  @ParameterizedTest
+  @CsvSource({ "0, 10", "-1, 10", "1, 0", "1, -5" })
+  void paginaLibro_paginacioInvalida_llancaPeticioIncorrecta(int numeroPagina, int porPagina) {
+    assertThatThrownBy(() -> controller.paginaLibro(numeroPagina, porPagina, false, BOOK_ORDERING.POR_TITULO, null, null, null, null, null, false,
+        false, false, null, null, null)).as("Una paginació invàlida s'ha de rebutjar")
+        .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+    verifyNoInteractions(bibliotecaService);
+  }
+
+  @Test
+  void paginaElements_paginacioInvalida_llancaPeticioIncorrecta() {
+    assertThatThrownBy(() -> controller.paginaAutores(0, 10, false, AUTOR_ORDERING.POR_AUTOR, false, null)).as("Autors amb pàgina zero")
+        .isInstanceOf(ResponseStatusException.class);
+    assertThatThrownBy(() -> controller.paginaGeneros(1, -1, false, null, false, null)).as("Gèneres amb mida negativa")
+        .isInstanceOf(ResponseStatusException.class);
+    assertThatThrownBy(() -> controller.paginaIdiomas(-3, 10, false, null, false, null)).as("Idiomes amb pàgina negativa")
+        .isInstanceOf(ResponseStatusException.class);
+    assertThatThrownBy(() -> controller.paginaAutores(0)).as("Rànquing d'autors amb mida zero")
+        .isInstanceOf(ResponseStatusException.class);
+    verifyNoInteractions(bibliotecaService);
   }
 
   @Test
