@@ -18,6 +18,9 @@ import Buefy from 'buefy'
 import Vuex from 'vuex'
 import axios from "axios";
 
+// El backend rebutja les peticions que modifiquen l'estat sense aquesta capçalera (protecció CSRF)
+axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest'
+
 Vue.use(Buefy)
 Vue.use(Vuex)
 
@@ -105,7 +108,7 @@ var app = new Vue({
     salir(){
       console.log('Saliendo...')
           axios
-          .get('/librarian/exit')
+          .post('/librarian/exit')
           .then(response => {
             console.log('Aplicación notificada, saliendo')
              this.$buefy.notification.open({

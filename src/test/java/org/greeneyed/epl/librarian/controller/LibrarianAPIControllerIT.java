@@ -8,9 +8,12 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -28,6 +31,15 @@ class LibrarianAPIControllerIT {
 
   @Autowired
   private TestRestTemplate restTemplate;
+
+  @Value("${server.address}")
+  private String adrecaServidor;
+
+  private static HttpEntity<Void> ambCapcaleraAjax() {
+    HttpHeaders capcaleres = new HttpHeaders();
+    capcaleres.set("X-Requested-With", "XMLHttpRequest");
+    return new HttpEntity<>(capcaleres);
+  }
 
   private ResponseEntity<Map<String, Object>> getJson(String url) {
     return restTemplate.exchange(url, HttpMethod.GET, null, new ParameterizedTypeReference<Map<String, Object>>() {
@@ -79,6 +91,53 @@ class LibrarianAPIControllerIT {
   }
 
   @Test
+  void servidor_configuracioPerDefecte_escoltaNomesEnLoopback() {
+    assertThat(adrecaServidor).as("El servidor només ha d'escoltar a la interfície local")
+        .isEqualTo("127.0.0.1");
+  }
+
+  @Test
+  void peticioPost_senseCapcaleraAjax_esRebutja() {
+    for (String url : new String[] { "/librarian/exit", "/librarian/updateData", "/librarian/updateCalibre",
+        "/librarian/preferences/fecha_base?fechaBase=0", "/librarian/preferences/descarte?id=1&descartado=true" }) {
+      ResponseEntity<String> resposta = restTemplate.postForEntity(url, null, String.class);
+
+      assertThat(resposta.getStatusCode()).as("Un POST sense capçalera a %s s'ha de rebutjar", url)
+          .isEqualTo(HttpStatus.FORBIDDEN);
+    }
+  }
+
+  @Test
+  void accionsQueModifiquenEstat_peticioGet_noEstanPermeses() {
+    for (String url : new String[] { "/librarian/exit", "/librarian/updateData", "/librarian/updateCalibre" }) {
+      ResponseEntity<String> resposta = restTemplate.getForEntity(url, String.class);
+
+      assertThat(resposta.getStatusCode()).as("Un GET a %s no ha d'executar l'acció", url)
+          .isEqualTo(HttpStatus.METHOD_NOT_ALLOWED);
+    }
+  }
+
+  @Test
+  void updateCalibre_postAmbCapcaleraAjax_retornaOk() {
+    ResponseEntity<String> resposta = restTemplate.exchange("/librarian/updateCalibre", HttpMethod.POST, ambCapcaleraAjax(), String.class);
+
+    assertThat(resposta.getStatusCode()).as("Un POST amb la capçalera s'ha d'acceptar")
+        .isEqualTo(HttpStatus.OK);
+  }
+
+  @Test
+  void actuator_perfilPerDefecte_exposaNomesHealthIInfo() {
+    assertThat(restTemplate.getForEntity("/manage/health", String.class)
+        .getStatusCode()).as("El endpoint health ha d'estar exposat")
+        .isEqualTo(HttpStatus.OK);
+    for (String url : new String[] { "/manage/env", "/manage/configprops", "/manage/loggers", "/manage/mappings" }) {
+      assertThat(restTemplate.getForEntity(url, String.class)
+          .getStatusCode()).as("%s no ha d'estar exposat", url)
+          .isEqualTo(HttpStatus.NOT_FOUND);
+    }
+  }
+
+  @Test
   void libros_ordreInexistent_retornaPeticioIncorrecta() {
     ResponseEntity<String> resposta = restTemplate.getForEntity("/librarian/libros?numero_pagina=1&orden=INEXISTENT", String.class);
 
@@ -107,7 +166,8 @@ class LibrarianAPIControllerIT {
         .toInstant()
         .toEpochMilli();
 
-    ResponseEntity<String> desat = restTemplate.postForEntity("/librarian/preferences/fecha_base?fechaBase={data}", null, String.class, dataMillis);
+    ResponseEntity<String> desat = restTemplate.exchange("/librarian/preferences/fecha_base?fechaBase={data}", HttpMethod.POST, ambCapcaleraAjax(),
+        String.class, dataMillis);
     ResponseEntity<Long> llegit = restTemplate.getForEntity("/librarian/preferences/fecha_base", Long.class);
 
     assertThat(desat.getStatusCode()).as("Codi de resposta en desar la data base")

@@ -10,6 +10,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.ObjectInputFilter;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.Reader;
@@ -20,11 +21,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
-import java.security.KeyManagementException;
-import java.security.KeyStoreException;
-import java.security.NoSuchAlgorithmException;
-import java.security.cert.CertificateException;
-import java.security.cert.X509Certificate;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -43,8 +39,6 @@ import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
-import javax.net.ssl.SSLContext;
-
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -52,13 +46,9 @@ import org.apache.http.HttpEntity;
 import org.apache.http.client.config.RequestConfig;
 import org.apache.http.client.methods.CloseableHttpResponse;
 import org.apache.http.client.methods.HttpGet;
-import org.apache.http.conn.ssl.NoopHostnameVerifier;
-import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
-import org.apache.http.conn.ssl.TrustStrategy;
 import org.apache.http.entity.ContentType;
 import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.http.impl.client.HttpClients;
-import org.apache.http.ssl.SSLContexts;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.EnvironmentAware;
 import org.springframework.context.annotation.Configuration;
@@ -89,6 +79,12 @@ public class EplCSVProcessor implements EnvironmentAware {
   private static final String BACKUP_FILES_SUFFIX = ".epl_bck";
   private static final String EPUB_LIBRE_CSV = "https://www.dropbox.com/s/a9r4p7oyaftaz1b/csv_full_imgs.zip?dl=1";
   private static final String ERROR_DETALLADO = "Error detallado";
+
+  /**
+   * Filtre de deserialització del backup: només admet {@link LibroCSV} i els tipus dels seus camps.
+   */
+  static final ObjectInputFilter FILTRO_BACKUP = ObjectInputFilter.Config.createFilter(LibroCSV.class.getName()
+      + ";java.lang.String;java.lang.Number;java.lang.Integer;java.math.BigDecimal;java.math.BigInteger;maxdepth=5;!*");
 
   private static final int TIMEOUT_HTTP_MILLIS = (int) TimeUnit.SECONDS.toMillis(50);
 
@@ -214,6 +210,7 @@ public class EplCSVProcessor implements EnvironmentAware {
             try (FileInputStream theFIS = new FileInputStream(file);
                 BufferedInputStream theBIS = new BufferedInputStream(theFIS);
                 ObjectInputStream theOIS = new ObjectInputStream(theBIS)) {
+              theOIS.setObjectInputFilter(FILTRO_BACKUP);
               LibroCSV libroCSV;
               while ((libroCSV = (LibroCSV) theOIS.readObject()) != null) {
                 log.trace("Leido libro: {}", libroCSV);
@@ -348,7 +345,6 @@ public class EplCSVProcessor implements EnvironmentAware {
         .build();
     try (CloseableHttpClient httpclient = HttpClients.custom()
         .setDefaultRequestConfig(defaultRequestConfig)
-        .setSSLSocketFactory(getTolerantSSLSocketFactory())
         .build();) {
       updateSpec = descargaFicheroDeEPL(httpclient);
     } catch (Exception e) {
@@ -425,18 +421,5 @@ public class EplCSVProcessor implements EnvironmentAware {
     log.error("Si el error persiste, compruebe la URL {} manualmente\n y si consigue descargarse el fichero guardelo en el directorio {}",
         EPUB_LIBRE_CSV, getTempDirectory().toFile()
             .getAbsolutePath());
-  }
-
-  private SSLConnectionSocketFactory getTolerantSSLSocketFactory() throws NoSuchAlgorithmException, KeyManagementException, KeyStoreException {
-    SSLContext sslContext = SSLContexts.custom()
-        .loadTrustMaterial(new TrustStrategy() {
-          @Override
-          public boolean isTrusted(X509Certificate[] chain,
-              String authType) throws CertificateException {
-            return true;
-          }
-        })
-        .build();
-    return new SSLConnectionSocketFactory(sslContext, new NoopHostnameVerifier());
   }
 }
