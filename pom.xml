@@ -42,6 +42,7 @@
     <npm.version>10.5.0</npm.version>
     <springdoc-openapi.version>1.6.9</springdoc-openapi.version>
     <npm.directory>src/main/frontend</npm.directory>
+    <playwright.version>1.65.2</playwright.version>
 
     <native-image-name>epl_librarian</native-image-name>
     <descriptor-ref />
@@ -191,10 +192,56 @@
       <version>${podam.version}</version>
       <scope>test</scope>
     </dependency>
+
+    <!-- Tests e2e de la interfície (perfil e2e) -->
+    <dependency>
+      <groupId>com.microsoft.playwright</groupId>
+      <artifactId>playwright</artifactId>
+      <version>${playwright.version}</version>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
 
 
   <build>
+    <pluginManagement>
+      <plugins>
+        <!-- Compilació del frontend, compartida pels perfils deployment i e2e -->
+        <plugin>
+          <groupId>com.github.eirslett</groupId>
+          <artifactId>frontend-maven-plugin</artifactId>
+          <version>${frontend-maven-plugin.version}</version>
+          <configuration>
+            <workingDirectory>src/main/frontend</workingDirectory>
+            <installDirectory>${npm.directory}</installDirectory>
+          </configuration>
+          <executions>
+            <execution>
+              <id>install node and npm</id>
+              <goals>
+                <goal>install-node-and-npm</goal>
+              </goals>
+              <configuration>
+                <nodeVersion>${node.version}</nodeVersion>
+                <npmVersion>${npm.version}</npmVersion>
+              </configuration>
+            </execution>
+            <execution>
+              <id>npm install</id>
+              <goals>
+                <goal>npm</goal>
+              </goals>
+            </execution>
+            <execution>
+              <id>webpack build</id>
+              <goals>
+                <goal>webpack</goal>
+              </goals>
+            </execution>
+          </executions>
+        </plugin>
+      </plugins>
+    </pluginManagement>
     <plugins>
       <plugin>
         <groupId>org.graalvm.buildtools</groupId>
@@ -368,6 +415,10 @@
         <artifactId>maven-failsafe-plugin</artifactId>
         <configuration>
           <argLine>--add-opens java.base/java.lang=ALL-UNNAMED</argLine>
+          <!-- Els tests e2e necessiten el frontend compilat i un navegador: només s'executen amb el perfil e2e -->
+          <excludes>
+            <exclude>**/e2e/**</exclude>
+          </excludes>
         </configuration>
         <executions>
           <execution>
@@ -545,33 +596,45 @@
           <plugin>
             <groupId>com.github.eirslett</groupId>
             <artifactId>frontend-maven-plugin</artifactId>
-            <version>${frontend-maven-plugin.version}</version>
-            <configuration>
-              <workingDirectory>src/main/frontend</workingDirectory>
-              <installDirectory>${npm.directory}</installDirectory>
-            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+    <profile>
+      <!-- Tests e2e de la interfície amb Playwright: mvn -Pe2e verify -->
+      <id>e2e</id>
+      <properties>
+        <e2e.headless>true</e2e.headless>
+      </properties>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>com.github.eirslett</groupId>
+            <artifactId>frontend-maven-plugin</artifactId>
+          </plugin>
+          <plugin>
+            <artifactId>maven-failsafe-plugin</artifactId>
             <executions>
               <execution>
-                <id>install node and npm</id>
+                <id>e2e</id>
                 <goals>
-                  <goal>install-node-and-npm</goal>
+                  <goal>integration-test</goal>
+                  <goal>verify</goal>
                 </goals>
                 <configuration>
-                  <nodeVersion>${node.version}</nodeVersion>
-                  <npmVersion>${npm.version}</npmVersion>
+                  <excludes combine.self="override" />
+                  <includes>
+                    <include>**/e2e/**/*IT.java</include>
+                  </includes>
+                  <!-- Directori de treball propi: les preferències i fitxers temporals no toquen els de l'usuari -->
+                  <workingDirectory>${project.build.directory}/e2e</workingDirectory>
+                  <reportsDirectory>${project.build.directory}/failsafe-reports-e2e</reportsDirectory>
+                  <summaryFile>${project.build.directory}/failsafe-reports-e2e/failsafe-summary.xml</summaryFile>
+                  <systemPropertyVariables>
+                    <e2e.headless>${e2e.headless}</e2e.headless>
+                    <e2e.directori.traces>${project.build.directory}/e2e-traces</e2e.directori.traces>
+                  </systemPropertyVariables>
                 </configuration>
-              </execution>
-              <execution>
-                <id>npm install</id>
-                <goals>
-                  <goal>npm</goal>
-                </goals>
-              </execution>
-              <execution>
-                <id>webpack build</id>
-                <goals>
-                  <goal>webpack</goal>
-                </goals>
               </execution>
             </executions>
           </plugin>
