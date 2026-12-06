@@ -206,6 +206,62 @@ public class PreferencesService implements EnvironmentAware {
     return result;
   }
 
+  /**
+   * Retorna una còpia immutable dels idiomes preferits.
+   *
+   * @return conjunt dels idiomes preferits
+   */
+  public Set<String> getIdiomasPreferidos() {
+    readLock.lock();
+    try {
+      return Set.copyOf(idiomasPreferidos);
+    } finally {
+      readLock.unlock();
+    }
+  }
+
+  /**
+   * Retorna una còpia immutable dels autors preferits.
+   *
+   * @return conjunt dels autors preferits
+   */
+  public Set<String> getAutoresPreferidos() {
+    readLock.lock();
+    try {
+      return Set.copyOf(autoresPreferidos);
+    } finally {
+      readLock.unlock();
+    }
+  }
+
+  /**
+   * Retorna una còpia immutable dels gèneres preferits.
+   *
+   * @return conjunt dels gèneres preferits
+   */
+  public Set<String> getGenerosPreferidos() {
+    readLock.lock();
+    try {
+      return Set.copyOf(generosPreferidos);
+    } finally {
+      readLock.unlock();
+    }
+  }
+
+  /**
+   * Retorna una còpia immutable dels identificadors dels llibres descartats.
+   *
+   * @return conjunt dels identificadors dels llibres descartats
+   */
+  public Set<Integer> getDescartadosOcultos() {
+    readLock.lock();
+    try {
+      return Set.copyOf(descartadosOcultos);
+    } finally {
+      readLock.unlock();
+    }
+  }
+
   public boolean isUpdatingCalibre() {
     readLock.lock();
     try {
@@ -467,7 +523,12 @@ public class PreferencesService implements EnvironmentAware {
   }
 
   public boolean checkIdiomaFavorito(String nombre) {
-    return idiomasPreferidos.contains(nombre);
+    readLock.lock();
+    try {
+      return idiomasPreferidos.contains(nombre);
+    } finally {
+      readLock.unlock();
+    }
   }
 
   public boolean checkAutorFavorito(List<String> autores) {
@@ -477,7 +538,12 @@ public class PreferencesService implements EnvironmentAware {
   }
 
   public boolean checkAutorFavorito(String nombre) {
-    return autoresPreferidos.contains(nombre);
+    readLock.lock();
+    try {
+      return autoresPreferidos.contains(nombre);
+    } finally {
+      readLock.unlock();
+    }
   }
 
   public boolean checkGeneroFavorito(List<String> generos) {
@@ -487,20 +553,39 @@ public class PreferencesService implements EnvironmentAware {
   }
 
   public boolean checkGeneroFavorito(String nombre) {
-    return generosPreferidos.contains(nombre);
+    readLock.lock();
+    try {
+      return generosPreferidos.contains(nombre);
+    } finally {
+      readLock.unlock();
+    }
   }
 
   public boolean canAplyAutoresFavoritos() {
-    return !autoresPreferidos.isEmpty();
+    readLock.lock();
+    try {
+      return !autoresPreferidos.isEmpty();
+    } finally {
+      readLock.unlock();
+    }
   }
 
   public boolean canAplyIdiomasFavoritos() {
-    final boolean result = idiomasPreferidos.isEmpty();
-    return !result;
+    readLock.lock();
+    try {
+      return !idiomasPreferidos.isEmpty();
+    } finally {
+      readLock.unlock();
+    }
   }
 
   public boolean canAplyGenerosFavoritos() {
-    return !generosPreferidos.isEmpty();
+    readLock.lock();
+    try {
+      return !generosPreferidos.isEmpty();
+    } finally {
+      readLock.unlock();
+    }
   }
 
   public boolean skipVersionCheck() {

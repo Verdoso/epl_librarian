@@ -149,6 +149,26 @@ public class CalibreService {
     return sqLiteConfig;
   }
 
+  private static CALIBRE_LANGUAGE idiomaCalibre(String languageCode,
+      Set<String> idiomasDesconocidos) {
+    CALIBRE_LANGUAGE calibreLanguage = null;
+    if (languageCode != null) {
+      try {
+        calibreLanguage = CALIBRE_LANGUAGE.valueOf(languageCode);
+      } catch (IllegalArgumentException e) {
+        idiomasDesconocidos.add(languageCode);
+      }
+    }
+    return calibreLanguage;
+  }
+
+  /**
+   * Recorre els llibres de Calibre i retorna els identificadors d'EPL dels que hi són, ja sigui per l'identificador desat o cercant-los per títol,
+   * autors i idioma. Si Calibre és en mode actualització, desa l'identificador dels llibres trobats amb una única coincidència.
+   *
+   * @param searchAndUpdateAction cerca que, donat títol, autors i idioma, retorna els identificadors d'EPL coincidents o nul
+   * @return identificadors d'EPL dels llibres presents a Calibre
+   */
   public Set<Integer> updateLibros(TriFunction<String, String, CALIBRE_LANGUAGE, List<Integer>> searchAndUpdateAction) {
     Set<Integer> inCalibre = new HashSet<>();
     if (enabled) {
@@ -171,17 +191,13 @@ public class CalibreService {
           PreparedStatement ps = con.prepareStatement(todosLosLibrosStmnt);
           ResultSet rs = ps.executeQuery()) {
         boolean needsToInsert = false;
+        Set<String> idiomasDesconocidos = new HashSet<>();
         while (rs.next()) {
           String autores = rs.getString(1);
           String titulo = rs.getString(2);
           Integer calibreId = (Integer) rs.getObject(3);
           String languageCode = rs.getString(4);
-          CALIBRE_LANGUAGE calibreLanguage = null;
-          try {
-            calibreLanguage = CALIBRE_LANGUAGE.valueOf(languageCode);
-          } catch (Exception e) {
-            log.error("Lenguaje de Calibre no detectado, notifícalo y lo añadiremos a la lista: {}", languageCode);
-          }
+          CALIBRE_LANGUAGE calibreLanguage = idiomaCalibre(languageCode, idiomasDesconocidos);
           String eplId = rs.getString(5);
           if (eplId != null) {
             try {
@@ -194,7 +210,10 @@ public class CalibreService {
             List<Integer> ids = searchAndUpdateAction.apply(titulo, autores, calibreLanguage);
             if (ids != null) {
               inCalibre.addAll(ids);
-              if (preferencesService.isUpdatingCalibre()) {
+              if (ids.size() > 1) {
+                log.warn("El llibre {} ({}) de Calibre coincideix amb diversos llibres d'EPL {}: no se'n desa l'identificador", titulo, calibreId,
+                    ids);
+              } else if (preferencesService.isUpdatingCalibre()) {
                 Integer detectedEplId = ids.get(0);
                 try {
                   log.debug("Detectado el libro {} {} -> {} en Calibre", titulo, calibreId, detectedEplId);
@@ -209,6 +228,9 @@ public class CalibreService {
             }
           }
         }
+        if (!idiomasDesconocidos.isEmpty()) {
+          log.warn("Idiomes de Calibre no reconeguts, notifica'ls i els afegirem a la llista: {}", idiomasDesconocidos);
+        }
         if (needsToInsert) {
           try {
             insert.executeBatch();
@@ -217,7 +239,8 @@ public class CalibreService {
           }
         }
       } catch (Exception e) {
-        log.error("Error comprobando libros en base de datos de Calibre: {}", e);
+        log.error("Error comprobando libros en base de datos de Calibre: {}", e.getMessage());
+        log.debug("Error detallat", e);
       }
     }
     return inCalibre;

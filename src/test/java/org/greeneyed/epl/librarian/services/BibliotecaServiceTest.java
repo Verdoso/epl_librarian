@@ -111,6 +111,11 @@ class BibliotecaServiceTest {
         false, false, soloNoEnPropiedad, ocultarDescartados);
   }
 
+  private BusquedaLibro busquedaPerGenere(String filtroGenero) {
+    return new BusquedaLibro(bibliotecaService, 1, 10, BOOK_ORDERING.POR_TITULO, false, null, null, null, filtroGenero, null, null, false, false,
+        false, null, null);
+  }
+
   private static List<Integer> ids(Pagina<Libro> pagina) {
     return pagina.getResults()
         .stream()
@@ -440,6 +445,49 @@ class BibliotecaServiceTest {
         .isTrue();
     assertThat(sumario.isMiniaturasEnTabla()).as("Miniatures a la taula")
         .isFalse();
+  }
+
+  @Test
+  void paginaLibros_filtreGenereParcial_retornaLlibresAmbGenereCoincident() {
+    carregaBiblioteca();
+
+    assertThat(ids(bibliotecaService.paginaLibros(busquedaPerGenere("NOVEL")))).as("El filtre ha de trobar el gènere per subcadena")
+        .containsExactly(1, 4);
+  }
+
+  @Test
+  void paginaLibros_filtreGenereEntreDosGeneres_noRetornaResultats() {
+    carregaBiblioteca();
+
+    assertThat(ids(bibliotecaService.paginaLibros(busquedaPerGenere("ianov")))).as("El filtre no ha de coincidir a cavall de dos gèneres")
+        .isEmpty();
+  }
+
+  @Test
+  void getSumario_generesAmbEspais_comptaGeneresSenseDuplicats() {
+    bibliotecaService.update(new UpdateSpec(DATA_ACTUALITZACIO, List.of(creaLibroCSV(1, "A", "Autor", "Fantasía, Novela", "Español"),
+        creaLibroCSV(2, "B", "Autor", "Novela", "Español ")), true));
+
+    Sumario sumario = bibliotecaService.getSumario();
+
+    assertThat(sumario.getGeneros()).as("Els gèneres amb espais no s'han de comptar dues vegades")
+        .isEqualTo(2);
+    assertThat(sumario.getIdiomas()).as("Els idiomes amb espais no s'han de comptar dues vegades")
+        .isEqualTo(1);
+  }
+
+  @Test
+  void getSumario_versioDisponibleMesTard_recalculaSumari() {
+    carregaBiblioteca();
+    assertThat(bibliotecaService.getSumario()
+        .getLatestVersion()).as("Abans de comprovar la versió no n'hi ha cap")
+        .isNull();
+
+    when(versionService.getLatestVersion()).thenReturn("2.0.0");
+
+    assertThat(bibliotecaService.getSumario()
+        .getLatestVersion()).as("Quan arriba la versió, el sumari s'ha d'actualitzar")
+        .isEqualTo("2.0.0");
   }
 
   @Test

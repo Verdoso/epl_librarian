@@ -59,7 +59,8 @@ public class DataLoaderService implements ApplicationRunner, EnvironmentAware {
       } catch (IOException e) {
         throw e;
       } catch (Exception e) {
-
+        log.error("Error inesperat inicialitzant l'aplicació: {}", e.getMessage());
+        log.debug("Error detallat", e);
       }
     }
   }

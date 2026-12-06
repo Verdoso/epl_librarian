@@ -152,6 +152,20 @@ class CalibreServiceIT {
   }
 
   @Test
+  void updateLibros_diversesCoincidencies_noInsereixIdentificador() throws SQLException {
+    when(preferencesService.isUpdatingCalibre()).thenReturn(true);
+
+    Set<Integer> enCalibre = creaServeiInicialitzat().updateLibros((titulo,
+        autores,
+        idioma) -> "Good Omens".equals(titulo) ? List.of(3, 4) : null);
+
+    assertThat(enCalibre).as("Totes les coincidències compten com a presents a Calibre")
+        .contains(3, 4);
+    assertThat(identificadorsEpl(1)).as("Amb diverses coincidències no s'ha de desar cap identificador")
+        .isEmpty();
+  }
+
+  @Test
   void updateLibros_columnaPersonalitzadaEpg_usaIdentificadorDeLaColumna() throws SQLException {
     executa("INSERT INTO custom_columns VALUES (5, 'epg_id')", "CREATE TABLE custom_column_5 (id INTEGER PRIMARY KEY, book INTEGER, value TEXT)",
         "INSERT INTO custom_column_5 VALUES (1, 3, '10000123')");

@@ -1,6 +1,7 @@
 package org.greeneyed.epl.librarian.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -139,6 +140,16 @@ class DataLoaderServiceTest {
     assertThatThrownBy(dataLoaderService::loadData).as("Sense dades no s'ha d'arrencar")
         .isInstanceOf(IOException.class);
     verifyNoInteractions(bibliotecaService);
+  }
+
+  @Test
+  void run_errorInesperat_registraErrorSensePropagar() {
+    Environment environment = mock(Environment.class);
+    dataLoaderService.setEnvironment(environment);
+    when(eplCSVProcessor.processBackup()).thenThrow(new IllegalStateException("Error inesperat"));
+
+    assertThatCode(() -> dataLoaderService.run(mock(ApplicationArguments.class))).as("Un error inesperat no ha d'aturar l'aplicació")
+        .doesNotThrowAnyException();
   }
 
   @Test
