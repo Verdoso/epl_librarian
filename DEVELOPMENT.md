@@ -29,6 +29,40 @@ mvn -Pdeployment -Pdocker -Djib.from.auth.username=usuario_del_registro -Djib.fr
 mvn -Pdeployment -Pdocker -Djib.from.auth.username=usuario_del_registro -Djib.from.auth.password=password_del_registro -Djib.to.auth.username=usuario_del_registro -Djib.to.auth.password=password_del_registro compile jib:build
 ```
 
+## Tests e2e de la interfaz
+
+Los tests e2e arrancan la aplicación real con una biblioteca de prueba y manejan la interfaz con un navegador Chromium a través de [Playwright para Java](https://playwright.dev/java/). Cubren la pantalla principal, el menú, la biblioteca (paginación, ordenación, filtros, favoritos, novedades, detalle, descartes), las listas de autores, géneros e idiomas, los gráficos y las acciones del sumario.
+
+Están en `src/test/java/org/greeneyed/epl/librarian/e2e` y solo se ejecutan con el perfil `e2e`, que además compila el frontend:
+
+```
+mvn -Pe2e verify
+```
+
+La primera vez, Playwright descarga Chromium en su caché de usuario (`%LOCALAPPDATA%\ms-playwright` en Windows, `~/.cache/ms-playwright` en Linux).
+
+Si el frontend ya está compilado, se pueden lanzar solo los tests e2e, o una clase concreta:
+
+```
+mvn -Pe2e -Dskip.installnodenpm -Dskip.npm -Dskip.webpack test-compile failsafe:integration-test@e2e failsafe:verify@e2e
+mvn -Pe2e -Dskip.installnodenpm -Dskip.npm -Dskip.webpack -Dit.test=BibliotecaE2EIT test-compile failsafe:integration-test@e2e failsafe:verify@e2e
+```
+
+Para ver el navegador mientras se ejecutan, se añade `-De2e.headless=false` y, para ir más despacio, `-De2e.slowmo=500` (milisegundos entre acciones).
+
+Algunos detalles a tener en cuenta:
+
+* **Aislamiento:** se ejecutan con `target/e2e` como directorio de trabajo, así que no tocan las preferencias del usuario. Antes de cada test se restablecen las preferencias y se vuelve a cargar la biblioteca de prueba (`DadesProvaE2E`).
+* **Sin Internet:** el navegador bloquea cualquier petición que no vaya al servidor local. Las acciones con efectos externos (cerrar la aplicación, sincronizar con Calibre, recargar desde ePubLibre) se prueban simulando la respuesta del servidor.
+* **Fallos:** si un test falla, en `target/e2e-traces` quedan una captura de pantalla y la traza de Playwright. La traza se puede abrir en https://trace.playwright.dev (se procesa en el propio navegador) o con `mvn exec:java -Dexec.classpathScope=test -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="show-trace target/e2e-traces/<test>.zip"`.
+* **Errores JavaScript:** un test también falla si la página lanza una excepción JavaScript no controlada.
+
+### Migración del frontend
+
+Los tests no usan selectores directamente: pasan por los objetos de página de `e2e/pagines` (`PaginaPrincipal`, `SeccioBiblioteca`, `SeccioElements`, `SeccioGrafics`, `Taula`...). Los selectores que dependen de Buefy están concentrados en esas clases, así que al migrar la interfaz debería bastar con adaptarlas y volver a pasar los tests.
+
+Los tests describen el comportamiento actual, peculiaridades incluidas, que se explican en el Javadoc de cada test. El test `paginacio_mesLlibresPerPagina_demanaIMostraMesFiles` está desactivado porque reproduce un error conocido: cambiar los libros por página no vuelve a pedirlos al servidor. Hay que activarlo cuando se corrija.
+
 ## Referencias
 
 * https://docs.spring.io/spring-boot/docs/current/reference/html/native-image.html
