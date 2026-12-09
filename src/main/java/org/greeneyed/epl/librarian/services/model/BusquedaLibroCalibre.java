@@ -1,10 +1,14 @@
 package org.greeneyed.epl.librarian.services.model;
 
 import java.util.Comparator;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.StringUtils;
+import org.greeneyed.epl.librarian.model.Autor;
 import org.greeneyed.epl.librarian.model.Libro;
 import org.greeneyed.epl.librarian.model.LibroCalibre;
 
@@ -54,19 +58,52 @@ public class BusquedaLibroCalibre {
   private final String filtroAutor;
   private final String filtroIdioma;
   private final boolean soloNoEnBiblioteca;
+  private final boolean soloAutoresFavoritos;
+  private final boolean soloIdiomasFavoritos;
 
   /**
    * Devuelve el filtro que han de cumplir los libros según los criterios de la
-   * búsqueda.
+   * búsqueda. Los filtros de favoritos no se aplican si no hay favoritos
+   * definidos.
    *
+   * @param autoresFavoritos nombres de los autores favoritos
+   * @param idiomasFavoritos nombres de los idiomas favoritos
    * @return predicado sobre los libros de Calibre
    */
-  public Predicate<LibroCalibre> getFiltro() {
+  public Predicate<LibroCalibre> getFiltro(Set<String> autoresFavoritos,
+      Set<String> idiomasFavoritos) {
     Predicate<LibroCalibre> filtro = contiene(LibroCalibre::getTituloNormalizado, filtroTitulo)
         .and(contiene(LibroCalibre::getColeccionNormalizada, filtroColeccion))
         .and(contiene(LibroCalibre::getAutorNormalizado, filtroAutor))
-        .and(contiene(LibroCalibre::getIdiomaNormalizado, filtroIdioma));
+        .and(contiene(LibroCalibre::getIdiomaNormalizado, filtroIdioma))
+        .and(deAutorFavorito(autoresFavoritos))
+        .and(enIdiomaFavorito(idiomasFavoritos));
     return soloNoEnBiblioteca ? filtro.and(libro -> !libro.isEnBiblioteca()) : filtro;
+  }
+
+  private Predicate<LibroCalibre> deAutorFavorito(Set<String> autoresFavoritos) {
+    if (!soloAutoresFavoritos || autoresFavoritos.isEmpty()) {
+      return libro -> true;
+    }
+    Set<String> favoritos = normaliza(autoresFavoritos, Autor::getNombreComparable);
+    return libro -> libro.getAutoresComparables()
+        .stream()
+        .anyMatch(favoritos::contains);
+  }
+
+  private Predicate<LibroCalibre> enIdiomaFavorito(Set<String> idiomasFavoritos) {
+    if (!soloIdiomasFavoritos || idiomasFavoritos.isEmpty()) {
+      return libro -> true;
+    }
+    Set<String> favoritos = normaliza(idiomasFavoritos, Libro::flattenToAscii);
+    return libro -> favoritos.contains(libro.getIdiomaNormalizado());
+  }
+
+  private static Set<String> normaliza(Set<String> nombres,
+      UnaryOperator<String> normalizacion) {
+    return nombres.stream()
+        .map(normalizacion)
+        .collect(Collectors.toSet());
   }
 
   /**

@@ -136,16 +136,20 @@ public class LibrarianAPIController {
    * Devuelve una página de los libros de la biblioteca de Calibre integrada,
    * estén o no en la biblioteca de EPL.
    *
-   * @param numeroPagina       número de página, empezando por 1
-   * @param porPagina          libros por página
-   * @param reversed           si la ordenación es descendente
-   * @param ordering           criterio de ordenación
-   * @param filtroTitulo       texto que ha de contener el título
-   * @param filtroColeccion    texto que ha de contener la colección
-   * @param filtroAutor        texto que han de contener los autores
-   * @param filtroIdioma       texto que ha de contener el idioma
-   * @param soloNoEnBiblioteca si solo se devuelven los libros que no están en la
-   *                           biblioteca de EPL
+   * @param numeroPagina         número de página, empezando por 1
+   * @param porPagina            libros por página
+   * @param reversed             si la ordenación es descendente
+   * @param ordering             criterio de ordenación
+   * @param filtroTitulo         texto que ha de contener el título
+   * @param filtroColeccion      texto que ha de contener la colección
+   * @param filtroAutor          texto que han de contener los autores
+   * @param filtroIdioma         texto que ha de contener el idioma
+   * @param soloNoEnBiblioteca   si solo se devuelven los libros que no están en
+   *                             la biblioteca de EPL
+   * @param soloAutoresFavoritos si solo se devuelven los libros con algún autor
+   *                             favorito
+   * @param soloIdiomasFavoritos si solo se devuelven los libros en un idioma
+   *                             favorito
    * @return página de libros de Calibre
    */
   @GetMapping(value = "/calibre/libros")
@@ -158,10 +162,12 @@ public class LibrarianAPIController {
       @RequestParam(name = "filtro_coleccion", required = false) String filtroColeccion,
       @RequestParam(name = "filtro_autor", required = false) String filtroAutor,
       @RequestParam(name = "filtro_idioma", required = false) String filtroIdioma,
-      @RequestParam(name = "solo_no_en_biblioteca", required = false) boolean soloNoEnBiblioteca) {
+      @RequestParam(name = "solo_no_en_biblioteca", required = false) boolean soloNoEnBiblioteca,
+      @RequestParam(name = "favoritos_autores", required = false) boolean soloAutoresFavoritos,
+      @RequestParam(name = "favoritos_idiomas", required = false) boolean soloIdiomasFavoritos) {
     validaPaginacion(numeroPagina, porPagina);
     BusquedaLibroCalibre busqueda = new BusquedaLibroCalibre(numeroPagina, porPagina, ordering, reversed, filtroTitulo, filtroColeccion, filtroAutor,
-        filtroIdioma, soloNoEnBiblioteca);
+        filtroIdioma, soloNoEnBiblioteca, soloAutoresFavoritos, soloIdiomasFavoritos);
     log.trace("BusquedaLibroCalibre: {}", busqueda);
     return ResponseEntity.ok(bibliotecaService.paginaLibrosCalibre(busqueda));
   }

@@ -326,7 +326,7 @@ public class BibliotecaService {
     readLock.lock();
     try {
       List<LibroCalibre> filtrados = librosCalibre.stream()
-          .filter(busqueda.getFiltro())
+          .filter(busqueda.getFiltro(preferencesService.getAutoresPreferidos(), preferencesService.getIdiomasPreferidos()))
           .sorted(busqueda.getComparador())
           .toList();
       return new Pagina<>(filtrados.stream()

@@ -1,6 +1,7 @@
 package org.greeneyed.epl.librarian.model;
 
 import java.math.BigDecimal;
+import java.util.Arrays;
 import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -102,6 +103,22 @@ public class LibroCalibre {
   @JsonIgnore
   public String getColeccionNormalizada() {
     return normaliza(coleccion);
+  }
+
+  /**
+   * Devuelve los nombres de los autores normalizados para compararlos con los de
+   * otras fuentes.
+   *
+   * @return nombres comparables de los autores
+   */
+  @JsonIgnore
+  public List<String> getAutoresComparables() {
+    if (autor == null) {
+      return List.of();
+    }
+    return Arrays.stream(autor.split(" & "))
+        .map(Autor::getNombreComparable)
+        .toList();
   }
 
   /**

@@ -611,7 +611,7 @@ class BibliotecaServiceTest {
       boolean reversed,
       String filtroTitulo,
       boolean soloNoEnBiblioteca) {
-    return new BusquedaLibroCalibre(1, 10, orden, reversed, filtroTitulo, null, null, null, soloNoEnBiblioteca);
+    return new BusquedaLibroCalibre(1, 10, orden, reversed, filtroTitulo, null, null, null, soloNoEnBiblioteca, false, false);
   }
 
   private static List<Integer> idsCalibre(Pagina<LibroCalibre> pagina) {
@@ -669,7 +669,7 @@ class BibliotecaServiceTest {
     cargaBibliotecaConLibrosCalibre();
 
     Pagina<LibroCalibre> pagina = bibliotecaService
-        .paginaLibrosCalibre(new BusquedaLibroCalibre(2, 2, LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, null, null, null, false));
+        .paginaLibrosCalibre(new BusquedaLibroCalibre(2, 2, LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, null, null, null, false, false, false));
 
     assertThat(idsCalibre(pagina)).as("La segunda página contiene el último libro")
         .containsExactly(1);
@@ -685,5 +685,17 @@ class BibliotecaServiceTest {
 
     assertThat(pagina.getResults()).as("Sin libros de Calibre no hay resultados")
         .isEmpty();
+  }
+
+  @Test
+  void paginaLibrosCalibre_soloAutoresFavoritos_usaAutoresFavoritosDePreferencias() {
+    when(preferencesService.getAutoresPreferidos()).thenReturn(Set.of("Neil Gaiman"));
+    cargaBibliotecaConLibrosCalibre();
+
+    Pagina<LibroCalibre> pagina = bibliotecaService
+        .paginaLibrosCalibre(new BusquedaLibroCalibre(1, 10, LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, null, null, null, false, true, false));
+
+    assertThat(idsCalibre(pagina)).as("Solo deben quedar los libros de autores favoritos")
+        .containsExactly(1);
   }
 }

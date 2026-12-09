@@ -12,6 +12,12 @@ public class SeccionLibrosCalibre {
   /** Cabecera de la columna de título. */
   public static final String COLUMNA_TITULO = "Titulo";
 
+  /** Cabecera de la columna de autor. */
+  public static final String COLUMNA_AUTOR = "Autor";
+
+  /** Cabecera de la columna de idioma. */
+  public static final String COLUMNA_IDIOMA = "Idioma";
+
   /** Cabecera de la columna de presencia en la biblioteca. */
   public static final String COLUMNA_BIBLIOTECA = "Biblioteca";
 
@@ -69,6 +75,31 @@ public class SeccionLibrosCalibre {
   public Locator iconoBiblioteca(String titulo) {
     return tabla.fila(titulo)
         .locator("td[data-label='" + COLUMNA_BIBLIOTECA + "'] i");
+  }
+
+  /**
+   * Devuelve la casilla del interruptor de favoritos de la cabecera de una
+   * columna.
+   *
+   * @param columna etiqueta de la cabecera ({@link #COLUMNA_AUTOR} o
+   *                {@link #COLUMNA_IDIOMA})
+   * @return localizador de la casilla
+   */
+  public Locator interruptorFavoritos(String columna) {
+    return tabla.cabecera(columna)
+        .locator("input[type='checkbox']");
+  }
+
+  /**
+   * Cambia el interruptor de favoritos de la cabecera de una columna.
+   *
+   * @param columna etiqueta de la cabecera ({@link #COLUMNA_AUTOR} o
+   *                {@link #COLUMNA_IDIOMA})
+   */
+  public void conmutaFavoritos(String columna) {
+    tabla.cabecera(columna)
+        .locator("label.switch")
+        .click();
   }
 
   /**

@@ -8,10 +8,13 @@ import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.regex.Pattern;
 
+import org.assertj.core.api.Assertions;
 import org.greeneyed.epl.librarian.e2e.paginas.PaginaPrincipal;
 import org.greeneyed.epl.librarian.e2e.paginas.Seccion;
 import org.greeneyed.epl.librarian.e2e.paginas.SeccionLibrosCalibre;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.BoundingBox;
@@ -140,6 +143,56 @@ class LibrosCalibreE2EIT extends BaseE2E {
     pagina().waitForCondition(() -> urls.stream()
         .anyMatch(url -> url.contains("filtro_idioma=Espa%C3%B1ol") && url.contains("numero_pagina=1")),
         new Page.WaitForConditionOptions().setTimeout(5_000));
+  }
+
+  private SeccionLibrosCalibre abreCalibre() {
+    PaginaPrincipal principal = abreAplicacion();
+    principal.irA(Seccion.CALIBRE);
+    SeccionLibrosCalibre calibre = principal.librosCalibre();
+    assertThat(calibre.titulos()).hasCount(2);
+    return calibre;
+  }
+
+  private void esperaUrl(List<String> urls,
+      String parametro) {
+    pagina().waitForCondition(() -> urls.stream()
+        .anyMatch(url -> url.contains(parametro)), new Page.WaitForConditionOptions().setTimeout(5_000));
+  }
+
+  @ParameterizedTest
+  @CsvSource({ "Autor, favoritos_autores", "Idioma, favoritos_idiomas" })
+  void interruptorFavoritos_activar_pideSoloFavoritos(String columna,
+      String parametro) {
+    modificaSumario(Map.of("integracionCalibreHabilitada", true));
+    List<String> urls = simulaLibrosCalibre();
+    SeccionLibrosCalibre calibre = abreCalibre();
+    assertThat(calibre.interruptorFavoritos(columna)).not()
+        .isChecked();
+
+    calibre.conmutaFavoritos(columna);
+
+    assertThat(calibre.interruptorFavoritos(columna)).isChecked();
+    esperaUrl(urls, parametro + "=true");
+  }
+
+  @Test
+  void filtro_clicBotonAutorConFavoritosActivos_desactivaFavoritosDeAutores() {
+    modificaSumario(Map.of("integracionCalibreHabilitada", true));
+    List<String> urls = simulaLibrosCalibre();
+    SeccionLibrosCalibre calibre = abreCalibre();
+    calibre.conmutaFavoritos(SeccionLibrosCalibre.COLUMNA_AUTOR);
+    calibre.conmutaFavoritos(SeccionLibrosCalibre.COLUMNA_IDIOMA);
+    esperaUrl(urls, "favoritos_idiomas=true");
+
+    calibre.filtraPorAutor("Good Omens", "Neil Gaiman");
+
+    assertThat(calibre.interruptorFavoritos(SeccionLibrosCalibre.COLUMNA_AUTOR)).not()
+        .isChecked();
+    assertThat(calibre.interruptorFavoritos(SeccionLibrosCalibre.COLUMNA_IDIOMA)).isChecked();
+    esperaUrl(urls, "filtro_autor=Neil+Gaiman");
+    Assertions.assertThat(urls.get(urls.size() - 1))
+        .as("La petición filtrada no debe pedir solo autores favoritos")
+        .contains("favoritos_autores=false", "favoritos_idiomas=true");
   }
 
   @Test

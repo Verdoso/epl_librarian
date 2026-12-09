@@ -237,21 +237,21 @@ class LibrarianAPIControllerTest {
     when(bibliotecaService.paginaLibrosCalibre(captor.capture())).thenReturn(pagina);
 
     ResponseEntity<Pagina<LibroCalibre>> respuesta = controller.paginaLibrosCalibre(3, 25, true, LIBRO_CALIBRE_ORDERING.POR_AUTOR, "titulo",
-        "coleccion", "autor", "idioma", true);
+        "coleccion", "autor", "idioma", true, true, false);
 
     assertThat(respuesta.getBody()).as("La página debe venir del servicio")
         .isSameAs(pagina);
     assertThat(captor.getValue()).as("La búsqueda debe contener los parámetros recibidos")
-        .isEqualTo(new BusquedaLibroCalibre(3, 25, LIBRO_CALIBRE_ORDERING.POR_AUTOR, true, "titulo", "coleccion", "autor", "idioma", true));
+        .isEqualTo(
+            new BusquedaLibroCalibre(3, 25, LIBRO_CALIBRE_ORDERING.POR_AUTOR, true, "titulo", "coleccion", "autor", "idioma", true, true, false));
   }
 
   @ParameterizedTest
   @CsvSource({ "0, 10", "1, 0" })
   void paginaLibrosCalibre_paginacionInvalida_lanzaPeticionIncorrecta(int numeroPagina,
       int porPagina) {
-    assertThatThrownBy(
-        () -> controller.paginaLibrosCalibre(numeroPagina, porPagina, false, LIBRO_CALIBRE_ORDERING.POR_TITULO, null, null, null, null, false))
-        .as("Una paginación no positiva debe rechazarse")
+    assertThatThrownBy(() -> controller.paginaLibrosCalibre(numeroPagina, porPagina, false, LIBRO_CALIBRE_ORDERING.POR_TITULO, null, null, null, null,
+        false, false, false)).as("Una paginación no positiva debe rechazarse")
         .isInstanceOf(ResponseStatusException.class);
     verifyNoInteractions(bibliotecaService);
   }

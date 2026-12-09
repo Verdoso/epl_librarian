@@ -44,13 +44,32 @@
         {{ props.row.coleccionCompleta }}
       </b-table-column>
 
-      <b-table-column field="POR_AUTOR" label="Autor" searchable sortable width="25%" v-slot="props">
-        <lista-autores :autor="props.row.autor" @filtrar="filtraPor('POR_AUTOR', $event)"></lista-autores>
+      <b-table-column field="POR_AUTOR" label="Autor" searchable sortable width="25%">
+        <template v-slot:header="{ column }">
+          {{ column.label }}
+          <br/>
+          <!-- .stop: el clic en los interruptores de las cabeceras no debe ordenar la columna -->
+          <b-tooltip class="onlyFilter" @click.stop :label="soloAutoresFavoritos ? 'Click para todos los autores' : 'Click para solo autores favoritos'" position="is-left" dashed>
+            <b-switch v-model="soloAutoresFavoritos" @update:model-value="cambioFavoritos()" />
+          </b-tooltip>
+        </template>
+        <template v-slot="props">
+          <lista-autores :autor="props.row.autor" @filtrar="filtraPor('POR_AUTOR', $event)"></lista-autores>
+        </template>
       </b-table-column>
 
-      <b-table-column field="POR_IDIOMA" label="Idioma" searchable sortable width="15%" v-slot="props">
-        <boton-filtro :valor="props.row.idioma" descripcion="el idioma" @filtrar="filtraPor('POR_IDIOMA', $event)"></boton-filtro>
-        {{ props.row.idioma }}
+      <b-table-column field="POR_IDIOMA" label="Idioma" searchable sortable width="15%">
+        <template v-slot:header="{ column }">
+          {{ column.label }}
+          <br/>
+          <b-tooltip class="onlyFilter" @click.stop :label="soloIdiomasFavoritos ? 'Click para todos los idiomas' : 'Click para solo idiomas favoritos'" position="is-left" dashed>
+            <b-switch v-model="soloIdiomasFavoritos" @update:model-value="cambioFavoritos()" />
+          </b-tooltip>
+        </template>
+        <template v-slot="props">
+          <boton-filtro :valor="props.row.idioma" descripcion="el idioma" @filtrar="filtraPor('POR_IDIOMA', $event)"></boton-filtro>
+          {{ props.row.idioma }}
+        </template>
       </b-table-column>
 
       <b-table-column field="POR_BIBLIOTECA" label="Biblioteca" sortable centered width="10%">
@@ -78,6 +97,7 @@
 import axios from "axios";
 import Bottleneck from "bottleneck";
 import { EventBus } from "../event-bus";
+import filtroPorColumna from "../mixins/filtro-por-columna";
 
 const limiter = new Bottleneck({
   maxConcurrent: 1,
@@ -86,6 +106,8 @@ const limiter = new Bottleneck({
 });
 
 export default {
+  mixins: [filtroPorColumna],
+  props: ["lastupdate"],
   data() {
     return {
       data: [],
@@ -97,7 +119,9 @@ export default {
       page: 1,
       filters: null,
       perPage: 15,
-      soloNoEnBiblioteca: false
+      soloNoEnBiblioteca: false,
+      soloAutoresFavoritos: false,
+      soloIdiomasFavoritos: false
     };
   },
   methods: {
@@ -114,7 +138,9 @@ export default {
         filtro_autor: this.filterOnCriteria("POR_AUTOR"),
         filtro_idioma: this.filterOnCriteria("POR_IDIOMA"),
         por_pagina: this.perPage,
-        solo_no_en_biblioteca: this.soloNoEnBiblioteca
+        solo_no_en_biblioteca: this.soloNoEnBiblioteca,
+        favoritos_autores: this.soloAutoresFavoritos,
+        favoritos_idiomas: this.soloIdiomasFavoritos
       });
 
       this.loading = true;
@@ -141,11 +167,6 @@ export default {
       }
       return this.filters[criteria];
     },
-    filtraPor(campo, valor) {
-      // Con el filtro, la página actual puede quedar fuera de rango
-      this.page = 1;
-      this.$refs.table.filters[campo] = valor;
-    },
     onPageChange(page) {
       this.page = page;
       this.loadAsyncData();
@@ -167,6 +188,18 @@ export default {
     cambioSoloNoEnBiblioteca() {
       this.page = 1;
       this.loadAsyncData();
+    },
+    cambioFavoritos() {
+      this.page = 1;
+      this.loadAsyncData();
+    }
+  },
+  watch: {
+    // Han cambiado los favoritos: solo afecta a la tabla si se están filtrando
+    lastupdate: function() {
+      if (this.soloAutoresFavoritos || this.soloIdiomasFavoritos) {
+        this.loadAsyncData();
+      }
     }
   },
   mounted() {

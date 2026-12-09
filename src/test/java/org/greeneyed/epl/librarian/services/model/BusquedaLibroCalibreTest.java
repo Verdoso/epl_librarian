@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Set;
 
 import org.greeneyed.epl.librarian.model.LibroCalibre;
 import org.greeneyed.epl.librarian.services.model.BusquedaLibroCalibre.LIBRO_CALIBRE_ORDERING;
@@ -26,13 +27,19 @@ class BusquedaLibroCalibreTest {
       boolean reversed,
       String filtroAutor,
       String filtroIdioma) {
-    return new BusquedaLibroCalibre(1, 10, orden, reversed, null, null, filtroAutor, filtroIdioma, false);
+    return new BusquedaLibroCalibre(1, 10, orden, reversed, null, null, filtroAutor, filtroIdioma, false, false, false);
   }
 
   private static List<Integer> aplica(BusquedaLibroCalibre busqueda) {
+    return aplica(busqueda, Set.of(), Set.of());
+  }
+
+  private static List<Integer> aplica(BusquedaLibroCalibre busqueda,
+      Set<String> autoresFavoritos,
+      Set<String> idiomasFavoritos) {
     return List.of(GOOD_OMENS, MIRALL, MIRALL_2, SIN_DATOS)
         .stream()
-        .filter(busqueda.getFiltro())
+        .filter(busqueda.getFiltro(autoresFavoritos, idiomasFavoritos))
         .sorted(busqueda.getComparador())
         .map(LibroCalibre::getIdCalibre)
         .toList();
@@ -58,7 +65,8 @@ class BusquedaLibroCalibreTest {
 
   @Test
   void getFiltro_soloNoEnBiblioteca_excluyeLibrosDeLaBiblioteca() {
-    BusquedaLibroCalibre busqueda = new BusquedaLibroCalibre(1, 10, LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, null, null, null, true);
+    BusquedaLibroCalibre busqueda = new BusquedaLibroCalibre(1, 10, LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, null, null, null, true, false,
+        false);
 
     assertThat(aplica(busqueda)).as("Los libros presentes en la biblioteca no deben aparecer")
         .containsExactly(3, 4, 2);
@@ -73,7 +81,7 @@ class BusquedaLibroCalibreTest {
   @Test
   void getFiltro_filtroColeccionSinAcentos_devuelveLibrosDeLaColeccion() {
     BusquedaLibroCalibre busqueda = new BusquedaLibroCalibre(1, 10, LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, "narrativa catalana", null, null,
-        false);
+        false, false, false);
 
     assertThat(aplica(busqueda)).as("Solo deben quedar los libros de la colección")
         .containsExactly(4, 2);
@@ -92,5 +100,37 @@ class BusquedaLibroCalibreTest {
         .isEqualTo("Narrativa Catalana [10]");
     assertThat(GOOD_OMENS.getColeccionCompleta()).as("Sin colección no hay colección completa")
         .isNull();
+  }
+
+  private static BusquedaLibroCalibre busquedaFavoritos(boolean soloAutoresFavoritos,
+      boolean soloIdiomasFavoritos) {
+    return new BusquedaLibroCalibre(1, 10, LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, null, null, null, false, soloAutoresFavoritos,
+        soloIdiomasFavoritos);
+  }
+
+  @Test
+  void getFiltro_soloAutoresFavoritos_devuelveLibrosConAlgunAutorFavoritoIgnorandoAcentos() {
+    assertThat(aplica(busquedaFavoritos(true, false), Set.of("Neil Gaiman", "Merce Rodoreda"), Set.of()))
+        .as("Basta con que uno de los autores sea favorito y los acentos no cuentan")
+        .containsExactly(4, 1, 2);
+  }
+
+  @Test
+  void getFiltro_soloIdiomasFavoritos_devuelveLibrosEnIdiomaFavorito() {
+    assertThat(aplica(busquedaFavoritos(false, true), Set.of(), Set.of("Catalán"))).as("Solo deben quedar los libros en catalán")
+        .containsExactly(4, 2);
+  }
+
+  @Test
+  void getFiltro_soloFavoritosSinFavoritosDefinidos_noFiltra() {
+    assertThat(aplica(busquedaFavoritos(true, true), Set.of(), Set.of())).as("Sin favoritos definidos los interruptores no filtran")
+        .containsExactly(3, 4, 1, 2);
+  }
+
+  @Test
+  void getFiltro_favoritosDefinidosConInterruptoresApagados_noFiltra() {
+    assertThat(aplica(busquedaFavoritos(false, false), Set.of("Neil Gaiman"), Set.of("Catalán")))
+        .as("Con los interruptores apagados los favoritos no filtran")
+        .containsExactly(3, 4, 1, 2);
   }
 }
