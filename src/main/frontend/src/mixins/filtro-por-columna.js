@@ -1,5 +1,7 @@
 // Filtrado de una tabla por el valor de una columna desde los botones de filtro de sus celdas.
 // El componente ha de tener la tabla en la referencia "table", el dato "page" y el método loadAsyncData.
+// También aplica las peticiones de filtro de otras secciones (mutación "pideFiltro") dirigidas al
+// componente, que se identifica por su nombre.
 
 // Interruptor de "solo favoritos" de cada columna filtrable
 const INTERRUPTOR_FAVORITOS_POR_CAMPO = {
@@ -9,7 +11,25 @@ const INTERRUPTOR_FAVORITOS_POR_CAMPO = {
 };
 
 export default {
+  props: ["peticionfiltro"],
+  watch: {
+    peticionfiltro: function() {
+      this.aplicaPeticionFiltro();
+    }
+  },
+  mounted() {
+    // La sección se puede crear al abrirla con una petición de filtro
+    this.aplicaPeticionFiltro();
+  },
   methods: {
+    aplicaPeticionFiltro() {
+      const peticion = this.peticionfiltro;
+      if (!peticion || peticion.seccion !== this.$options.name || peticion.momento === this.momentoUltimaPeticion) {
+        return;
+      }
+      this.momentoUltimaPeticion = peticion.momento;
+      this.$nextTick(() => this.filtraPor(peticion.campo, peticion.valor));
+    },
     filtraPor(campo, valor) {
       // Con el filtro, la página actual puede quedar fuera de rango
       this.page = 1;

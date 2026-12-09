@@ -40,6 +40,8 @@ const store = createStore({
   autorfilter: '',
   generofilter: '',
   idiomafilter: '',
+  // Última petición de abrir una sección con su tabla filtrada por una columna
+  peticionFiltro: null,
   buildVersion: null,
   latestVersion: null,
   calibreIntegration: false,
@@ -81,6 +83,11 @@ const store = createStore({
     },
     changeIdiomaFilter (state,newFilter) {
       state.idiomafilter = newFilter
+    },
+    // Abre la sección indicada con su tabla filtrada por el valor de una columna
+    pideFiltro (state, { seccion, campo, valor }) {
+      state.peticionFiltro = { seccion, campo, valor, momento: Date.now() }
+      state.currentTab = seccion
     }
   }
 })

@@ -3,7 +3,7 @@
     v-if="valor"
     class="boton-filtro"
     role="button"
-    :title="'Ver solo los libros de ' + descripcion + ' ' + valor"
+    :title="titulo || 'Ver solo los libros de ' + descripcion + ' ' + valor"
     :aria-label="'Filtrar por ' + descripcion + ' ' + valor"
     @click.stop="$emit('filtrar', valor)"
   >
@@ -24,6 +24,11 @@ export default {
     descripcion: {
       type: String,
       required: true
+    },
+    // Texto de ayuda que sustituye al que se forma con la descripción
+    titulo: {
+      type: String,
+      default: null
     }
   },
   emits: ["filtrar"]

@@ -6,16 +6,15 @@ import com.googlecode.cqengine.attribute.SimpleAttribute;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import lombok.RequiredArgsConstructor;
 
 @Data
-@RequiredArgsConstructor
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public class Autor implements PuedeSerFavorito {
   private static final String AUTOR_ID_PARAM = "autorID";
   private static final String AUTOR_NOMBRE_PARAM = "autorNOMBRE";
   private static final String AUTOR_FAVORITO_PARAM = "autorFAVORITO";
   private static final String AUTOR_LIBROS_PARAM = "autorLIBROS";
+  private static final String AUTOR_LIBROS_CALIBRE_PARAM = "autorLIBROS_CALIBRE";
 
   public static final SimpleAttribute<Autor, String> AUTOR_ID = attribute(Autor.class, String.class, AUTOR_ID_PARAM, Autor::getNombre);
 
@@ -24,13 +23,40 @@ public class Autor implements PuedeSerFavorito {
   public static final SimpleAttribute<Autor, Boolean> AUTOR_FAVORITO = attribute(Autor.class, Boolean.class, AUTOR_FAVORITO_PARAM,
       Autor::getFavorito);
   public static final SimpleAttribute<Autor, Integer> AUTOR_LIBROS = attribute(Autor.class, Integer.class, AUTOR_LIBROS_PARAM, Autor::getLibros);
+  public static final SimpleAttribute<Autor, Integer> AUTOR_LIBROS_CALIBRE = attribute(Autor.class, Integer.class, AUTOR_LIBROS_CALIBRE_PARAM,
+      Autor::getLibrosCalibre);
 
   @EqualsAndHashCode.Include
   private final String nombre;
 
   private final int libros;
 
+  private final int librosCalibre;
+
   private Boolean favorito = Boolean.FALSE;
+
+  /**
+   * Crea un autor sin libros en Calibre.
+   *
+   * @param nombre nombre del autor
+   * @param libros número de libros del autor en la biblioteca de EPL
+   */
+  public Autor(String nombre, int libros) {
+    this(nombre, libros, 0);
+  }
+
+  /**
+   * Crea un autor.
+   *
+   * @param nombre        nombre del autor
+   * @param libros        número de libros del autor en la biblioteca de EPL
+   * @param librosCalibre número de libros del autor en la biblioteca de Calibre
+   */
+  public Autor(String nombre, int libros, int librosCalibre) {
+    this.nombre = nombre;
+    this.libros = libros;
+    this.librosCalibre = librosCalibre;
+  }
 
   public boolean tieneLibros() {
     return libros > 0;
@@ -40,8 +66,17 @@ public class Autor implements PuedeSerFavorito {
     return Libro.flattenToAscii(nombre);
   }
 
+  /**
+   * Devuelve el nombre normalizado para compararlo con el de otras fuentes: sin
+   * acentos, en minúsculas, con los espacios repetidos reducidos a uno y sin
+   * iniciales intermedias.
+   *
+   * @param unNombre nombre del autor
+   * @return nombre comparable
+   */
   public static String getNombreComparable(String unNombre) {
-    final String flattened = Libro.flattenToAscii(unNombre);
+    final String flattened = Libro.flattenToAscii(unNombre)
+        .replaceAll("\\s+", " ");
     return flattened.replaceAll("\\s+\\w\\.(?=\\s)", "");
   }
 }

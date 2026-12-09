@@ -154,6 +154,7 @@ const limiter = new Bottleneck({
 });
 
 export default {
+  name: "libros-calibre",
   mixins: [filtroPorColumna],
   props: ["lastupdate"],
   data() {

@@ -29,6 +29,14 @@ class AutorTest {
   }
 
   @Test
+  void getNombreComparable_nombreConEspaciosRepetidos_dejaUnSoloEspacio() {
+    assertThat(Autor.getNombreComparable("Mercè  Rodoreda")).as("Los espacios repetidos se deben reducir a uno")
+        .isEqualTo(Autor.getNombreComparable("Mercè Rodoreda"));
+    assertThat(Autor.getNombreComparable("Ursula K.  Le\tGuin")).as("Con espacios repetidos también se eliminan las iniciales intermedias")
+        .isEqualTo("ursula le guin");
+  }
+
+  @Test
   void getNombreComparable_nombreConInicialIntermedia_eliminaInicial() {
     assertThat(Autor.getNombreComparable("Ursula K. Le Guin")).as("La inicial intermedia se debería eliminar")
         .isEqualTo("ursula le guin");

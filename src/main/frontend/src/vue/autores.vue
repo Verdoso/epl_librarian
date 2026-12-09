@@ -34,11 +34,36 @@
       @filters-change="onFilterChange"
       @page-change="onPageChange"
       @sort="onSort"
-      @dblclick="onSelectAutor"
     >
       <b-table-column field="POR_AUTOR" label="Nombre" sortable searchable v-slot="props">{{ props.row.nombre }}</b-table-column>
 
-      <b-table-column field="POR_LIBROS" label="# libros" sortable v-slot="props">{{ props.row.libros }}</b-table-column>
+      <b-table-column field="POR_LIBROS" label="# libros" sortable v-slot="props">
+        <boton-filtro
+          v-if="props.row.libros > 0"
+          :valor="props.row.nombre"
+          descripcion="el autor"
+          titulo="Ver sus libros en la biblioteca"
+          @filtrar="abreLibrosEn('biblioteca', $event)"
+        ></boton-filtro>
+        {{ props.row.libros }}
+      </b-table-column>
+
+      <b-table-column
+        v-if="$store.state.calibreIntegration"
+        field="POR_LIBROS_CALIBRE"
+        label="# en Calibre"
+        sortable
+        v-slot="props"
+      >
+        <boton-filtro
+          v-if="props.row.librosCalibre > 0"
+          :valor="props.row.nombre"
+          descripcion="el autor"
+          titulo="Ver sus libros en Calibre"
+          @filtrar="abreLibrosEn('libros-calibre', $event)"
+        ></boton-filtro>
+        {{ props.row.librosCalibre }}
+      </b-table-column>
     </b-table>
   </section>
 </template>
@@ -141,12 +166,9 @@ export default {
       this.sortOrder = order;
       this.loadAsyncData();
     },
-    /*
-     * Handle click event
-     */
-    onSelectAutor(row) {
-      this.$store.commit("changeAutorFilter", row.nombre);
-      this.$store.commit("changeTab", "biblioteca");
+    // Abre la sección indicada con sus libros filtrados por este elemento
+    abreLibrosEn(seccion, nombre) {
+      this.$store.commit("pideFiltro", { seccion: seccion, campo: "POR_AUTOR", valor: nombre });
     },
     containsObject(obj, list) {
       return list.some(elem => elem === obj);

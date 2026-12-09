@@ -123,11 +123,26 @@ public class LibroCalibre {
    */
   @JsonIgnore
   public List<String> getAutoresComparables() {
+    return getListaAutores().stream()
+        .map(Autor::getNombreComparable)
+        .toList();
+  }
+
+  /**
+   * Devuelve los nombres de los autores del libro, sin espacios sobrantes o
+   * repetidos ni nombres vacíos.
+   *
+   * @return lista de autores
+   */
+  @JsonIgnore
+  public List<String> getListaAutores() {
     if (autor == null) {
       return List.of();
     }
     return Arrays.stream(autor.split(" & "))
-        .map(Autor::getNombreComparable)
+        .map(nombre -> nombre.trim()
+            .replaceAll("\\s+", " "))
+        .filter(nombre -> !nombre.isEmpty())
         .toList();
   }
 
