@@ -16,7 +16,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Request;
 import com.microsoft.playwright.options.BoundingBox;
 import com.microsoft.playwright.Route;
 
@@ -31,8 +33,10 @@ class LibrosCalibreE2EIT extends BaseE2E {
 
   private static final String LIBROS_CALIBRE = """
       {"total":2,"results":[
-        {"idCalibre":1,"titulo":"Good Omens","autor":"Terry Pratchett & Neil Gaiman","idioma":"Inglés","coleccion":"Discworld","volumen":1,"coleccionCompleta":"Discworld [1]","idsEpl":[3],"enBiblioteca":true},
-        {"idCalibre":2,"titulo":"Libro propio","autor":"Autora Desconocida","idioma":"Español","idsEpl":[],"enBiblioteca":false}
+        {"idCalibre":1,"titulo":"Good Omens","autor":"Terry Pratchett & Neil Gaiman","idioma":"Inglés","coleccion":"Discworld","volumen":1,"coleccionCompleta":"Discworld [1]","idsEpl":[3],"enBiblioteca":true,
+         "uuid":"0f8b7c2e-3d4a-4b5c-9d6e-7f8091a2b3c4","puntuacionCalibre":3.5,"notasCalibre":"Notas escritas en Calibre"},
+        {"idCalibre":2,"titulo":"Libro propio","autor":"Autora Desconocida","idioma":"Español","idsEpl":[],"enBiblioteca":false,
+         "uuid":"22222222-2222-2222-2222-222222222222","datosPropios":{"puntuacion":2}}
       ]}
       """;
 
@@ -193,6 +197,86 @@ class LibrosCalibreE2EIT extends BaseE2E {
     Assertions.assertThat(urls.get(urls.size() - 1))
         .as("La petición filtrada no debe pedir solo autores favoritos")
         .contains("favoritos_autores=false", "favoritos_idiomas=true");
+  }
+
+  private List<Request> simulaGuardadoDatos() {
+    List<Request> peticiones = new CopyOnWriteArrayList<>();
+    pagina().route("**/librarian/calibre/libros/*/datos", ruta -> {
+      peticiones.add(ruta.request());
+      ruta.fulfill(new Route.FulfillOptions().setStatus(200)
+          .setContentType("application/json")
+          .setBody(ruta.request()
+              .postData()));
+    });
+    return peticiones;
+  }
+
+  private void esperaPeticiones(List<Request> peticiones) {
+    pagina().waitForCondition(() -> !peticiones.isEmpty(), new Page.WaitForConditionOptions().setTimeout(5_000));
+  }
+
+  @Test
+  void puntuacion_clicEstrella_guardaPuntuacionConservandoNotas() {
+    modificaSumario(Map.of("integracionCalibreHabilitada", true));
+    simulaLibrosCalibre();
+    List<Request> guardados = simulaGuardadoDatos();
+    SeccionLibrosCalibre calibre = abreCalibre();
+
+    calibre.puntua("Good Omens", 4);
+
+    esperaPeticiones(guardados);
+    Request peticion = guardados.get(0);
+    Assertions.assertThat(peticion.method())
+        .as("Los datos se guardan con PUT")
+        .isEqualTo("PUT");
+    Assertions.assertThat(peticion.url())
+        .as("La URL lleva el uuid del libro")
+        .endsWith("/librarian/calibre/libros/0f8b7c2e-3d4a-4b5c-9d6e-7f8091a2b3c4/datos");
+    Assertions.assertThat(peticion.headerValue("x-requested-with"))
+        .as("Cabecera de protección CSRF")
+        .isEqualTo("XMLHttpRequest");
+    Assertions.assertThat(peticion.postData())
+        .as("Se envía la puntuación elegida")
+        .contains("\"puntuacion\":4");
+    assertThat(principalNotificaciones()).containsText("Puntuación guardada.");
+  }
+
+  @Test
+  void notas_detalle_muestraDatosDeCalibreYGuardaNotasConservandoPuntuacion() {
+    modificaSumario(Map.of("integracionCalibreHabilitada", true));
+    simulaLibrosCalibre();
+    List<Request> guardados = simulaGuardadoDatos();
+    SeccionLibrosCalibre calibre = abreCalibre();
+
+    calibre.abreDetalle("Good Omens");
+    assertThat(calibre.detalle()).containsText("Puntuación en Calibre: 3.5");
+    assertThat(calibre.detalle()).containsText("Notas escritas en Calibre");
+    calibre.abreDetalle("Good Omens");
+    calibre.abreDetalle("Libro propio");
+    calibre.guardaNotas("Pendiente de releer");
+
+    esperaPeticiones(guardados);
+    Assertions.assertThat(guardados.get(0)
+        .postData())
+        .as("Se envían las notas y la puntuación que ya tenía")
+        .contains("\"notas\":\"Pendiente de releer\"", "\"puntuacion\":2");
+    assertThat(principalNotificaciones()).containsText("Notas guardadas.");
+  }
+
+  @Test
+  void ordenacion_clicCabeceraPuntuacion_pideOrdenarPorPuntuacion() {
+    modificaSumario(Map.of("integracionCalibreHabilitada", true));
+    List<String> urls = simulaLibrosCalibre();
+    SeccionLibrosCalibre calibre = abreCalibre();
+
+    calibre.tabla()
+        .ordenaPor("Puntuación");
+
+    esperaUrl(urls, "orden=POR_PUNTUACION");
+  }
+
+  private Locator principalNotificaciones() {
+    return pagina().locator(".notices .notification");
   }
 
   @Test

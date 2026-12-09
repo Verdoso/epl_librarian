@@ -15,6 +15,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.NoSuchElementException;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock.ReadLock;
@@ -24,6 +27,7 @@ import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.StringUtils;
 import org.greeneyed.epl.librarian.model.Autor;
+import org.greeneyed.epl.librarian.model.DatosLibro;
 import org.greeneyed.epl.librarian.model.Genero;
 import org.greeneyed.epl.librarian.model.Idioma;
 import org.greeneyed.epl.librarian.model.Libro;
@@ -141,6 +145,7 @@ public class BibliotecaService {
   private final PreferencesService preferencesService;
   private final CalibreService calibreService;
   private final VersionService versionService;
+  private final DatosLibroService datosLibroService;
 
   @Getter
   private final IndexedCollection<Libro> libreria = new ConcurrentIndexedCollection<>();
@@ -317,22 +322,75 @@ public class BibliotecaService {
 
   /**
    * Devuelve una página de los libros de la biblioteca de Calibre, estén o no en
-   * la biblioteca de EPL.
+   * la biblioteca de EPL, con los datos propios guardados de cada uno.
    *
    * @param busqueda criterios de filtrado, ordenación y paginación
    * @return página con los libros de Calibre que cumplen los criterios
    */
   public Pagina<LibroCalibre> paginaLibrosCalibre(BusquedaLibroCalibre busqueda) {
+    List<LibroCalibre> filtrados;
     readLock.lock();
     try {
-      List<LibroCalibre> filtrados = librosCalibre.stream()
+      filtrados = librosCalibre.stream()
           .filter(busqueda.getFiltro(preferencesService.getAutoresPreferidos(), preferencesService.getIdiomasPreferidos()))
-          .sorted(busqueda.getComparador())
           .toList();
-      return new Pagina<>(filtrados.stream()
-          .skip((busqueda.getNumeroPagina() - 1) * (long) busqueda.getPorPagina())
-          .limit(busqueda.getPorPagina())
-          .toList(), filtrados.size());
+    } finally {
+      readLock.unlock();
+    }
+    // Para ordenar por datos propios, todos los libros han de llevarlos; si no,
+    // basta con añadirlos a los de la página
+    boolean conTodosLosDatos = busqueda.requiereDatosPropios();
+    if (conTodosLosDatos) {
+      filtrados = conDatosPropios(filtrados, datosLibroService.obtenerTodos());
+    }
+    List<LibroCalibre> pagina = filtrados.stream()
+        .sorted(busqueda.getComparador())
+        .skip((busqueda.getNumeroPagina() - 1) * (long) busqueda.getPorPagina())
+        .limit(busqueda.getPorPagina())
+        .toList();
+    return new Pagina<>(conTodosLosDatos ? pagina : conDatosPropios(pagina), filtrados.size());
+  }
+
+  private List<LibroCalibre> conDatosPropios(List<LibroCalibre> libros) {
+    return conDatosPropios(libros, datosLibroService.obtener(libros.stream()
+        .map(LibroCalibre::getUuid)
+        .filter(Objects::nonNull)
+        .toList()));
+  }
+
+  private static List<LibroCalibre> conDatosPropios(List<LibroCalibre> libros,
+      Map<String, DatosLibro> datos) {
+    return libros.stream()
+        .map(libro -> libro.withDatosPropios(libro.getUuid() == null ? null : datos.get(libro.getUuid())))
+        .toList();
+  }
+
+  /**
+   * Guarda los datos propios (puntuación y notas) de un libro de Calibre.
+   *
+   * @param uuid  identificador (uuid de Calibre) del libro
+   * @param datos puntuación y notas; una puntuación 0 la quita
+   * @return datos guardados, o nulo si ya no queda ninguno
+   * @throws NoSuchElementException   si no hay ningún libro de Calibre con ese
+   *                                  uuid
+   * @throws IllegalArgumentException si los datos no son válidos
+   */
+  public DatosLibro guardaDatosLibroCalibre(String uuid,
+      DatosLibro datos) {
+    LibroCalibre libro = buscaLibroCalibre(uuid);
+    Integer idEpl = libro.getIdsEpl()
+        .size() == 1 ? libro.getIdsEpl()
+            .get(0) : null;
+    return datosLibroService.guardar(uuid, idEpl, datos);
+  }
+
+  private LibroCalibre buscaLibroCalibre(String uuid) {
+    readLock.lock();
+    try {
+      return librosCalibre.stream()
+          .filter(libro -> uuid.equals(libro.getUuid()))
+          .findFirst()
+          .orElseThrow(() -> new NoSuchElementException("No hay ningún libro de Calibre con uuid " + uuid));
     } finally {
       readLock.unlock();
     }
@@ -576,7 +634,7 @@ public class BibliotecaService {
 
   private List<LibroCalibre> marcaEnBiblioteca(List<LibroCalibre> leidosDeCalibre) {
     return leidosDeCalibre.stream()
-        .map(libro -> libro.conEnBiblioteca(libro.getIdsEpl()
+        .map(libro -> libro.withEnBiblioteca(libro.getIdsEpl()
             .stream()
             .anyMatch(this::estaEnBiblioteca)))
         .toList();

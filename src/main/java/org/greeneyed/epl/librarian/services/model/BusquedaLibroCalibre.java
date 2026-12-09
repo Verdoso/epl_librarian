@@ -29,7 +29,9 @@ public class BusquedaLibroCalibre {
     POR_TITULO(Comparator.comparing(LibroCalibre::getTituloNormalizado)), POR_AUTOR(Comparator.comparing(LibroCalibre::getAutorNormalizado)),
     POR_IDIOMA(Comparator.comparing(LibroCalibre::getIdiomaNormalizado)), POR_COLECCION(Comparator.comparing(LibroCalibre::getColeccionNormalizada)
         .thenComparing(LibroCalibre::getVolumen, Comparator.nullsLast(Comparator.naturalOrder()))),
-    POR_BIBLIOTECA(Comparator.comparing(LibroCalibre::isEnBiblioteca));
+    POR_BIBLIOTECA(Comparator.comparing(LibroCalibre::isEnBiblioteca)),
+    /** Por la puntuación propia; los libros han de llevar sus datos propios. */
+    POR_PUNTUACION(Comparator.comparingInt(LibroCalibre::getPuntuacionPropia));
 
     private final Comparator<LibroCalibre> comparador;
 
@@ -104,6 +106,16 @@ public class BusquedaLibroCalibre {
     return nombres.stream()
         .map(normalizacion)
         .collect(Collectors.toSet());
+  }
+
+  /**
+   * Indica si para ordenar hacen falta los datos propios de todos los libros,
+   * guardados fuera de la lista de Calibre.
+   *
+   * @return verdadero si se ordena por la puntuación propia
+   */
+  public boolean requiereDatosPropios() {
+    return ordering == LIBRO_CALIBRE_ORDERING.POR_PUNTUACION;
   }
 
   /**

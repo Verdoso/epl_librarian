@@ -21,6 +21,8 @@
       :default-sort-direction="defaultSortOrder"
       :default-sort="[sortField, sortOrder]"
       :page-input="true"
+      detailed
+      detail-key="idCalibre"
       paginated
       backend-pagination
       backend-sorting
@@ -72,6 +74,28 @@
         </template>
       </b-table-column>
 
+      <b-table-column field="POR_PUNTUACION" label="Puntuación" sortable centered width="10em">
+        <template v-slot="props">
+          <div class="puntuacion">
+            <b-rate
+              :model-value="puntuacionPropia(props.row)"
+              :max="5"
+              size="is-small"
+              @update:model-value="guardaPuntuacion(props.row, $event)"
+            ></b-rate>
+            <a
+              v-if="puntuacionPropia(props.row) > 0"
+              class="quitar-puntuacion"
+              role="button"
+              title="Quitar la puntuación"
+              aria-label="Quitar la puntuación"
+              @click.stop="guardaPuntuacion(props.row, 0)"
+            ><b-icon pack="fa" icon="times" size="is-small"></b-icon></a>
+          </div>
+          <small v-if="props.row.puntuacionCalibre" class="puntuacion-calibre">Calibre: {{ props.row.puntuacionCalibre }} ★</small>
+        </template>
+      </b-table-column>
+
       <b-table-column field="POR_BIBLIOTECA" label="Biblioteca" sortable centered width="10%">
         <template v-slot:header="{ column }">
           {{ column.label }}
@@ -89,6 +113,24 @@
           ></b-icon>
         </template>
       </b-table-column>
+      <template #detail="props">
+        <div class="detalle-calibre">
+          <p v-if="props.row.puntuacionCalibre"><strong>Puntuación en Calibre:</strong> {{ props.row.puntuacionCalibre }} ★</p>
+          <div v-if="props.row.notasCalibre" class="notas-calibre">
+            <strong>Notas de Calibre:</strong>
+            <p>{{ props.row.notasCalibre }}</p>
+          </div>
+          <b-field label="Mis notas">
+            <b-input
+              type="textarea"
+              :maxlength="longitudMaximaNotas"
+              :model-value="notasEditadas(props.row)"
+              @update:model-value="cambiaNotas(props.row, $event)"
+            ></b-input>
+          </b-field>
+          <b-button type="is-primary" size="is-small" :loading="guardando[props.row.uuid]" @click="guardaNotas(props.row)">Guardar notas</b-button>
+        </div>
+      </template>
     </b-table>
   </section>
 </template>
@@ -98,6 +140,9 @@ import axios from "axios";
 import Bottleneck from "bottleneck";
 import { EventBus } from "../event-bus";
 import filtroPorColumna from "../mixins/filtro-por-columna";
+
+// Ha de coincidir con DatosLibro.LONGITUD_MAXIMA_NOTAS del servidor
+const LONGITUD_MAXIMA_NOTAS = 4000;
 
 const limiter = new Bottleneck({
   maxConcurrent: 1,
@@ -121,7 +166,12 @@ export default {
       perPage: 15,
       soloNoEnBiblioteca: false,
       soloAutoresFavoritos: false,
-      soloIdiomasFavoritos: false
+      soloIdiomasFavoritos: false,
+      longitudMaximaNotas: LONGITUD_MAXIMA_NOTAS,
+      // Notas que se están editando y aún no se han guardado, por uuid
+      borradoresNotas: {},
+      // Libros cuyos datos se están guardando, por uuid
+      guardando: {}
     };
   },
   methods: {
@@ -147,6 +197,7 @@ export default {
       limiter.schedule(() => axios.get(`/librarian/calibre/libros?${params}`))
         .then(({ data }) => {
           this.data = data.results;
+          this.borradoresNotas = {};
           this.total = data.total;
           this.$nextTick(() => {
             this.loading = false;
@@ -189,6 +240,47 @@ export default {
       this.page = 1;
       this.loadAsyncData();
     },
+    datosPropios(row) {
+      return row.datosPropios || {};
+    },
+    puntuacionPropia(row) {
+      return this.datosPropios(row).puntuacion || 0;
+    },
+    notasEditadas(row) {
+      const borrador = this.borradoresNotas[row.uuid];
+      return borrador !== undefined ? borrador : this.datosPropios(row).notas || "";
+    },
+    cambiaNotas(row, notas) {
+      this.borradoresNotas[row.uuid] = notas;
+    },
+    guardaPuntuacion(row, puntuacion) {
+      this.guardaDatos(row, { puntuacion: puntuacion, notas: this.datosPropios(row).notas || null }, "Puntuación guardada.");
+    },
+    guardaNotas(row) {
+      this.guardaDatos(row, { puntuacion: this.datosPropios(row).puntuacion || null, notas: this.notasEditadas(row) }, "Notas guardadas.");
+    },
+    /*
+     * Guarda la puntuación y las notas propias de un libro. La petición sustituye
+     * los datos anteriores, así que siempre se envían los dos.
+     */
+    guardaDatos(row, datos, mensaje) {
+      this.guardando[row.uuid] = true;
+      axios
+        .put(`/librarian/calibre/libros/${encodeURIComponent(row.uuid)}/datos`, datos)
+        .then(response => {
+          row.datosPropios = response.status === 204 ? null : response.data;
+          delete this.borradoresNotas[row.uuid];
+          this.$buefy.notification.open({ type: "is-info", duration: 2000, message: mensaje, hasIcon: true });
+        })
+        .catch(error => {
+          const detalle = error.response && error.response.data && error.response.data.message ? error.response.data.message : error;
+          this.$buefy.notification.open({ type: "is-danger", duration: 5000, message: "Error guardando los datos del libro: " + detalle, hasIcon: true });
+          console.error(error);
+        })
+        .finally(() => {
+          this.guardando[row.uuid] = false;
+        });
+    },
     cambioFavoritos() {
       this.page = 1;
       this.loadAsyncData();
@@ -215,3 +307,25 @@ export default {
   }
 };
 </script>
+
+<style>
+.puntuacion {
+  display: inline-flex;
+  align-items: center;
+}
+
+.quitar-puntuacion {
+  margin-left: 0.25em;
+  cursor: pointer;
+}
+
+.puntuacion-calibre {
+  display: block;
+  color: #7a7a7a;
+}
+
+.detalle-calibre .notas-calibre p {
+  white-space: pre-line;
+  margin-bottom: 1em;
+}
+</style>

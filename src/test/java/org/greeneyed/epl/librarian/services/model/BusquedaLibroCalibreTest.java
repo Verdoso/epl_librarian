@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Set;
 
+import org.greeneyed.epl.librarian.model.DatosLibro;
 import org.greeneyed.epl.librarian.model.LibroCalibre;
 import org.greeneyed.epl.librarian.services.model.BusquedaLibroCalibre.LIBRO_CALIBRE_ORDERING;
 import org.junit.jupiter.api.Test;
@@ -16,7 +17,7 @@ import org.junit.jupiter.api.Test;
 class BusquedaLibroCalibreTest {
 
   private static final LibroCalibre GOOD_OMENS = new LibroCalibre(1, "Good Omens", "Terry Pratchett & Neil Gaiman", "Inglés", List.of(3))
-      .conEnBiblioteca(true);
+      .withEnBiblioteca(true);
   private static final LibroCalibre MIRALL = new LibroCalibre(2, "Mirall trencat", "Mercè Rodoreda", "Catalán", "Narrativa Catalana", BigDecimal.TEN,
       List.of());
   private static final LibroCalibre MIRALL_2 = new LibroCalibre(4, "Altre volum", "Mercè Rodoreda", "Catalán", "Narrativa Catalana", BigDecimal.ONE,
@@ -132,5 +133,26 @@ class BusquedaLibroCalibreTest {
     assertThat(aplica(busquedaFavoritos(false, false), Set.of("Neil Gaiman"), Set.of("Catalán")))
         .as("Con los interruptores apagados los favoritos no filtran")
         .containsExactly(3, 4, 1, 2);
+  }
+
+  @Test
+  void getComparador_ordenPorPuntuacionDescendente_primeroLasMejorPuntuadasYSinPuntuarAlFinal() {
+    List<LibroCalibre> libros = List.of(GOOD_OMENS.withDatosPropios(new DatosLibro(3, null)), MIRALL.withDatosPropios(new DatosLibro(5, "nota")),
+        MIRALL_2.withDatosPropios(new DatosLibro(null, "solo notas")), SIN_DATOS);
+    BusquedaLibroCalibre busqueda = busqueda(LIBRO_CALIBRE_ORDERING.POR_PUNTUACION, true, null, null);
+
+    assertThat(libros.stream()
+        .sorted(busqueda.getComparador())
+        .map(LibroCalibre::getIdCalibre)
+        .toList()).as("De más a menos estrellas; sin puntuación cuenta como 0 y desempata el título")
+        .containsExactly(2, 1, 4, 3);
+  }
+
+  @Test
+  void requiereDatosPropios_segunOrdenacion_soloAlOrdenarPorPuntuacion() {
+    assertThat(busqueda(LIBRO_CALIBRE_ORDERING.POR_PUNTUACION, false, null, null).requiereDatosPropios()).as("Ordenar por puntuación")
+        .isTrue();
+    assertThat(busqueda(LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, null).requiereDatosPropios()).as("Ordenar por título")
+        .isFalse();
   }
 }

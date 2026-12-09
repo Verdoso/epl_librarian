@@ -1,18 +1,24 @@
 package org.greeneyed.epl.librarian.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.greeneyed.epl.librarian.model.Autor;
+import org.greeneyed.epl.librarian.model.DatosLibro;
 import org.greeneyed.epl.librarian.model.Genero;
 import org.greeneyed.epl.librarian.model.Idioma;
 import org.greeneyed.epl.librarian.model.Libro;
@@ -48,6 +54,8 @@ import org.mockito.quality.Strictness;
 @MockitoSettings(strictness = Strictness.LENIENT)
 class BibliotecaServiceTest {
 
+  private static final String UUID_GOOD_OMENS = "0f8b7c2e-3d4a-4b5c-9d6e-7f8091a2b3c4";
+
   private static final LocalDateTime FECHA_ACTUALIZACION = LocalDateTime.of(2024, 1, 15, 10, 30);
 
   @Mock
@@ -59,11 +67,15 @@ class BibliotecaServiceTest {
   @Mock
   private VersionService versionService;
 
+  @Mock
+  private DatosLibroService datosLibroService;
+
   private BibliotecaService bibliotecaService;
 
   @BeforeEach
   void setUp() {
-    bibliotecaService = new BibliotecaService(Mappers.getMapper(MapperService.class), preferencesService, calibreService, versionService);
+    bibliotecaService = new BibliotecaService(Mappers.getMapper(MapperService.class), preferencesService, calibreService, versionService,
+        datosLibroService);
     bibliotecaService.postConstruct();
   }
 
@@ -601,7 +613,7 @@ class BibliotecaServiceTest {
 
   private void cargaBibliotecaConLibrosCalibre() {
     when(calibreService.updateLibros(any()))
-        .thenReturn(List.of(new LibroCalibre(1, "Good Omens", "Terry Pratchett & Neil Gaiman", "Inglés", List.of(3)),
+        .thenReturn(List.of(new LibroCalibre(1, "Good Omens", "Terry Pratchett & Neil Gaiman", "Inglés", List.of(3)).withUuid(UUID_GOOD_OMENS),
             new LibroCalibre(2, "Ánimo, libro propio", "Autora Desconocida", "Español", List.of()),
             new LibroCalibre(3, "Borrado de EPL", "Otro Autor", "Español", List.of(999))));
     cargaBiblioteca();
@@ -697,5 +709,65 @@ class BibliotecaServiceTest {
 
     assertThat(idsCalibre(pagina)).as("Solo deben quedar los libros de autores favoritos")
         .containsExactly(1);
+  }
+
+  @Test
+  void paginaLibrosCalibre_libroConDatosPropios_anadeDatosPropios() {
+    DatosLibro datos = new DatosLibro(4, "Muy bueno");
+    when(datosLibroService.obtener(anyCollection())).thenReturn(Map.of(UUID_GOOD_OMENS, datos));
+    cargaBibliotecaConLibrosCalibre();
+
+    Pagina<LibroCalibre> pagina = bibliotecaService.paginaLibrosCalibre(busquedaCalibre(LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, false));
+
+    assertThat(pagina.getResults()).extracting(LibroCalibre::getIdCalibre, LibroCalibre::getDatosPropios)
+        .as("Solo el libro con datos guardados los tiene")
+        .containsExactly(tuple(2, null), tuple(3, null), tuple(1, datos));
+  }
+
+  @Test
+  void guardaDatosLibroCalibre_libroConUnIdEpl_guardaConEseIdEpl() {
+    DatosLibro datos = new DatosLibro(5, null);
+    when(datosLibroService.guardar(UUID_GOOD_OMENS, 3, datos)).thenReturn(datos);
+    cargaBibliotecaConLibrosCalibre();
+
+    DatosLibro guardados = bibliotecaService.guardaDatosLibroCalibre(UUID_GOOD_OMENS, datos);
+
+    assertThat(guardados).as("Se devuelven los datos guardados")
+        .isSameAs(datos);
+    verify(datosLibroService).guardar(UUID_GOOD_OMENS, 3, datos);
+  }
+
+  @Test
+  void guardaDatosLibroCalibre_uuidDesconocido_lanzaExcepcion() {
+    cargaBibliotecaConLibrosCalibre();
+    DatosLibro datos = new DatosLibro(5, null);
+
+    assertThatThrownBy(() -> bibliotecaService.guardaDatosLibroCalibre("99999999-9999-9999-9999-999999999999", datos))
+        .as("Un uuid que no está en Calibre no se puede guardar")
+        .isInstanceOf(NoSuchElementException.class);
+  }
+
+  @Test
+  void paginaLibrosCalibre_ordenPorPuntuacion_ordenaConLosDatosDeTodosLosLibros() {
+    DatosLibro datos = new DatosLibro(4, null);
+    when(datosLibroService.obtenerTodos()).thenReturn(Map.of(UUID_GOOD_OMENS, datos));
+    cargaBibliotecaConLibrosCalibre();
+
+    Pagina<LibroCalibre> pagina = bibliotecaService.paginaLibrosCalibre(busquedaCalibre(LIBRO_CALIBRE_ORDERING.POR_PUNTUACION, true, null, false));
+
+    assertThat(pagina.getResults()).extracting(LibroCalibre::getIdCalibre, LibroCalibre::getDatosPropios)
+        .as("El libro puntuado va primero y conserva sus datos")
+        .containsExactly(tuple(1, datos), tuple(3, null), tuple(2, null));
+    verify(datosLibroService, never()).obtener(anyCollection());
+  }
+
+  @Test
+  void paginaLibrosCalibre_ordenPorTitulo_soloLeeDatosDeLaPagina() {
+    cargaBibliotecaConLibrosCalibre();
+
+    bibliotecaService.paginaLibrosCalibre(busquedaCalibre(LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, false));
+
+    verify(datosLibroService, never()).obtenerTodos();
+    verify(datosLibroService).obtener(anyCollection());
   }
 }

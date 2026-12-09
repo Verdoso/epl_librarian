@@ -11,6 +11,7 @@ import com.fasterxml.jackson.annotation.JsonInclude.Include;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.With;
 
 /**
  * Libro de la biblioteca de Calibre integrada, con los identificadores de EPL
@@ -19,6 +20,7 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
+@With
 @JsonInclude(Include.NON_NULL)
 public class LibroCalibre {
 
@@ -38,6 +40,14 @@ public class LibroCalibre {
 
   private boolean enBiblioteca;
 
+  private String uuid;
+
+  private BigDecimal puntuacionCalibre;
+
+  private String notasCalibre;
+
+  private DatosLibro datosPropios;
+
   /**
    * Crea un libro de Calibre que todavía no se ha cruzado con la biblioteca de
    * EPL.
@@ -53,7 +63,8 @@ public class LibroCalibre {
    * @param idsEpl    identificadores de EPL que corresponden al libro
    */
   public LibroCalibre(int idCalibre, String titulo, String autor, String idioma, String coleccion, BigDecimal volumen, List<Integer> idsEpl) {
-    this(idCalibre, titulo, autor, idioma, coleccion, coleccion == null ? null : volumen, idsEpl == null ? List.of() : List.copyOf(idsEpl), false);
+    this(idCalibre, titulo, autor, idioma, coleccion, coleccion == null ? null : volumen, idsEpl == null ? List.of() : List.copyOf(idsEpl), false,
+        null, null, null, null);
   }
 
   /**
@@ -69,17 +80,6 @@ public class LibroCalibre {
    */
   public LibroCalibre(int idCalibre, String titulo, String autor, String idioma, List<Integer> idsEpl) {
     this(idCalibre, titulo, autor, idioma, null, null, idsEpl);
-  }
-
-  /**
-   * Devuelve una copia del libro indicando si está en la biblioteca de EPL.
-   *
-   * @param enBibliotecaEpl si alguno de sus identificadores está en la biblioteca
-   *                        de EPL
-   * @return copia del libro con la marca de presencia en la biblioteca
-   */
-  public LibroCalibre conEnBiblioteca(boolean enBibliotecaEpl) {
-    return new LibroCalibre(idCalibre, titulo, autor, idioma, coleccion, volumen, idsEpl, enBibliotecaEpl);
   }
 
   /**
@@ -103,6 +103,16 @@ public class LibroCalibre {
   @JsonIgnore
   public String getColeccionNormalizada() {
     return normaliza(coleccion);
+  }
+
+  /**
+   * Devuelve la puntuación propia para ordenar: 0 si el libro no tiene.
+   *
+   * @return puntuación propia, de 0 a 5
+   */
+  @JsonIgnore
+  public int getPuntuacionPropia() {
+    return datosPropios == null || datosPropios.getPuntuacion() == null ? 0 : datosPropios.getPuntuacion();
   }
 
   /**

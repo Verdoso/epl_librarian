@@ -236,4 +236,40 @@ class LibrarianAPIControllerIT {
     assertThat(respuesta.getBody()).as("La página principal debe ser HTML")
         .containsIgnoringCase("<html");
   }
+
+  private static HttpEntity<String> datosLibroJson(boolean conCabeceraAjax) {
+    HttpHeaders cabeceras = new HttpHeaders();
+    cabeceras.setContentType(org.springframework.http.MediaType.APPLICATION_JSON);
+    if (conCabeceraAjax) {
+      cabeceras.set("X-Requested-With", "XMLHttpRequest");
+    }
+    return new HttpEntity<>("{\"puntuacion\":4,\"notas\":\"Muy bueno\"}", cabeceras);
+  }
+
+  @Test
+  void guardaDatosLibroCalibre_sinCabeceraAjax_devuelveProhibido() {
+    ResponseEntity<String> respuesta = restTemplate.exchange("/librarian/calibre/libros/{uuid}/datos", HttpMethod.PUT, datosLibroJson(false),
+        String.class, "0f8b7c2e-3d4a-4b5c-9d6e-7f8091a2b3c4");
+
+    assertThat(respuesta.getStatusCode()).as("Un PUT sin la cabecera de protección CSRF se debe rechazar")
+        .isEqualTo(HttpStatus.FORBIDDEN);
+  }
+
+  @Test
+  void guardaDatosLibroCalibre_libroQueNoEstaEnCalibre_devuelveNoEncontrado() {
+    ResponseEntity<String> respuesta = restTemplate.exchange("/librarian/calibre/libros/{uuid}/datos", HttpMethod.PUT, datosLibroJson(true),
+        String.class, "0f8b7c2e-3d4a-4b5c-9d6e-7f8091a2b3c4");
+
+    assertThat(respuesta.getStatusCode()).as("Sin Calibre ningún uuid corresponde a un libro")
+        .isEqualTo(HttpStatus.NOT_FOUND);
+  }
+
+  @Test
+  void guardaDatosLibroCalibre_uuidNoValido_devuelvePeticionIncorrecta() {
+    ResponseEntity<String> respuesta = restTemplate.exchange("/librarian/calibre/libros/{uuid}/datos", HttpMethod.PUT, datosLibroJson(true),
+        String.class, "no-es-un-uuid");
+
+    assertThat(respuesta.getStatusCode()).as("Un uuid mal formado se debe rechazar")
+        .isEqualTo(HttpStatus.BAD_REQUEST);
+  }
 }

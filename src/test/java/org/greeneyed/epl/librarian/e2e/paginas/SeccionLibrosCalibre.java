@@ -1,6 +1,7 @@
 package org.greeneyed.epl.librarian.e2e.paginas;
 
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.options.AriaRole;
 
 /**
  * Sección de libros de la biblioteca de Calibre: tabla con título, autor,
@@ -191,6 +192,52 @@ public class SeccionLibrosCalibre {
    */
   public void filtraPorIdiomaDe(String titulo) {
     tabla.botonesFiltro(titulo, "Idioma")
+        .click();
+  }
+
+  /**
+   * Puntúa un libro haciendo clic en una de sus estrellas.
+   *
+   * @param titulo    título del libro
+   * @param estrellas número de estrellas, de 1 a 5
+   */
+  public void puntua(String titulo,
+      int estrellas) {
+    tabla.fila(titulo)
+        .locator(".rate-item")
+        .nth(estrellas - 1)
+        .click();
+  }
+
+  /**
+   * Despliega el detalle de un libro.
+   *
+   * @param titulo título del libro
+   */
+  public void abreDetalle(String titulo) {
+    tabla.fila(titulo)
+        .locator("td.chevron-cell a")
+        .click();
+  }
+
+  /**
+   * Devuelve el detalle desplegado.
+   *
+   * @return localizador del detalle
+   */
+  public Locator detalle() {
+    return raiz.locator("table > tbody > tr.detail");
+  }
+
+  /**
+   * Escribe las notas propias en el detalle desplegado y las guarda.
+   *
+   * @param notas texto de las notas
+   */
+  public void guardaNotas(String notas) {
+    detalle().locator("textarea")
+        .fill(notas);
+    detalle().getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Guardar notas"))
         .click();
   }
 }

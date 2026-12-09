@@ -1309,6 +1309,7 @@
     {"name":"paginaGeneros","parameterTypes":["int","int","boolean","org.greeneyed.epl.librarian.services.BibliotecaService$GENERO_ORDERING","boolean","java.lang.String"] }, 
     {"name":"paginaIdiomas","parameterTypes":["int"] }, 
     {"name":"paginaIdiomas","parameterTypes":["int","int","boolean","org.greeneyed.epl.librarian.services.BibliotecaService$IDIOMA_ORDERING","boolean","java.lang.String"] }, 
+    {"name":"guardaDatosLibroCalibre","parameterTypes":["java.lang.String","org.greeneyed.epl.librarian.model.DatosLibro"] }, 
     {"name":"paginaLibrosCalibre","parameterTypes":["int","int","boolean","org.greeneyed.epl.librarian.services.model.BusquedaLibroCalibre$LIBRO_CALIBRE_ORDERING","java.lang.String","java.lang.String","java.lang.String","java.lang.String","boolean","boolean","boolean"] }, 
     {"name":"paginaLibro","parameterTypes":["int","int","boolean","org.greeneyed.epl.librarian.services.BibliotecaService$BOOK_ORDERING","java.lang.String","java.lang.String","java.lang.String","java.lang.String","java.lang.String","boolean","boolean","boolean","java.lang.Boolean","java.lang.Long"] }, 
     {"name":"sumario","parameterTypes":[] }
@@ -1393,6 +1394,19 @@
   ]
 },
 {
+  "name":"org.greeneyed.epl.librarian.model.DatosLibro",
+  "allDeclaredFields":true,
+  "queryAllDeclaredMethods":true,
+  "queryAllDeclaredConstructors":true,
+  "methods":[
+    {"name":"<init>","parameterTypes":[] }, 
+    {"name":"getNotas","parameterTypes":[] }, 
+    {"name":"getPuntuacion","parameterTypes":[] }, 
+    {"name":"setNotas","parameterTypes":["java.lang.String"] }, 
+    {"name":"setPuntuacion","parameterTypes":["java.lang.Integer"] }
+  ]
+},
+{
   "name":"org.greeneyed.epl.librarian.model.LibroCalibre",
   "allDeclaredFields":true,
   "queryAllDeclaredMethods":true,
@@ -1401,10 +1415,14 @@
     {"name":"getAutor","parameterTypes":[] }, 
     {"name":"getColeccion","parameterTypes":[] }, 
     {"name":"getColeccionCompleta","parameterTypes":[] }, 
+    {"name":"getDatosPropios","parameterTypes":[] }, 
     {"name":"getIdCalibre","parameterTypes":[] }, 
     {"name":"getIdioma","parameterTypes":[] }, 
     {"name":"getIdsEpl","parameterTypes":[] }, 
+    {"name":"getNotasCalibre","parameterTypes":[] }, 
+    {"name":"getPuntuacionCalibre","parameterTypes":[] }, 
     {"name":"getTitulo","parameterTypes":[] }, 
+    {"name":"getUuid","parameterTypes":[] }, 
     {"name":"getVolumen","parameterTypes":[] }, 
     {"name":"isEnBiblioteca","parameterTypes":[] }
   ]

@@ -30,8 +30,13 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class CalibreServiceIT {
 
-  private static final String[] ESQUEMA = { "CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT, series_index REAL NOT NULL DEFAULT 1.0)",
-      "CREATE TABLE series (id INTEGER PRIMARY KEY, name TEXT)",
+  private static final String UUID_GOOD_OMENS = "0f8b7c2e-3d4a-4b5c-9d6e-7f8091a2b3c4";
+
+  private static final String[] ESQUEMA = {
+      "CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT, series_index REAL NOT NULL DEFAULT 1.0, uuid TEXT)",
+      "CREATE TABLE ratings (id INTEGER PRIMARY KEY, rating INTEGER)",
+      "CREATE TABLE books_ratings_link (id INTEGER PRIMARY KEY, book INTEGER, rating INTEGER)",
+      "CREATE TABLE comments (id INTEGER PRIMARY KEY, book INTEGER, text TEXT)", "CREATE TABLE series (id INTEGER PRIMARY KEY, name TEXT)",
       "CREATE TABLE books_series_link (id INTEGER PRIMARY KEY, book INTEGER, series INTEGER)",
       "CREATE TABLE authors (id INTEGER PRIMARY KEY, name TEXT)",
       "CREATE TABLE books_authors_link (id INTEGER PRIMARY KEY, book INTEGER, author INTEGER)",
@@ -40,7 +45,10 @@ class CalibreServiceIT {
       "CREATE TABLE identifiers (id INTEGER PRIMARY KEY, book INTEGER, type TEXT, val TEXT)",
       "CREATE TABLE custom_columns (id INTEGER PRIMARY KEY, label TEXT)" };
 
-  private static final String[] DATOS = { "INSERT INTO books VALUES (1, 'Good Omens', 1.0), (2, 'Otro libro', 2.5), (3, 'Libro desconocido', 1.0)",
+  private static final String[] DATOS = {
+      "INSERT INTO books VALUES (1, 'Good Omens', 1.0, '" + UUID_GOOD_OMENS + "'), (2, 'Otro libro', 2.5, NULL), (3, 'Libro desconocido', 1.0, NULL)",
+      "INSERT INTO ratings VALUES (1, 7)", "INSERT INTO books_ratings_link VALUES (1, 1, 1)",
+      "INSERT INTO comments VALUES (1, 1, '<p>Muy <b>divertido</b> &amp; raro</p><p>Segundo párrafo</p>')",
       "INSERT INTO authors VALUES (1, 'Terry Pratchett'), (2, 'Neil Gaiman'), (3, 'Autor Dos')",
       "INSERT INTO books_authors_link VALUES (1, 1, 1), (2, 1, 2), (3, 2, 3), (4, 3, 3)",
       "INSERT INTO languages VALUES (1, 'eng'), (2, 'spa'), (3, 'xxx')", "INSERT INTO books_languages_link VALUES (1, 1, 1), (2, 2, 2), (3, 3, 3)",
@@ -209,5 +217,27 @@ class CalibreServiceIT {
     assertThat(librosCalibre).extracting(LibroCalibre::getIdCalibre, LibroCalibre::getColeccionCompleta)
         .as("La serie de Calibre es la colección, con el índice como volumen; sin serie no hay colección")
         .containsExactlyInAnyOrder(tuple(1, null), tuple(2, "Serie de prueba [2.5]"), tuple(3, null));
+  }
+
+  @Test
+  void updateLibros_libroConPuntuacionYNotas_devuelveUuidPuntuacionEnEstrellasYNotasEnTextoPlano() {
+    List<LibroCalibre> librosCalibre = creaServicioInicializado().updateLibros(busqueda);
+
+    LibroCalibre goodOmens = librosCalibre.stream()
+        .filter(libro -> libro.getIdCalibre() == 1)
+        .findFirst()
+        .orElseThrow();
+    assertThat(goodOmens.getUuid()).as("Uuid de Calibre")
+        .isEqualTo(UUID_GOOD_OMENS);
+    assertThat(goodOmens.getPuntuacionCalibre()).as("La puntuación de Calibre (0-10) se convierte a estrellas")
+        .isEqualByComparingTo("3.5");
+    assertThat(goodOmens.getNotasCalibre()).as("Las notas de Calibre se convierten a texto plano")
+        .isEqualTo("Muy divertido & raro\nSegundo párrafo");
+    assertThat(librosCalibre).filteredOn(libro -> libro.getIdCalibre() != 1)
+        .as("Los libros sin puntuación ni notas no tienen ninguna")
+        .allSatisfy(libro -> {
+          assertThat(libro.getPuntuacionCalibre()).isNull();
+          assertThat(libro.getNotasCalibre()).isNull();
+        });
   }
 }

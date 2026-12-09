@@ -483,6 +483,16 @@ public class PreferencesService implements EnvironmentAware {
     }
   }
 
+  /**
+   * Devuelve el directorio donde la aplicación guarda sus datos: el del fichero
+   * de preferencias.
+   *
+   * @return directorio de datos de la aplicación
+   */
+  public File getDirectorioDatos() {
+    return preferencesFile.getParentFile();
+  }
+
   public static File findPreferencesFile(boolean superPortable,
       Environment environment) {
     // Si nos estamos ejecutando dentro de docker, entonces el directorio de

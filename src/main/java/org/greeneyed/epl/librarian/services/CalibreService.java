@@ -72,7 +72,10 @@ public class CalibreService {
       	LNG.lang_code,
       	IDE.val epl_id,
       	SER.name serie,
-      	BOK.series_index
+      	BOK.series_index,
+      	BOK.uuid,
+      	RAT.rating,
+      	COM.text
        FROM books BOK
        INNER JOIN books_authors_link LNK
          ON LNK.book = BOK.id
@@ -88,6 +91,12 @@ public class CalibreService {
          ON SERK.book = BOK.id
        LEFT JOIN series SER
          ON SER.id = SERK.series
+       LEFT JOIN books_ratings_link RATK
+         ON RATK.book = BOK.id
+       LEFT JOIN ratings RAT
+         ON RAT.id = RATK.rating
+       LEFT JOIN comments COM
+         ON COM.book = BOK.id
        GROUP BY BOK.id
        ORDER BY BOK.id, LNK.id
       """;
@@ -104,7 +113,10 @@ public class CalibreService {
       	LNG.lang_code,
       	coalesce(IDE.val,CAST(IDG.value as integer) - 10000000) epl_id_2,
       	SER.name serie,
-      	BOK.series_index
+      	BOK.series_index,
+      	BOK.uuid,
+      	RAT.rating,
+      	COM.text
        FROM books BOK
        INNER JOIN books_authors_link LNK
          ON LNK.book = BOK.id
@@ -120,6 +132,12 @@ public class CalibreService {
          ON SERK.book = BOK.id
        LEFT JOIN series SER
          ON SER.id = SERK.series
+       LEFT JOIN books_ratings_link RATK
+         ON RATK.book = BOK.id
+       LEFT JOIN ratings RAT
+         ON RAT.id = RATK.rating
+       LEFT JOIN comments COM
+         ON COM.book = BOK.id
        LEFT JOIN custom_column_%s IDG
          ON IDG.book  = BOK.ID
        GROUP BY BOK.id
@@ -216,7 +234,10 @@ public class CalibreService {
           }
           String coleccion = rs.getString(6);
           librosCalibre.add(
-              new LibroCalibre(calibreId, titulo, autores, nombreIdioma(calibreLanguage, languageCode), coleccion, volumen(rs.getObject(7)), idsEpl));
+              new LibroCalibre(calibreId, titulo, autores, nombreIdioma(calibreLanguage, languageCode), coleccion, volumen(rs.getObject(7)), idsEpl)
+                  .withUuid(rs.getString(8))
+                  .withPuntuacionCalibre(puntuacion(rs.getObject(9)))
+                  .withNotasCalibre(textoPlano(rs.getString(10))));
         }
         if (!idiomasDesconocidos.isEmpty()) {
           log.warn("Idiomas de Calibre no reconocidos, notifícalos y los añadiremos a la lista: {}", idiomasDesconocidos);
@@ -300,6 +321,41 @@ public class CalibreService {
       return volumen.scale() < 0 ? volumen.setScale(0) : volumen;
     }
     return null;
+  }
+
+  /**
+   * Calibre guarda la puntuación de 0 a 10, en medias estrellas: se convierte a
+   * estrellas, de 0 a 5. Una puntuación 0 equivale a no tener puntuación.
+   */
+  private static BigDecimal puntuacion(Object puntuacionCalibre) {
+    if (puntuacionCalibre instanceof Number numero && numero.intValue() > 0) {
+      return BigDecimal.valueOf(numero.intValue())
+          .divide(BigDecimal.valueOf(2))
+          .stripTrailingZeros();
+    }
+    return null;
+  }
+
+  /**
+   * Calibre guarda las notas en HTML: se convierten a texto plano, conservando
+   * los saltos de línea de párrafos y saltos explícitos.
+   */
+  static String textoPlano(String html) {
+    if (html == null) {
+      return null;
+    }
+    String texto = html.replaceAll("(?i)<br\\s*/?>|</p>|</div>|</li>", "\n")
+        .replaceAll("<[^>]*>", "")
+        .replace("&nbsp;", " ")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&amp;", "&")
+        .replaceAll("[ \\t]*\n[ \\t]*", "\n")
+        .replaceAll("\n{3,}", "\n\n")
+        .trim();
+    return texto.isEmpty() ? null : texto;
   }
 
   private static String nombreIdioma(CALIBRE_LANGUAGE calibreLanguage,
