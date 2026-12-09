@@ -9,123 +9,123 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 /**
- * Tests unitaris del model {@link Libro}.
+ * Tests unitarios del modelo {@link Libro}.
  */
 class LibroTest {
 
   @ParameterizedTest
   @CsvSource({ "'  Àngel Guimerà ', angel guimera", "'ÑANDÚ', nandu", "'Garcia', garcia", "'Çà et là', ca et la" })
-  void flattenToAscii_textAmbAccentsIEspais_retornaTextNormalitzat(String entrada,
-      String esperat) {
-    assertThat(Libro.flattenToAscii(entrada)).as("El text s'hauria de normalitzar a ASCII en minúscules")
-        .isEqualTo(esperat);
+  void flattenToAscii_textoConAcentosYEspacios_devuelveTextoNormalizado(String entrada,
+      String esperado) {
+    assertThat(Libro.flattenToAscii(entrada)).as("El texto se debería normalizar a ASCII en minúsculas")
+        .isEqualTo(esperado);
   }
 
   @Test
-  void flattenToAscii_textNul_retornaNul() {
-    assertThat(Libro.flattenToAscii(null)).as("Un text nul s'hauria de mantenir nul")
+  void flattenToAscii_textoNulo_devuelveNulo() {
+    assertThat(Libro.flattenToAscii(null)).as("Un texto nulo se debería mantener nulo")
         .isNull();
   }
 
   @Test
-  void tituloComparable_titolAmbPuntuacio_eliminaPuntsParentesisGuionsIEspais() {
-    assertThat(Libro.tituloComparable("El Señor (de los) Ani-llos.")).as("El títol comparable no hauria de contenir separadors")
+  void tituloComparable_tituloConPuntuacion_eliminaPuntosParentesisGuionesYEspacios() {
+    assertThat(Libro.tituloComparable("El Señor (de los) Ani-llos.")).as("El título comparable no debería contener separadores")
         .isEqualTo("elsenordelosanillos");
   }
 
   @Test
-  void getListaAutores_diversosAutors_separaPerAmpersand() {
+  void getListaAutores_variosAutores_separaPorAmpersand() {
     Libro libro = new Libro();
     libro.setAutor("Terry Pratchett & Neil Gaiman");
 
-    assertThat(libro.getListaAutores()).as("Els autors s'haurien de separar per ' & '")
+    assertThat(libro.getListaAutores()).as("Los autores se deberían separar por ' & '")
         .containsExactly("Terry Pratchett", "Neil Gaiman");
   }
 
   @Test
-  void getListaAutoresNormalizados_autorsAmbAccents_retornaAutorsNormalitzats() {
+  void getListaAutoresNormalizados_autoresConAcentos_devuelveAutoresNormalizados() {
     Libro libro = new Libro();
     libro.setAutor("José Zorrilla & Àngel Guimerà");
 
-    assertThat(libro.getListaAutoresNormalizados()).as("Els autors s'haurien de normalitzar")
+    assertThat(libro.getListaAutoresNormalizados()).as("Los autores se deberían normalizar")
         .containsExactly("jose zorrilla", "angel guimera");
   }
 
   @Test
-  void getListasDerivadas_campsNuls_retornaLlistesBuides() {
+  void getListasDerivadas_camposNulos_devuelveListasVacias() {
     Libro libro = new Libro();
 
-    assertThat(libro.getListaAutores()).as("Sense autor, la llista d'autors ha de ser buida")
+    assertThat(libro.getListaAutores()).as("Sin autor, la lista de autores debe estar vacía")
         .isEmpty();
-    assertThat(libro.getListaAutoresNormalizados()).as("Sense autor, la llista normalitzada ha de ser buida")
+    assertThat(libro.getListaAutoresNormalizados()).as("Sin autor, la lista normalizada debe estar vacía")
         .isEmpty();
-    assertThat(libro.getListaGeneros()).as("Sense gèneres, la llista de gèneres ha de ser buida")
+    assertThat(libro.getListaGeneros()).as("Sin géneros, la lista de géneros debe estar vacía")
         .isEmpty();
-    assertThat(libro.getListaGenerosNormalizados()).as("Sense gèneres, la llista normalitzada ha de ser buida")
+    assertThat(libro.getListaGenerosNormalizados()).as("Sin géneros, la lista normalizada debe estar vacía")
         .isEmpty();
-    assertThat(libro.getListaMagnetIds()).as("Sense magnet, la llista de magnets ha de ser buida")
+    assertThat(libro.getListaMagnetIds()).as("Sin magnet, la lista de magnets debe estar vacía")
         .isEmpty();
   }
 
   @Test
-  void getListaGeneros_generesSeparatsPerComa_retornaCadaGenere() {
+  void getListaGeneros_generosSeparadosPorComa_devuelveCadaGenero() {
     Libro libro = new Libro();
     libro.setGeneros("Ficción,Novela");
 
-    assertThat(libro.getListaGeneros()).as("Els gèneres s'haurien de separar per comes")
+    assertThat(libro.getListaGeneros()).as("Los géneros se deberían separar por comas")
         .containsExactly("Ficción", "Novela");
-    assertThat(libro.getListaGenerosNormalizados()).as("Els gèneres normalitzats no haurien de tenir accents")
+    assertThat(libro.getListaGenerosNormalizados()).as("Los géneros normalizados no deberían tener acentos")
         .containsExactly("ficcion", "novela");
   }
 
   @Test
-  void getListaMagnetIds_magnetsSeparatsPerComaIEspai_retornaCadaMagnet() {
+  void getListaMagnetIds_magnetsSeparadosPorComaYEspacio_devuelveCadaMagnet() {
     Libro libro = new Libro();
     libro.setMagnetId("abc, def");
 
-    assertThat(libro.getListaMagnetIds()).as("Els magnets s'haurien de separar per ', '")
+    assertThat(libro.getListaMagnetIds()).as("Los magnets se deberían separar por ', '")
         .containsExactly("abc", "def");
   }
 
   @Test
-  void getColeccionCompleta_ambColleccioIVolum_retornaColleccioAmbVolum() {
+  void getColeccionCompleta_conColeccionYVolumen_devuelveColeccionConVolumen() {
     Libro libro = new Libro();
     libro.setColeccion("Mundodisco");
     libro.setVolumen(new BigDecimal("3"));
 
-    assertThat(libro.getColeccionCompleta()).as("La col·lecció completa ha d'incloure el volum entre claudàtors")
+    assertThat(libro.getColeccionCompleta()).as("La colección completa debe incluir el volumen entre corchetes")
         .isEqualTo("Mundodisco [3]");
   }
 
   @Test
-  void getColeccionCompleta_ambColleccioSenseVolum_retornaNomesColleccio() {
+  void getColeccionCompleta_conColeccionSinVolumen_devuelveSoloColeccion() {
     Libro libro = new Libro();
     libro.setColeccion("Mundodisco");
 
-    assertThat(libro.getColeccionCompleta()).as("Sense volum, només s'ha de retornar la col·lecció")
+    assertThat(libro.getColeccionCompleta()).as("Sin volumen, solo se debe devolver la colección")
         .isEqualTo("Mundodisco");
   }
 
   @Test
-  void getColeccionCompleta_senseColleccio_retornaNul() {
+  void getColeccionCompleta_sinColeccion_devuelveNulo() {
     Libro libro = new Libro();
     libro.setVolumen(BigDecimal.ONE);
 
-    assertThat(libro.getColeccionCompleta()).as("Sense col·lecció, el resultat ha de ser nul")
+    assertThat(libro.getColeccionCompleta()).as("Sin colección, el resultado debe ser nulo")
         .isNull();
   }
 
   @Test
-  void equals_mateixIdDiferentTitol_sonIguals() {
-    Libro primer = new Libro();
-    primer.setId(1);
-    primer.setTitulo("A");
-    Libro segon = new Libro();
-    segon.setId(1);
-    segon.setTitulo("B");
+  void equals_mismoIdDistintoTitulo_sonIguales() {
+    Libro primero = new Libro();
+    primero.setId(1);
+    primero.setTitulo("A");
+    Libro segundo = new Libro();
+    segundo.setId(1);
+    segundo.setTitulo("B");
 
-    assertThat(primer).as("La igualtat de llibres només depèn de l'identificador")
-        .isEqualTo(segon)
-        .hasSameHashCodeAs(segon);
+    assertThat(primero).as("La igualdad de libros solo depende del identificador")
+        .isEqualTo(segundo)
+        .hasSameHashCodeAs(segundo);
   }
 }

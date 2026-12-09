@@ -266,8 +266,8 @@ public class BibliotecaService {
   }
 
   public Sumario getSumario() {
-    // La versió es comprova en segon pla: si arriba després de calcular el sumari,
-    // cal recalcular-lo
+    // La versión se comprueba en segundo plano: si llega después de calcular el
+    // sumario, hay que recalcularlo
     if (sumario == null || (sumario.getLatestVersion() == null && versionService.getLatestVersion() != null)) {
       sumario = Sumario.builder()
           .buildVersion(buildVersion)
@@ -328,12 +328,12 @@ public class BibliotecaService {
     Pagina<O> pagina = new Pagina<>();
     readLock.lock();
     try (final ResultSet<O> queryResult = elementos.retrieve(busqueda.getQuery(), busqueda.getQueryOptions())) {
-      Predicate<O> filtreFavorits = element -> !busqueda.isSoloFavoritos() || Boolean.TRUE.equals(element.getFavorito());
+      Predicate<O> filtroFavoritos = element -> !busqueda.isSoloFavoritos() || Boolean.TRUE.equals(element.getFavorito());
       pagina.setTotal((int) queryResult.stream()
-          .filter(filtreFavorits)
+          .filter(filtroFavoritos)
           .count());
       pagina.setResults(queryResult.stream()
-          .filter(filtreFavorits)
+          .filter(filtroFavoritos)
           .skip((busqueda.getNumeroPagina() - 1) * (long) busqueda.getPorPagina())
           .limit(busqueda.getPorPagina())
           .toList());
@@ -381,30 +381,30 @@ public class BibliotecaService {
   }
 
   /**
-   * Sincronitza l'estat de favorit dels autors amb el conjunt indicat: marca els
-   * que hi són i desmarca els que no.
+   * Sincroniza el estado de favorito de los autores con el conjunto indicado:
+   * marca los que están y desmarca los que no.
    *
-   * @param autoresFavoritos noms dels autors favorits
+   * @param autoresFavoritos nombres de los autores favoritos
    */
   public void actualizaAutoresPreferidos(Set<String> autoresFavoritos) {
     actualizaFavoritos(autores, autoresFavoritos);
   }
 
   /**
-   * Sincronitza l'estat de favorit dels idiomes amb el conjunt indicat: marca els
-   * que hi són i desmarca els que no.
+   * Sincroniza el estado de favorito de los idiomas con el conjunto indicado:
+   * marca los que están y desmarca los que no.
    *
-   * @param idiomasFavoritos noms dels idiomes favorits
+   * @param idiomasFavoritos nombres de los idiomas favoritos
    */
   public void actualizaIdiomasFavoritos(Set<String> idiomasFavoritos) {
     actualizaFavoritos(idiomas, idiomasFavoritos);
   }
 
   /**
-   * Sincronitza l'estat de favorit dels gèneres amb el conjunt indicat: marca els
-   * que hi són i desmarca els que no.
+   * Sincroniza el estado de favorito de los géneros con el conjunto indicado:
+   * marca los que están y desmarca los que no.
    *
-   * @param generosFavoritos noms dels gèneres favorits
+   * @param generosFavoritos nombres de los géneros favoritos
    */
   public void actualizaGenerosFavoritos(Set<String> generosFavoritos) {
     actualizaFavoritos(generos, generosFavoritos);
@@ -414,15 +414,15 @@ public class BibliotecaService {
       Set<String> favoritos) {
     writeLock.lock();
     try {
-      List<O> canviats = elementos.stream()
+      List<O> cambiados = elementos.stream()
           .filter(element -> favoritos.contains(element.getNombre()) != Boolean.TRUE.equals(element.getFavorito()))
           .toList();
-      canviats.forEach(element -> {
+      cambiados.forEach(element -> {
         elementos.remove(element);
         element.setFavorito(favoritos.contains(element.getNombre()));
         elementos.add(element);
       });
-      log.info("Actualitzats {} elements favorits", canviats.size());
+      log.info("Actualizados {} elementos favoritos", cambiados.size());
     } finally {
       writeLock.unlock();
     }

@@ -84,7 +84,7 @@ module.exports = {
   },
   resolve: {
     alias: {
-      // Compilador inclòs: la plantilla arrel és l'HTML que genera Thymeleaf
+      // Compilador incluido: la plantilla raíz es el HTML que genera Thymeleaf
       'vue$': 'vue/dist/vue.esm-bundler.js',
       jquery: "jquery/src/jquery",
     },
@@ -106,7 +106,7 @@ if (process.env.NODE_ENV === 'development') {
   module.exports.devServer = {
       proxy: [{
           context: ['/librarian'],
-          // 127.0.0.1 i no localhost: Node 17+ resol localhost a ::1 i el backend només escolta a 127.0.0.1
+          // 127.0.0.1 y no localhost: Node 17+ resuelve localhost a ::1 y el backend solo escucha en 127.0.0.1
           target: 'http://127.0.0.1:7070',
           ws: true,
           changeOrigin: true

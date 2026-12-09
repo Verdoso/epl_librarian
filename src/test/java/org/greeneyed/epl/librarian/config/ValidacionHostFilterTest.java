@@ -18,61 +18,61 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * Tests unitaris de {@link ValidacioHostFilter}.
+ * Tests unitarios de {@link ValidacionHostFilter}.
  */
-class ValidacioHostFilterTest {
+class ValidacionHostFilterTest {
 
-  private final ValidacioHostFilter filtreLocal = new ValidacioHostFilter(List.of("localhost", " 127.0.0.1 ", "[::1]"));
+  private final ValidacionHostFilter filtroLocal = new ValidacionHostFilter(List.of("localhost", " 127.0.0.1 ", "[::1]"));
 
   @ParameterizedTest
   @ValueSource(strings = { "localhost", "localhost:7070", "LOCALHOST:7070", "127.0.0.1", "127.0.0.1:8080", "[::1]", "[::1]:7070" })
-  void esPermes_hostLocal_retornaCert(String host) {
-    assertThat(filtreLocal.esPermes(host)).as("El host local %s s'ha d'admetre", host)
+  void esPermitido_hostLocal_devuelveCierto(String host) {
+    assertThat(filtroLocal.esPermitido(host)).as("El host local %s se debe admitir", host)
         .isTrue();
   }
 
   @ParameterizedTest
   @NullAndEmptySource
-  @ValueSource(strings = { "atacant.example.com", "atacant.example.com:7070", "localhost.atacant.com", "127.0.0.1.nip.io:7070", "192.168.1.10:7070",
-      "[::2]:7070", "localhost." })
-  void esPermes_hostNoLocal_retornaFals(String host) {
-    assertThat(filtreLocal.esPermes(host)).as("El host %s s'ha de rebutjar", host)
+  @ValueSource(strings = { "atacante.example.com", "atacante.example.com:7070", "localhost.atacante.com", "127.0.0.1.nip.io:7070",
+      "192.168.1.10:7070", "[::2]:7070", "localhost." })
+  void esPermitido_hostNoLocal_devuelveFalso(String host) {
+    assertThat(filtroLocal.esPermitido(host)).as("El host %s se debe rechazar", host)
         .isFalse();
   }
 
   @Test
-  void esPermes_qualsevolHost_admetTots() {
-    ValidacioHostFilter filtre = new ValidacioHostFilter(List.of(ValidacioHostFilter.QUALSEVOL_HOST));
+  void esPermitido_cualquierHost_admiteTodos() {
+    ValidacionHostFilter filtro = new ValidacionHostFilter(List.of(ValidacionHostFilter.CUALQUIER_HOST));
 
-    assertThat(filtre.esPermes("nas.local:7070")).as("Amb '*' s'ha d'admetre qualsevol host")
+    assertThat(filtro.esPermitido("nas.local:7070")).as("Con '*' se debe admitir cualquier host")
         .isTrue();
-    assertThat(filtre.esPermes(null)).as("Amb '*' s'admet fins i tot sense capçalera")
+    assertThat(filtro.esPermitido(null)).as("Con '*' se admite incluso sin cabecera")
         .isTrue();
   }
 
   @Test
-  void doFilter_hostPermes_continuaLaCadena() throws Exception {
+  void doFilter_hostPermitido_continuaLaCadena() throws Exception {
     HttpServletRequest request = mock(HttpServletRequest.class);
     HttpServletResponse response = mock(HttpServletResponse.class);
     FilterChain cadena = mock(FilterChain.class);
     when(request.getHeader("Host")).thenReturn("localhost:7070");
 
-    filtreLocal.doFilter(request, response, cadena);
+    filtroLocal.doFilter(request, response, cadena);
 
     verify(cadena).doFilter(request, response);
-    verify(response, never()).sendError(403, "Host no permès");
+    verify(response, never()).sendError(403, "Host no permitido");
   }
 
   @Test
-  void doFilter_hostNoPermes_respon403SenseContinuar() throws Exception {
+  void doFilter_hostNoPermitido_responde403SinContinuar() throws Exception {
     HttpServletRequest request = mock(HttpServletRequest.class);
     HttpServletResponse response = mock(HttpServletResponse.class);
     FilterChain cadena = mock(FilterChain.class);
-    when(request.getHeader("Host")).thenReturn("atacant.example.com:7070");
+    when(request.getHeader("Host")).thenReturn("atacante.example.com:7070");
 
-    filtreLocal.doFilter(request, response, cadena);
+    filtroLocal.doFilter(request, response, cadena);
 
-    verify(response).sendError(403, "Host no permès");
+    verify(response).sendError(403, "Host no permitido");
     verify(cadena, never()).doFilter(request, response);
   }
 }

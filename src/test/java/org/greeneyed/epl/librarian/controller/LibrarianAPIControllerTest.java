@@ -34,7 +34,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Tests unitaris de {@link LibrarianAPIController}.
+ * Tests unitarios de {@link LibrarianAPIController}.
  */
 @ExtendWith(MockitoExtension.class)
 class LibrarianAPIControllerTest {
@@ -56,123 +56,123 @@ class LibrarianAPIControllerTest {
   }
 
   @Test
-  void sumario_bibliotecaCarregada_retornaSumariDelServei() {
+  void sumario_bibliotecaCargada_devuelveSumarioDelServicio() {
     Sumario sumario = Sumario.builder()
         .libros(3)
         .build();
     when(bibliotecaService.getSumario()).thenReturn(sumario);
 
-    ResponseEntity<Sumario> resposta = controller.sumario();
+    ResponseEntity<Sumario> respuesta = controller.sumario();
 
-    assertThat(resposta.getStatusCode()).as("Codi de resposta")
+    assertThat(respuesta.getStatusCode()).as("Código de respuesta")
         .isEqualTo(HttpStatus.OK);
-    assertThat(resposta.getBody()).as("El sumari ha de venir del servei")
+    assertThat(respuesta.getBody()).as("El sumario debe venir del servicio")
         .isSameAs(sumario);
   }
 
   @Test
-  void updateCalibre_qualsevolCrida_actualitzaAmbReinici() {
-    ResponseEntity<String> resposta = controller.updateCalibre();
+  void updateCalibre_cualquierLlamada_actualizaConReinicio() {
+    ResponseEntity<String> respuesta = controller.updateCalibre();
 
     verify(bibliotecaService).updateCalibre(true);
-    assertThat(resposta.getBody()).as("Cos de la resposta")
+    assertThat(respuesta.getBody()).as("Cuerpo de la respuesta")
         .isEqualTo("OK");
   }
 
   @Test
-  void updateData_dadesNoves_retornaOk() throws IOException {
+  void updateData_datosNuevos_devuelveOk() throws IOException {
     when(dataLoaderService.loadData()).thenReturn(true);
 
-    ResponseEntity<String> resposta = controller.updateData();
+    ResponseEntity<String> respuesta = controller.updateData();
 
-    assertThat(resposta.getStatusCode()).as("Amb dades noves la resposta és OK")
+    assertThat(respuesta.getStatusCode()).as("Con datos nuevos la respuesta es OK")
         .isEqualTo(HttpStatus.OK);
   }
 
   @Test
-  void updateData_senseDadesNoves_retornaNotModified() throws IOException {
+  void updateData_sinDatosNuevos_devuelveNotModified() throws IOException {
     when(dataLoaderService.loadData()).thenReturn(false);
 
-    ResponseEntity<String> resposta = controller.updateData();
+    ResponseEntity<String> respuesta = controller.updateData();
 
-    assertThat(resposta.getStatusCode()).as("Sense dades noves la resposta és 304")
+    assertThat(respuesta.getStatusCode()).as("Sin datos nuevos la respuesta es 304")
         .isEqualTo(HttpStatus.NOT_MODIFIED);
   }
 
   @Test
-  void updateData_errorDeLectura_retornaErrorIntern() throws IOException {
-    when(dataLoaderService.loadData()).thenThrow(new IOException("Sense dades"));
+  void updateData_errorDeLectura_devuelveErrorInterno() throws IOException {
+    when(dataLoaderService.loadData()).thenThrow(new IOException("Sin datos"));
 
-    ResponseEntity<String> resposta = controller.updateData();
+    ResponseEntity<String> respuesta = controller.updateData();
 
-    assertThat(resposta.getStatusCode()).as("Un error de càrrega ha de retornar 500")
+    assertThat(respuesta.getStatusCode()).as("Un error de carga debe devolver 500")
         .isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
-    assertThat(resposta.getBody()).as("El cos ha de contenir el missatge de l'error")
-        .isEqualTo("Sense dades");
+    assertThat(respuesta.getBody()).as("El cuerpo debe contener el mensaje del error")
+        .isEqualTo("Sin datos");
   }
 
   @Test
-  void paginaLibro_ambFiltreData_construeixBusquedaAmbDataLocal() {
+  void paginaLibro_conFiltroFecha_construyeBusquedaConFechaLocal() {
     Pagina<Libro> pagina = new Pagina<>();
     ArgumentCaptor<BusquedaLibro> captor = ArgumentCaptor.forClass(BusquedaLibro.class);
     when(bibliotecaService.paginaLibros(captor.capture())).thenReturn(pagina);
-    LocalDate data = LocalDate.of(2022, 6, 30);
-    long dataMillis = data.atStartOfDay(ZoneId.systemDefault())
+    LocalDate fecha = LocalDate.of(2022, 6, 30);
+    long fechaMillis = fecha.atStartOfDay(ZoneId.systemDefault())
         .toInstant()
         .toEpochMilli();
 
-    ResponseEntity<Pagina<Libro>> resposta = controller.paginaLibro(2, 20, true, BOOK_ORDERING.POR_AUTOR, "titol", "colleccio", "autor", "idioma",
-        "genere", true, false, true, Boolean.TRUE, Boolean.FALSE, dataMillis);
+    ResponseEntity<Pagina<Libro>> respuesta = controller.paginaLibro(2, 20, true, BOOK_ORDERING.POR_AUTOR, "titulo", "coleccion", "autor", "idioma",
+        "genero", true, false, true, Boolean.TRUE, Boolean.FALSE, fechaMillis);
 
-    assertThat(resposta.getBody()).as("La pàgina ha de venir del servei")
+    assertThat(respuesta.getBody()).as("La página debe venir del servicio")
         .isSameAs(pagina);
     BusquedaLibro busqueda = captor.getValue();
-    assertThat(busqueda.getFiltroFecha()).as("La data en mil·lisegons s'ha de convertir a data local")
-        .isEqualTo(data);
-    assertThat(busqueda.getNumeroPagina()).as("Número de pàgina")
+    assertThat(busqueda.getFiltroFecha()).as("La fecha en milisegundos se debe convertir a fecha local")
+        .isEqualTo(fecha);
+    assertThat(busqueda.getNumeroPagina()).as("Número de página")
         .isEqualTo(2);
-    assertThat(busqueda.getPorPagina()).as("Elements per pàgina")
+    assertThat(busqueda.getPorPagina()).as("Elementos por página")
         .isEqualTo(20);
-    assertThat(busqueda.isReversed()).as("Ordre invers")
+    assertThat(busqueda.isReversed()).as("Orden inverso")
         .isTrue();
-    assertThat(busqueda.getOrdering()).as("Ordenació")
+    assertThat(busqueda.getOrdering()).as("Ordenación")
         .isEqualTo(BOOK_ORDERING.POR_AUTOR);
-    assertThat(busqueda.getFiltroTitulo()).as("Filtre de títol")
-        .isEqualTo("titol");
-    assertThat(busqueda.getFiltroColeccion()).as("Filtre de col·lecció")
-        .isEqualTo("colleccio");
-    assertThat(busqueda.getFiltroAutor()).as("Filtre d'autor")
+    assertThat(busqueda.getFiltroTitulo()).as("Filtro de título")
+        .isEqualTo("titulo");
+    assertThat(busqueda.getFiltroColeccion()).as("Filtro de colección")
+        .isEqualTo("coleccion");
+    assertThat(busqueda.getFiltroAutor()).as("Filtro de autor")
         .isEqualTo("autor");
-    assertThat(busqueda.getFiltroIdioma()).as("Filtre d'idioma")
+    assertThat(busqueda.getFiltroIdioma()).as("Filtro de idioma")
         .isEqualTo("idioma");
-    assertThat(busqueda.getFiltroGenero()).as("Filtre de gènere")
-        .isEqualTo("genere");
-    assertThat(busqueda.isSoloAutoresFavoritos()).as("Només autors favorits")
+    assertThat(busqueda.getFiltroGenero()).as("Filtro de género")
+        .isEqualTo("genero");
+    assertThat(busqueda.isSoloAutoresFavoritos()).as("Solo autores favoritos")
         .isTrue();
-    assertThat(busqueda.isSoloIdiomasFavoritos()).as("Només idiomes favorits")
+    assertThat(busqueda.isSoloIdiomasFavoritos()).as("Solo idiomas favoritos")
         .isFalse();
-    assertThat(busqueda.isSoloGenerosFavoritos()).as("Només gèneres favorits")
+    assertThat(busqueda.isSoloGenerosFavoritos()).as("Solo géneros favoritos")
         .isTrue();
-    assertThat(busqueda.getSoloNoEnPropiedad()).as("Només no en propietat")
+    assertThat(busqueda.getSoloNoEnPropiedad()).as("Solo no en propiedad")
         .isTrue();
-    assertThat(busqueda.getOcultarDescartados()).as("Ocultar descartats")
+    assertThat(busqueda.getOcultarDescartados()).as("Ocultar descartados")
         .isFalse();
   }
 
   @Test
-  void paginaLibro_senseFiltreData_construeixBusquedaSenseData() {
+  void paginaLibro_sinFiltroFecha_construyeBusquedaSinFecha() {
     ArgumentCaptor<BusquedaLibro> captor = ArgumentCaptor.forClass(BusquedaLibro.class);
     when(bibliotecaService.paginaLibros(captor.capture())).thenReturn(new Pagina<>());
 
     controller.paginaLibro(1, 10, false, BOOK_ORDERING.POR_TITULO, null, null, null, null, null, false, false, false, null, null, null);
 
     assertThat(captor.getValue()
-        .getFiltroFecha()).as("Sense filtre de data, la data ha de ser nul·la")
+        .getFiltroFecha()).as("Sin filtro de fecha, la fecha debe ser nula")
         .isNull();
   }
 
   @Test
-  void paginaAutores_parametresDeCerca_construeixBusquedaElement() {
+  void paginaAutores_parametrosDeBusqueda_construyeBusquedaElemento() {
     @SuppressWarnings("unchecked")
     ArgumentCaptor<BusquedaElemento<Autor>> captor = ArgumentCaptor.forClass(BusquedaElemento.class);
     when(bibliotecaService.paginaAutor(captor.capture())).thenReturn(new Pagina<>());
@@ -180,50 +180,50 @@ class LibrarianAPIControllerTest {
     controller.paginaAutores(3, 15, true, AUTOR_ORDERING.POR_LIBROS, true, "rodoreda");
 
     BusquedaElemento<Autor> busqueda = captor.getValue();
-    assertThat(busqueda.getNumeroPagina()).as("Número de pàgina")
+    assertThat(busqueda.getNumeroPagina()).as("Número de página")
         .isEqualTo(3);
-    assertThat(busqueda.getPorPagina()).as("Elements per pàgina")
+    assertThat(busqueda.getPorPagina()).as("Elementos por página")
         .isEqualTo(15);
-    assertThat(busqueda.isReversed()).as("Ordre invers")
+    assertThat(busqueda.isReversed()).as("Orden inverso")
         .isTrue();
-    assertThat(busqueda.getOrdering()).as("Ordenació")
+    assertThat(busqueda.getOrdering()).as("Ordenación")
         .isEqualTo(AUTOR_ORDERING.POR_LIBROS);
-    assertThat(busqueda.isSoloFavoritos()).as("Només favorits")
+    assertThat(busqueda.isSoloFavoritos()).as("Solo favoritos")
         .isTrue();
-    assertThat(busqueda.getFiltro()).as("Filtre")
+    assertThat(busqueda.getFiltro()).as("Filtro")
         .isEqualTo("rodoreda");
   }
 
   @ParameterizedTest
   @CsvSource({ "0, 10", "-1, 10", "1, 0", "1, -5" })
-  void paginaLibro_paginacioInvalida_llancaPeticioIncorrecta(int numeroPagina,
+  void paginaLibro_paginacionInvalida_lanzaPeticionIncorrecta(int numeroPagina,
       int porPagina) {
     assertThatThrownBy(() -> controller.paginaLibro(numeroPagina, porPagina, false, BOOK_ORDERING.POR_TITULO, null, null, null, null, null, false,
-        false, false, null, null, null)).as("Una paginació invàlida s'ha de rebutjar")
+        false, false, null, null, null)).as("Una paginación inválida se debe rechazar")
         .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
     verifyNoInteractions(bibliotecaService);
   }
 
   @Test
-  void paginaElements_paginacioInvalida_llancaPeticioIncorrecta() {
-    assertThatThrownBy(() -> controller.paginaAutores(0, 10, false, AUTOR_ORDERING.POR_AUTOR, false, null)).as("Autors amb pàgina zero")
+  void paginaElementos_paginacionInvalida_lanzaPeticionIncorrecta() {
+    assertThatThrownBy(() -> controller.paginaAutores(0, 10, false, AUTOR_ORDERING.POR_AUTOR, false, null)).as("Autores con página cero")
         .isInstanceOf(ResponseStatusException.class);
-    assertThatThrownBy(() -> controller.paginaGeneros(1, -1, false, null, false, null)).as("Gèneres amb mida negativa")
+    assertThatThrownBy(() -> controller.paginaGeneros(1, -1, false, null, false, null)).as("Géneros con tamaño negativo")
         .isInstanceOf(ResponseStatusException.class);
-    assertThatThrownBy(() -> controller.paginaIdiomas(-3, 10, false, null, false, null)).as("Idiomes amb pàgina negativa")
+    assertThatThrownBy(() -> controller.paginaIdiomas(-3, 10, false, null, false, null)).as("Idiomas con página negativa")
         .isInstanceOf(ResponseStatusException.class);
-    assertThatThrownBy(() -> controller.paginaAutores(0)).as("Rànquing d'autors amb mida zero")
+    assertThatThrownBy(() -> controller.paginaAutores(0)).as("Ranking de autores con tamaño cero")
         .isInstanceOf(ResponseStatusException.class);
     verifyNoInteractions(bibliotecaService);
   }
 
   @Test
-  void paginaAutoresTop_numeroDElements_delegaAlServei() {
+  void paginaAutoresTop_numeroDeElementos_delegaEnElServicio() {
     Pagina<Autor> top = new Pagina<>();
     when(bibliotecaService.getTopAutores(5)).thenReturn(top);
 
     assertThat(controller.paginaAutores(5)
-        .getBody()).as("El rànquing ha de venir del servei")
+        .getBody()).as("El ranking debe venir del servicio")
         .isSameAs(top);
   }
 }

@@ -23,41 +23,41 @@ import com.microsoft.playwright.Tracing;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Extensió JUnit 5 que gestiona el cicle de vida de Playwright: un navegador
- * Chromium per classe de test i un context aïllat (cookies, emmagatzematge i
- * rutes) per a cada test.
+ * Extensión JUnit 5 que gestiona el ciclo de vida de Playwright: un navegador
+ * Chromium por clase de test y un contexto aislado (cookies, almacenamiento y
+ * rutas) para cada test.
  * <p>
- * Bloqueja qualsevol petició que no vagi al servidor local, perquè els tests no
- * depenguin d'Internet. Si un test falla, en desa la traça de Playwright i una
- * captura de pantalla al directori indicat per la propietat
- * {@code e2e.directori.traces}. Un test també falla si la pàgina llança
- * excepcions JavaScript no controlades.
+ * Bloquea cualquier petición que no vaya al servidor local, para que los tests
+ * no dependan de Internet. Si un test falla, guarda la traza de Playwright y
+ * una captura de pantalla en el directorio indicado por la propiedad
+ * {@code e2e.directorio.trazas}. Un test también falla si la página lanza
+ * excepciones JavaScript no controladas.
  * <p>
- * Propietats de sistema: {@code e2e.headless} ({@code false} per veure el
- * navegador) i {@code e2e.slowmo} (mil·lisegons d'espera entre accions).
+ * Propiedades de sistema: {@code e2e.headless} ({@code false} para ver el
+ * navegador) y {@code e2e.slowmo} (milisegundos de espera entre acciones).
  */
 @Slf4j
 public class NavegadorExtension implements BeforeAllCallback, AfterAllCallback, BeforeEachCallback, AfterEachCallback {
 
-  private static final Set<String> HOSTS_LOCALS = Set.of("localhost", "127.0.0.1");
+  private static final Set<String> HOSTS_LOCALES = Set.of("localhost", "127.0.0.1");
 
   private Playwright playwright;
   private Browser navegador;
-  private BrowserContext context;
+  private BrowserContext contexto;
   private Page pagina;
-  private final List<String> errorsJavascript = new ArrayList<>();
+  private final List<String> erroresJavascript = new ArrayList<>();
 
   /**
-   * Retorna la pàgina del navegador del test en curs.
+   * Devuelve la página del navegador del test en curso.
    *
-   * @return pàgina oberta en un context nou
+   * @return página abierta en un contexto nuevo
    */
   public Page getPagina() {
     return pagina;
   }
 
   @Override
-  public void beforeAll(ExtensionContext contextJUnit) {
+  public void beforeAll(ExtensionContext contextoJUnit) {
     playwright = Playwright.create();
     navegador = playwright.chromium()
         .launch(new BrowserType.LaunchOptions().setHeadless(Boolean.parseBoolean(System.getProperty("e2e.headless", "true")))
@@ -65,63 +65,63 @@ public class NavegadorExtension implements BeforeAllCallback, AfterAllCallback, 
   }
 
   @Override
-  public void beforeEach(ExtensionContext contextJUnit) {
-    errorsJavascript.clear();
-    context = navegador.newContext(new Browser.NewContextOptions().setLocale("es-ES")
+  public void beforeEach(ExtensionContext contextoJUnit) {
+    erroresJavascript.clear();
+    contexto = navegador.newContext(new Browser.NewContextOptions().setLocale("es-ES")
         .setTimezoneId("Europe/Madrid")
         .setViewportSize(1600, 1000));
-    context.tracing()
+    contexto.tracing()
         .start(new Tracing.StartOptions().setScreenshots(true)
             .setSnapshots(true));
-    context.route(url -> !esLocal(url), ruta -> ruta.abort());
-    pagina = context.newPage();
-    pagina.onPageError(errorsJavascript::add);
+    contexto.route(url -> !esLocal(url), ruta -> ruta.abort());
+    pagina = contexto.newPage();
+    pagina.onPageError(erroresJavascript::add);
   }
 
   @Override
-  public void afterEach(ExtensionContext contextJUnit) {
-    boolean fallat = contextJUnit.getExecutionException()
+  public void afterEach(ExtensionContext contextoJUnit) {
+    boolean fallido = contextoJUnit.getExecutionException()
         .isPresent();
     try {
-      if (fallat) {
-        desaEvidencies(contextJUnit);
+      if (fallido) {
+        guardaEvidencias(contextoJUnit);
       } else {
-        context.tracing()
+        contexto.tracing()
             .stop();
       }
     } finally {
-      context.close();
+      contexto.close();
     }
-    if (!fallat && !errorsJavascript.isEmpty()) {
-      throw new AssertionError("La pàgina ha llançat excepcions JavaScript no controlades: " + errorsJavascript);
+    if (!fallido && !erroresJavascript.isEmpty()) {
+      throw new AssertionError("La página ha lanzado excepciones JavaScript no controladas: " + erroresJavascript);
     }
   }
 
   @Override
-  public void afterAll(ExtensionContext contextJUnit) {
+  public void afterAll(ExtensionContext contextoJUnit) {
     if (playwright != null) {
       playwright.close();
     }
   }
 
-  private void desaEvidencies(ExtensionContext contextJUnit) {
-    Path directori = Paths.get(System.getProperty("e2e.directori.traces", "target/e2e-traces"));
-    String nom = contextJUnit.getRequiredTestClass()
+  private void guardaEvidencias(ExtensionContext contextoJUnit) {
+    Path directorio = Paths.get(System.getProperty("e2e.directorio.trazas", "target/e2e-traces"));
+    String nombre = contextoJUnit.getRequiredTestClass()
         .getSimpleName() + "."
-        + contextJUnit.getRequiredTestMethod()
+        + contextoJUnit.getRequiredTestMethod()
             .getName();
-    Path captura = directori.resolve(nom + ".png");
-    Path traca = directori.resolve(nom + ".zip");
+    Path captura = directorio.resolve(nombre + ".png");
+    Path traza = directorio.resolve(nombre + ".zip");
     pagina.screenshot(new Page.ScreenshotOptions().setPath(captura)
         .setFullPage(true));
-    context.tracing()
-        .stop(new Tracing.StopOptions().setPath(traca));
-    log.warn("Test e2e fallat. Captura: {} - Traça: {}", captura.toAbsolutePath(), traca.toAbsolutePath());
+    contexto.tracing()
+        .stop(new Tracing.StopOptions().setPath(traza));
+    log.warn("Test e2e fallido. Captura: {} - Traza: {}", captura.toAbsolutePath(), traza.toAbsolutePath());
   }
 
   private static boolean esLocal(String url) {
     String host = URI.create(url)
         .getHost();
-    return host != null && HOSTS_LOCALS.contains(host);
+    return host != null && HOSTS_LOCALES.contains(host);
   }
 }

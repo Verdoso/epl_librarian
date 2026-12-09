@@ -21,23 +21,23 @@ import org.junit.jupiter.api.io.TempDir;
 import org.springframework.core.env.Environment;
 
 /**
- * Tests unitaris de la persistència i lectura de preferències de
- * {@link PreferencesService}. Cada test treballa en un directori temporal en
- * mode superportable per no tocar les preferències reals de l'usuari.
+ * Tests unitarios de la persistencia y lectura de preferencias de
+ * {@link PreferencesService}. Cada test trabaja en un directorio temporal en
+ * modo superportable para no tocar las preferencias reales del usuario.
  */
 class PreferencesServicePersistenciaTest {
 
   private static final String USER_DIR = "user.dir";
 
   @TempDir
-  Path directoriTemporal;
+  Path directorioTemporal;
 
   private String userDirOriginal;
 
   @BeforeEach
   void setUp() {
     userDirOriginal = System.getProperty(USER_DIR);
-    System.setProperty(USER_DIR, directoriTemporal.toString());
+    System.setProperty(USER_DIR, directorioTemporal.toString());
   }
 
   @AfterEach
@@ -45,292 +45,292 @@ class PreferencesServicePersistenciaTest {
     System.setProperty(USER_DIR, userDirOriginal);
   }
 
-  private PreferencesService creaServeiInicialitzat() throws IOException {
-    PreferencesService servei = new PreferencesService();
-    servei.setEnvironment(mock(Environment.class));
-    servei.setSuperPortable(true);
-    servei.postConstruct();
-    return servei;
+  private PreferencesService creaServicioInicializado() throws IOException {
+    PreferencesService servicio = new PreferencesService();
+    servicio.setEnvironment(mock(Environment.class));
+    servicio.setSuperPortable(true);
+    servicio.postConstruct();
+    return servicio;
   }
 
-  private File fitxerPreferencies() {
-    return directoriTemporal.resolve(".librarian")
+  private File ficheroPreferencias() {
+    return directorioTemporal.resolve(".librarian")
         .resolve("preferences.properties")
         .toFile();
   }
 
   @Test
-  void postConstruct_fitxerInexistent_creaFitxerPreferencies() throws IOException {
-    creaServeiInicialitzat();
+  void postConstruct_ficheroInexistente_creaFicheroPreferencias() throws IOException {
+    creaServicioInicializado();
 
-    assertThat(fitxerPreferencies()).as("S'hauria d'haver creat el fitxer de preferències")
+    assertThat(ficheroPreferencias()).as("Se debería haber creado el fichero de preferencias")
         .isFile();
   }
 
   @Test
-  void actualizarAutoresPreferidos_afegirIEliminar_persisteixIRecarrega() throws IOException {
-    PreferencesService servei = creaServeiInicialitzat();
+  void actualizarAutoresPreferidos_anadirYEliminar_persisteYRecarga() throws IOException {
+    PreferencesService servicio = creaServicioInicializado();
 
-    servei.actualizarAutoresPreferidos(Set.of("Autor A", "Autor B"), null);
-    servei.actualizarAutoresPreferidos(Set.of("Autor C"), Set.of("Autor A"));
+    servicio.actualizarAutoresPreferidos(Set.of("Autor A", "Autor B"), null);
+    servicio.actualizarAutoresPreferidos(Set.of("Autor C"), Set.of("Autor A"));
 
-    assertThat(creaServeiInicialitzat().getAutoresPreferidos()).as("Els autors preferits s'han de recuperar del fitxer")
+    assertThat(creaServicioInicializado().getAutoresPreferidos()).as("Los autores preferidos se deben recuperar del fichero")
         .containsExactlyInAnyOrder("Autor B", "Autor C");
   }
 
   @Test
-  void actualizarIdiomasYGenerosPreferidos_valorsNous_persisteixIRecarrega() throws IOException {
-    PreferencesService servei = creaServeiInicialitzat();
+  void actualizarIdiomasYGenerosPreferidos_valoresNuevos_persisteYRecarga() throws IOException {
+    PreferencesService servicio = creaServicioInicializado();
 
-    servei.actualizarIdiomasPreferidos(Set.of("Catalán", "Español"), Set.of("Español"));
-    servei.actualizarGenerosPreferidos(Set.of("Humor"), null);
+    servicio.actualizarIdiomasPreferidos(Set.of("Catalán", "Español"), Set.of("Español"));
+    servicio.actualizarGenerosPreferidos(Set.of("Humor"), null);
 
-    PreferencesService recarregat = creaServeiInicialitzat();
-    assertThat(recarregat.getIdiomasPreferidos()).as("Els idiomes preferits s'han de recuperar")
+    PreferencesService recargado = creaServicioInicializado();
+    assertThat(recargado.getIdiomasPreferidos()).as("Los idiomas preferidos se deben recuperar")
         .containsExactly("Catalán");
-    assertThat(recarregat.getGenerosPreferidos()).as("Els gèneres preferits s'han de recuperar")
+    assertThat(recargado.getGenerosPreferidos()).as("Los géneros preferidos se deben recuperar")
         .containsExactly("Humor");
   }
 
   @Test
-  void setDescarte_descartarIRecuperar_persisteixNomesDescartats() throws IOException {
-    PreferencesService servei = creaServeiInicialitzat();
+  void setDescarte_descartarYRecuperar_persisteSoloDescartados() throws IOException {
+    PreferencesService servicio = creaServicioInicializado();
 
-    servei.setDescarte(5, true);
-    servei.setDescarte(7, true);
-    servei.setDescarte(5, false);
+    servicio.setDescarte(5, true);
+    servicio.setDescarte(7, true);
+    servicio.setDescarte(5, false);
 
-    assertThat(creaServeiInicialitzat().getDescartadosOcultos()).as("Només s'han de recuperar els llibres que continuen descartats")
+    assertThat(creaServicioInicializado().getDescartadosOcultos()).as("Solo se deben recuperar los libros que siguen descartados")
         .containsExactly(7);
   }
 
   @Test
-  void actualizarMarcados_valorsCertINul_persisteixValorsPerDefecte() throws IOException {
-    PreferencesService servei = creaServeiInicialitzat();
+  void actualizarMarcados_valoresCiertoYNulo_persisteValoresPorDefecto() throws IOException {
+    PreferencesService servicio = creaServicioInicializado();
 
-    servei.actualizarIdiomasPreferidosMarcado(Boolean.TRUE);
-    servei.actualizarAutoresPreferidosMarcado(Boolean.TRUE);
-    servei.actualizarGenerosPreferidosMarcado(Boolean.FALSE);
-    servei.actualizarDescartadosOcultosMarcado(Boolean.TRUE);
-    servei.actualizarSoloNoEnPropiedadMarcado(Boolean.TRUE);
-    servei.actualizarAutoresPreferidosMarcado(null);
+    servicio.actualizarIdiomasPreferidosMarcado(Boolean.TRUE);
+    servicio.actualizarAutoresPreferidosMarcado(Boolean.TRUE);
+    servicio.actualizarGenerosPreferidosMarcado(Boolean.FALSE);
+    servicio.actualizarDescartadosOcultosMarcado(Boolean.TRUE);
+    servicio.actualizarSoloNoEnPropiedadMarcado(Boolean.TRUE);
+    servicio.actualizarAutoresPreferidosMarcado(null);
 
-    ValoresPorDefecto valors = creaServeiInicialitzat().getValoresPorDefecto();
-    assertThat(valors.getIdiomasPreferidosMarcado()).as("Idiomes marcats")
+    ValoresPorDefecto valores = creaServicioInicializado().getValoresPorDefecto();
+    assertThat(valores.getIdiomasPreferidosMarcado()).as("Idiomas marcados")
         .isTrue();
-    assertThat(valors.getAutoresPreferidosMarcado()).as("Un valor nul s'elimina i es recarrega com a fals")
+    assertThat(valores.getAutoresPreferidosMarcado()).as("Un valor nulo se elimina y se recarga como falso")
         .isFalse();
-    assertThat(valors.getGenerosPreferidosMarcado()).as("Gèneres marcats")
+    assertThat(valores.getGenerosPreferidosMarcado()).as("Géneros marcados")
         .isFalse();
-    assertThat(valors.getDescartadosOcultosMarcado()).as("Descartats ocults marcats")
+    assertThat(valores.getDescartadosOcultosMarcado()).as("Descartados ocultos marcados")
         .isTrue();
-    assertThat(valors.getSoloNoEnPropiedadMarcado()).as("Només no en propietat marcat")
+    assertThat(valores.getSoloNoEnPropiedadMarcado()).as("Solo no en propiedad marcado")
         .isTrue();
   }
 
   @Test
-  void postConstruct_fitxerIso88591AmbAccents_llegeixValorsCorrectament() throws IOException {
-    Path fitxer = Files.createDirectories(directoriTemporal.resolve(".librarian"))
+  void postConstruct_ficheroIso88591ConAcentos_leeValoresCorrectamente() throws IOException {
+    Path fichero = Files.createDirectories(directorioTemporal.resolve(".librarian"))
         .resolve("preferences.properties");
-    Files.write(fitxer, (PreferencesService.IDIOMAS_PREFERIDOS_KEY + "=Catalán,Español\n").getBytes(StandardCharsets.ISO_8859_1));
+    Files.write(fichero, (PreferencesService.IDIOMAS_PREFERIDOS_KEY + "=Catalán,Español\n").getBytes(StandardCharsets.ISO_8859_1));
 
-    assertThat(creaServeiInicialitzat().getIdiomasPreferidos()).as("Els accents s'han de llegir amb la codificació amb què s'escriuen")
+    assertThat(creaServicioInicializado().getIdiomasPreferidos()).as("Los acentos se deben leer con la codificación con la que se escriben")
         .containsExactlyInAnyOrder("Catalán", "Español");
   }
 
   @Test
-  void actualizarMarcado_mateixValor_noReescriuFitxer() throws IOException {
-    PreferencesService servei = creaServeiInicialitzat();
-    servei.actualizarAutoresPreferidosMarcado(Boolean.TRUE);
-    Files.delete(fitxerPreferencies().toPath());
+  void actualizarMarcado_mismoValor_noReescribeFichero() throws IOException {
+    PreferencesService servicio = creaServicioInicializado();
+    servicio.actualizarAutoresPreferidosMarcado(Boolean.TRUE);
+    Files.delete(ficheroPreferencias().toPath());
 
-    servei.actualizarAutoresPreferidosMarcado(Boolean.TRUE);
+    servicio.actualizarAutoresPreferidosMarcado(Boolean.TRUE);
 
-    assertThat(fitxerPreferencies()).as("Si el valor no canvia no s'ha d'escriure el fitxer")
+    assertThat(ficheroPreferencias()).as("Si el valor no cambia no se debe escribir el fichero")
         .doesNotExist();
-    servei.actualizarAutoresPreferidosMarcado(Boolean.FALSE);
-    assertThat(fitxerPreferencies()).as("Si el valor canvia s'ha d'escriure el fitxer")
+    servicio.actualizarAutoresPreferidosMarcado(Boolean.FALSE);
+    assertThat(ficheroPreferencias()).as("Si el valor cambia se debe escribir el fichero")
         .isFile();
   }
 
   @Test
-  void setFechaBase_dataValida_persisteixIRecupera() throws IOException {
-    PreferencesService servei = creaServeiInicialitzat();
-    LocalDate data = LocalDate.of(2023, 5, 17);
+  void setFechaBase_fechaValida_persisteYRecupera() throws IOException {
+    PreferencesService servicio = creaServicioInicializado();
+    LocalDate fecha = LocalDate.of(2023, 5, 17);
 
-    servei.setFechaBase(data);
+    servicio.setFechaBase(fecha);
 
-    assertThat(creaServeiInicialitzat().getFechaBase()).as("La data base s'ha de recuperar del fitxer")
-        .contains(data);
+    assertThat(creaServicioInicializado().getFechaBase()).as("La fecha base se debe recuperar del fichero")
+        .contains(fecha);
   }
 
   @Test
-  void getFechaBase_formatIncorrecte_retornaBuit() throws IOException {
-    PreferencesService servei = creaServeiInicialitzat();
-    servei.getPreferences()
+  void getFechaBase_formatoIncorrecto_devuelveVacio() throws IOException {
+    PreferencesService servicio = creaServicioInicializado();
+    servicio.getPreferences()
         .setProperty("fecha.base", "17/05/2023");
 
-    assertThat(servei.getFechaBase()).as("Una data amb format incorrecte s'ha d'ignorar")
+    assertThat(servicio.getFechaBase()).as("Una fecha con formato incorrecto se debe ignorar")
         .isEmpty();
   }
 
   @Test
-  void cargarPreferencias_descartatsAmbValorNoNumeric_ignoraLlista() throws IOException {
-    PreferencesService servei = creaServeiInicialitzat();
-    servei.getPreferences()
+  void cargarPreferencias_descartadosConValorNoNumerico_ignoraLista() throws IOException {
+    PreferencesService servicio = creaServicioInicializado();
+    servicio.getPreferences()
         .setProperty(PreferencesService.DESCARTADOS_OCULTOS_KEY, "1,x,3");
 
-    servei.cargarPreferencias();
+    servicio.cargarPreferencias();
 
-    assertThat(servei.getDescartadosOcultos()).as("Una llista amb valors no numèrics s'ha d'ignorar sencera")
+    assertThat(servicio.getDescartadosOcultos()).as("Una lista con valores no numéricos se debe ignorar entera")
         .isEmpty();
   }
 
   @Test
-  void cargarPreferencias_valorsAmbElementsBuits_ignoraElementsBuits() throws IOException {
-    PreferencesService servei = creaServeiInicialitzat();
-    servei.getPreferences()
+  void cargarPreferencias_valoresConElementosVacios_ignoraElementosVacios() throws IOException {
+    PreferencesService servicio = creaServicioInicializado();
+    servicio.getPreferences()
         .setProperty(PreferencesService.AUTORES_PREFERIDOS_KEY, "A,,B, ");
 
-    servei.cargarPreferencias();
+    servicio.cargarPreferencias();
 
-    assertThat(servei.getAutoresPreferidos()).as("Els elements en blanc s'han d'ignorar")
+    assertThat(servicio.getAutoresPreferidos()).as("Los elementos en blanco se deben ignorar")
         .containsExactlyInAnyOrder("A", "B");
   }
 
   @Test
-  void checkFavoritos_llistaAmbEspais_comparaNomsRetallats() throws IOException {
-    PreferencesService servei = creaServeiInicialitzat();
-    servei.actualizarAutoresPreferidos(Set.of("Autor A"), null);
-    servei.actualizarGenerosPreferidos(Set.of("Humor"), null);
-    servei.actualizarIdiomasPreferidos(Set.of("Catalán"), null);
+  void checkFavoritos_listaConEspacios_comparaNombresRecortados() throws IOException {
+    PreferencesService servicio = creaServicioInicializado();
+    servicio.actualizarAutoresPreferidos(Set.of("Autor A"), null);
+    servicio.actualizarGenerosPreferidos(Set.of("Humor"), null);
+    servicio.actualizarIdiomasPreferidos(Set.of("Catalán"), null);
 
-    assertThat(servei.checkAutorFavorito(List.of(" Autor A ", "Altre"))).as("Autor favorit dins la llista")
+    assertThat(servicio.checkAutorFavorito(List.of(" Autor A ", "Otro"))).as("Autor favorito dentro de la lista")
         .isTrue();
-    assertThat(servei.checkAutorFavorito(List.of("Altre"))).as("Cap autor favorit")
+    assertThat(servicio.checkAutorFavorito(List.of("Otro"))).as("Ningún autor favorito")
         .isFalse();
-    assertThat(servei.checkGeneroFavorito(List.of("Humor "))).as("Gènere favorit dins la llista")
+    assertThat(servicio.checkGeneroFavorito(List.of("Humor "))).as("Género favorito dentro de la lista")
         .isTrue();
-    assertThat(servei.checkIdiomaFavorito("Catalán")).as("Idioma favorit")
+    assertThat(servicio.checkIdiomaFavorito("Catalán")).as("Idioma favorito")
         .isTrue();
   }
 
   @Test
-  void getPreferits_conjuntRetornat_esCopiaImmutable() throws IOException {
-    PreferencesService servei = creaServeiInicialitzat();
-    servei.actualizarAutoresPreferidos(Set.of("A"), null);
-    Set<String> copia = servei.getAutoresPreferidos();
+  void getPreferidos_conjuntoDevuelto_esCopiaInmutable() throws IOException {
+    PreferencesService servicio = creaServicioInicializado();
+    servicio.actualizarAutoresPreferidos(Set.of("A"), null);
+    Set<String> copia = servicio.getAutoresPreferidos();
 
-    servei.actualizarAutoresPreferidos(Set.of("B"), null);
+    servicio.actualizarAutoresPreferidos(Set.of("B"), null);
 
-    assertThat(copia).as("La còpia no ha de reflectir canvis posteriors")
+    assertThat(copia).as("La copia no debe reflejar cambios posteriores")
         .containsExactly("A");
-    assertThatThrownBy(() -> copia.add("C")).as("La còpia no s'ha de poder modificar")
+    assertThatThrownBy(() -> copia.add("C")).as("La copia no se debe poder modificar")
         .isInstanceOf(UnsupportedOperationException.class);
-    assertThatThrownBy(() -> servei.getDescartadosOcultos()
-        .add(1)).as("Els descartats retornats no s'han de poder modificar")
+    assertThatThrownBy(() -> servicio.getDescartadosOcultos()
+        .add(1)).as("Los descartados devueltos no se deben poder modificar")
         .isInstanceOf(UnsupportedOperationException.class);
   }
 
   @Test
-  void canAply_segonsPreferits_retornaSiHiHaPreferits() throws IOException {
-    PreferencesService servei = creaServeiInicialitzat();
+  void canAply_segunPreferidos_devuelveSiHayPreferidos() throws IOException {
+    PreferencesService servicio = creaServicioInicializado();
 
-    assertThat(servei.canAplyAutoresFavoritos()).as("Sense autors preferits")
+    assertThat(servicio.canAplyAutoresFavoritos()).as("Sin autores preferidos")
         .isFalse();
-    assertThat(servei.canAplyIdiomasFavoritos()).as("Sense idiomes preferits")
+    assertThat(servicio.canAplyIdiomasFavoritos()).as("Sin idiomas preferidos")
         .isFalse();
-    assertThat(servei.canAplyGenerosFavoritos()).as("Sense gèneres preferits")
+    assertThat(servicio.canAplyGenerosFavoritos()).as("Sin géneros preferidos")
         .isFalse();
 
-    servei.actualizarAutoresPreferidos(Set.of("A"), null);
-    servei.actualizarIdiomasPreferidos(Set.of("I"), null);
-    servei.actualizarGenerosPreferidos(Set.of("G"), null);
+    servicio.actualizarAutoresPreferidos(Set.of("A"), null);
+    servicio.actualizarIdiomasPreferidos(Set.of("I"), null);
+    servicio.actualizarGenerosPreferidos(Set.of("G"), null);
 
-    assertThat(servei.canAplyAutoresFavoritos()).as("Amb autors preferits")
+    assertThat(servicio.canAplyAutoresFavoritos()).as("Con autores preferidos")
         .isTrue();
-    assertThat(servei.canAplyIdiomasFavoritos()).as("Amb idiomes preferits")
+    assertThat(servicio.canAplyIdiomasFavoritos()).as("Con idiomas preferidos")
         .isTrue();
-    assertThat(servei.canAplyGenerosFavoritos()).as("Amb gèneres preferits")
+    assertThat(servicio.canAplyGenerosFavoritos()).as("Con géneros preferidos")
         .isTrue();
   }
 
   @Test
-  void opcionsBooleanes_segonsPropietats_retornaValorConfigurat() throws IOException {
-    PreferencesService servei = creaServeiInicialitzat();
+  void opcionesBooleanas_segunPropiedades_devuelveValorConfigurado() throws IOException {
+    PreferencesService servicio = creaServicioInicializado();
 
-    assertThat(servei.isUpdatingCalibre()).as("Actualització de Calibre per defecte")
+    assertThat(servicio.isUpdatingCalibre()).as("Actualización de Calibre por defecto")
         .isFalse();
-    assertThat(servei.skipVersionCheck()).as("Comprovació de versió per defecte")
+    assertThat(servicio.skipVersionCheck()).as("Comprobación de versión por defecto")
         .isFalse();
-    assertThat(servei.thumbnailsInMain()).as("Miniatures per defecte")
+    assertThat(servicio.thumbnailsInMain()).as("Miniaturas por defecto")
         .isFalse();
-    assertThat(servei.eplReloadEnabled()).as("Recàrrega d'EPL per defecte")
+    assertThat(servicio.eplReloadEnabled()).as("Recarga de EPL por defecto")
         .isFalse();
 
-    servei.getPreferences()
+    servicio.getPreferences()
         .setProperty(PreferencesService.CALIBRE_UPDATING_KEY, "true");
-    servei.getPreferences()
+    servicio.getPreferences()
         .setProperty(PreferencesService.SKIP_VERSION_CHECK_KEY, "TRUE");
-    servei.getPreferences()
+    servicio.getPreferences()
         .setProperty(PreferencesService.THUMBNAILS_IN_MAIN_KEY, "true");
 
-    assertThat(servei.isUpdatingCalibre()).as("Actualització de Calibre activada")
+    assertThat(servicio.isUpdatingCalibre()).as("Actualización de Calibre activada")
         .isTrue();
-    assertThat(servei.skipVersionCheck()).as("Comprovació de versió desactivada")
+    assertThat(servicio.skipVersionCheck()).as("Comprobación de versión desactivada")
         .isTrue();
-    assertThat(servei.thumbnailsInMain()).as("Miniatures activades")
+    assertThat(servicio.thumbnailsInMain()).as("Miniaturas activadas")
         .isTrue();
   }
 
   @Test
-  void eplReloadEnabled_perPropietatOPerConfiguracio_retornaCert() throws IOException {
-    PreferencesService perPropietat = creaServeiInicialitzat();
-    perPropietat.getPreferences()
+  void eplReloadEnabled_porPropiedadOPorConfiguracion_devuelveCierto() throws IOException {
+    PreferencesService porPropiedad = creaServicioInicializado();
+    porPropiedad.getPreferences()
         .setProperty(PreferencesService.CAN_RELOAD_FROM_EPL, "true");
-    PreferencesService perConfiguracio = creaServeiInicialitzat();
-    perConfiguracio.setReloadEPLEnabled(true);
+    PreferencesService porConfiguracion = creaServicioInicializado();
+    porConfiguracion.setReloadEPLEnabled(true);
 
-    assertThat(perPropietat.eplReloadEnabled()).as("Recàrrega activada per preferència")
+    assertThat(porPropiedad.eplReloadEnabled()).as("Recarga activada por preferencia")
         .isTrue();
-    assertThat(perConfiguracio.eplReloadEnabled()).as("Recàrrega activada per configuració")
+    assertThat(porConfiguracion.eplReloadEnabled()).as("Recarga activada por configuración")
         .isTrue();
   }
 
   @Test
-  void getBDDCalibre_directoriAmbMetadata_retornaFitxer() throws IOException {
-    Path calibreHome = Files.createDirectory(directoriTemporal.resolve("calibre"));
+  void getBDDCalibre_directorioConMetadata_devuelveFichero() throws IOException {
+    Path calibreHome = Files.createDirectory(directorioTemporal.resolve("calibre"));
     Path metadata = Files.createFile(calibreHome.resolve("metadata.db"));
-    PreferencesService servei = creaServeiInicialitzat();
-    servei.getPreferences()
+    PreferencesService servicio = creaServicioInicializado();
+    servicio.getPreferences()
         .setProperty(PreferencesService.CALIBRE_HOME_KEY, calibreHome.toString());
 
-    assertThat(servei.getBDDCalibre()).as("S'ha de trobar la base de dades de Calibre")
+    assertThat(servicio.getBDDCalibre()).as("Se debe encontrar la base de datos de Calibre")
         .contains(metadata.toFile());
   }
 
   @Test
-  void getBDDCalibre_directoriSenseMetadata_retornaBuit() throws IOException {
-    Path calibreHome = Files.createDirectory(directoriTemporal.resolve("calibre"));
-    PreferencesService servei = creaServeiInicialitzat();
-    servei.getPreferences()
+  void getBDDCalibre_directorioSinMetadata_devuelveVacio() throws IOException {
+    Path calibreHome = Files.createDirectory(directorioTemporal.resolve("calibre"));
+    PreferencesService servicio = creaServicioInicializado();
+    servicio.getPreferences()
         .setProperty(PreferencesService.CALIBRE_HOME_KEY, calibreHome.toString());
 
-    assertThat(servei.getBDDCalibre()).as("Sense metadata.db no hi ha integració")
+    assertThat(servicio.getBDDCalibre()).as("Sin metadata.db no hay integración")
         .isEmpty();
   }
 
   @Test
-  void getBDDCalibre_directoriInexistentOSenseConfigurar_retornaBuit() throws IOException {
-    PreferencesService servei = creaServeiInicialitzat();
+  void getBDDCalibre_directorioInexistenteOSinConfigurar_devuelveVacio() throws IOException {
+    PreferencesService servicio = creaServicioInicializado();
 
-    assertThat(servei.getBDDCalibre()).as("Sense configuració no hi ha integració")
+    assertThat(servicio.getBDDCalibre()).as("Sin configuración no hay integración")
         .isEmpty();
 
-    servei.getPreferences()
-        .setProperty(PreferencesService.CALIBRE_HOME_KEY, directoriTemporal.resolve("inexistent")
+    servicio.getPreferences()
+        .setProperty(PreferencesService.CALIBRE_HOME_KEY, directorioTemporal.resolve("inexistente")
             .toString());
-    assertThat(servei.getBDDCalibre()).as("Amb un directori inexistent no hi ha integració")
+    assertThat(servicio.getBDDCalibre()).as("Con un directorio inexistente no hay integración")
         .isEmpty();
   }
 }

@@ -31,22 +31,22 @@ import org.springframework.core.env.Environment;
 import org.springframework.test.util.ReflectionTestUtils;
 
 /**
- * Tests d'integració de {@link EplCSVProcessor} amb fitxers ZIP i de backup
- * reals en un directori temporal (mode superportable).
+ * Tests de integración de {@link EplCSVProcessor} con ficheros ZIP y de backup
+ * reales en un directorio temporal (modo superportable).
  */
 class EplCSVProcessorIT {
 
   private static final String USER_DIR = "user.dir";
-  private static final LocalDateTime DATA_FITXER = LocalDateTime.of(2024, 1, 15, 10, 30, 0);
-  private static final String CAPCALERA = "id,titulo,autor,generos,coleccion,volumen,anyo,sinopsis,paginas,revision,idioma,publicado,estado,"
+  private static final LocalDateTime FECHA_FICHERO = LocalDateTime.of(2024, 1, 15, 10, 30, 0);
+  private static final String CABECERA = "id,titulo,autor,generos,coleccion,volumen,anyo,sinopsis,paginas,revision,idioma,publicado,estado,"
       + "valoracion,votos,magnet,portada\n";
-  private static final String LLIBRE_1 = "\"1\",\"El nombre del viento\",\"Patrick Rothfuss\",\"Fantasía,Novela\",\"Crónica del asesino de reyes\","
-      + "\"1.0\",\"2007\",\"Sinopsi\",\"880\",\"1.0\",\"Español\",\"01-03-2007\",\"Completo\",\"8.5\",\"100\",\"abc\",\"https://i.imgur.com/xyz.jpg\"\n";
-  private static final String LLIBRE_2 = "\"2\",\"Good Omens\",\"Terry Pratchett & Neil Gaiman\",\"Humor\",\"\",\"0\",\"1990\",\"Sinopsi\",\"300\","
+  private static final String LIBRO_1 = "\"1\",\"El nombre del viento\",\"Patrick Rothfuss\",\"Fantasía,Novela\",\"Crónica del asesino de reyes\","
+      + "\"1.0\",\"2007\",\"Sinopsis\",\"880\",\"1.0\",\"Español\",\"01-03-2007\",\"Completo\",\"8.5\",\"100\",\"abc\",\"https://i.imgur.com/xyz.jpg\"\n";
+  private static final String LIBRO_2 = "\"2\",\"Good Omens\",\"Terry Pratchett & Neil Gaiman\",\"Humor\",\"\",\"0\",\"1990\",\"Sinopsis\",\"300\","
       + "\"1.1\",\"Inglés\",\"10-05-1990\",\"Completo\",\"9\",\"50\",\"def, ghi\",\"https://example.org/portada.png\"\n";
 
   @TempDir
-  Path directoriTemporal;
+  Path directorioTemporal;
 
   private String userDirOriginal;
 
@@ -55,7 +55,7 @@ class EplCSVProcessorIT {
   @BeforeEach
   void setUp() {
     userDirOriginal = System.getProperty(USER_DIR);
-    System.setProperty(USER_DIR, directoriTemporal.toString());
+    System.setProperty(USER_DIR, directorioTemporal.toString());
     eplCSVProcessor = new EplCSVProcessor();
     eplCSVProcessor.setEnvironment(mock(Environment.class));
     ReflectionTestUtils.setField(eplCSVProcessor, "superPortable", true);
@@ -66,109 +66,109 @@ class EplCSVProcessorIT {
     System.setProperty(USER_DIR, userDirOriginal);
   }
 
-  private static byte[] creaZip(String contingutCsv) throws IOException {
+  private static byte[] creaZip(String contenidoCsv) throws IOException {
     ByteArrayOutputStream bytes = new ByteArrayOutputStream();
     try (ZipOutputStream zip = new ZipOutputStream(bytes)) {
       ZipEntry entrada = new ZipEntry("csv_full_imgs.csv");
-      entrada.setLastModifiedTime(FileTime.from(DATA_FITXER.atZone(ZoneId.systemDefault())
+      entrada.setLastModifiedTime(FileTime.from(FECHA_FICHERO.atZone(ZoneId.systemDefault())
           .toInstant()));
       zip.putNextEntry(entrada);
-      zip.write(contingutCsv.getBytes(StandardCharsets.UTF_8));
+      zip.write(contenidoCsv.getBytes(StandardCharsets.UTF_8));
       zip.closeEntry();
     }
     return bytes.toByteArray();
   }
 
   @Test
-  void procesarEplCSV_zipValid_retornaLlibresIDataDelFitxer() throws IOException {
-    UpdateSpec updateSpec = eplCSVProcessor.procesarEplCSV(new ByteArrayInputStream(creaZip(CAPCALERA + LLIBRE_1 + LLIBRE_2)));
+  void procesarEplCSV_zipValido_devuelveLibrosYFechaDelFichero() throws IOException {
+    UpdateSpec updateSpec = eplCSVProcessor.procesarEplCSV(new ByteArrayInputStream(creaZip(CABECERA + LIBRO_1 + LIBRO_2)));
 
-    assertThat(updateSpec.isNewData()).as("Les dades processades del ZIP són noves")
+    assertThat(updateSpec.isNewData()).as("Los datos procesados del ZIP son nuevos")
         .isTrue();
-    assertThat(updateSpec.getFechaActualizacion()).as("La data d'actualització ha de ser la del fitxer comprimit")
-        .isEqualTo(DATA_FITXER);
-    assertThat(updateSpec.getLibroCSVs()).as("S'han de llegir tots els llibres saltant la capçalera")
+    assertThat(updateSpec.getFechaActualizacion()).as("La fecha de actualización debe ser la del fichero comprimido")
+        .isEqualTo(FECHA_FICHERO);
+    assertThat(updateSpec.getLibroCSVs()).as("Se deben leer todos los libros saltando la cabecera")
         .hasSize(2);
-    LibroCSV primer = updateSpec.getLibroCSVs()
+    LibroCSV primero = updateSpec.getLibroCSVs()
         .get(0);
-    assertThat(primer.getTitulo()).as("Títol del primer llibre")
+    assertThat(primero.getTitulo()).as("Título del primer libro")
         .isEqualTo("El nombre del viento");
-    assertThat(primer.getGeneros()).as("Gèneres del primer llibre")
+    assertThat(primero.getGeneros()).as("Géneros del primer libro")
         .isEqualTo("Fantasía,Novela");
-    assertThat(primer.getFechaPublicacion()).as("Data de publicació del primer llibre")
+    assertThat(primero.getFechaPublicacion()).as("Fecha de publicación del primer libro")
         .isEqualTo(LocalDate.of(2007, 3, 1));
-    assertThat(primer.getPortada()).as("Portada del primer llibre")
+    assertThat(primero.getPortada()).as("Portada del primer libro")
         .isEqualTo("xyz");
   }
 
   @Test
-  void procesarEplCSV_portadaAmbCometesDobles_corregeixCsvTrencat() throws IOException {
-    String llibreTrencat = LLIBRE_1.replace("xyz.jpg\"", "xyz.jpg\"\"");
+  void procesarEplCSV_portadaConComillasDobles_corrigeCsvRoto() throws IOException {
+    String libroRoto = LIBRO_1.replace("xyz.jpg\"", "xyz.jpg\"\"");
 
-    UpdateSpec updateSpec = eplCSVProcessor.procesarEplCSV(new ByteArrayInputStream(creaZip(CAPCALERA + llibreTrencat + LLIBRE_2)));
+    UpdateSpec updateSpec = eplCSVProcessor.procesarEplCSV(new ByteArrayInputStream(creaZip(CABECERA + libroRoto + LIBRO_2)));
 
-    assertThat(updateSpec.getLibroCSVs()).as("El CSV amb cometes duplicades després de .jpg s'ha de corregir")
+    assertThat(updateSpec.getLibroCSVs()).as("El CSV con comillas duplicadas después de .jpg se debe corregir")
         .hasSize(2);
   }
 
   @Test
-  void procesarEplCSV_entradaNula_retornaEspecificacioBuida() {
-    assertThat(eplCSVProcessor.procesarEplCSV(null)).as("Sense entrada no hi ha dades")
+  void procesarEplCSV_entradaNula_devuelveEspecificacionVacia() {
+    assertThat(eplCSVProcessor.procesarEplCSV(null)).as("Sin entrada no hay datos")
         .isSameAs(UpdateSpec.NO_SPEC);
   }
 
   @Test
-  void procesarEplCSV_entradaNoZip_retornaEspecificacioBuida() {
+  void procesarEplCSV_entradaNoZip_devuelveEspecificacionVacia() {
     UpdateSpec updateSpec = eplCSVProcessor
         .procesarEplCSV(new ByteArrayInputStream("<html>Servidor sobrecargado</html>".getBytes(StandardCharsets.UTF_8)));
 
-    assertThat(updateSpec.isEmpty()).as("Una resposta HTML no ha de produir dades")
+    assertThat(updateSpec.isEmpty()).as("Una respuesta HTML no debe producir datos")
         .isTrue();
   }
 
   @Test
-  void processBackup_despresDeProcessarZip_recuperaLlibresDelBackup() throws IOException {
-    eplCSVProcessor.procesarEplCSV(new ByteArrayInputStream(creaZip(CAPCALERA + LLIBRE_1 + LLIBRE_2)));
+  void processBackup_trasProcesarZip_recuperaLibrosDelBackup() throws IOException {
+    eplCSVProcessor.procesarEplCSV(new ByteArrayInputStream(creaZip(CABECERA + LIBRO_1 + LIBRO_2)));
 
     UpdateSpec backup = eplCSVProcessor.processBackup();
 
-    assertThat(backup.isNewData()).as("Les dades del backup no són noves")
+    assertThat(backup.isNewData()).as("Los datos del backup no son nuevos")
         .isFalse();
     assertThat(backup.getLibroCSVs()).extracting(LibroCSV::getId)
-        .as("El backup ha de contenir els mateixos llibres")
+        .as("El backup debe contener los mismos libros")
         .containsExactly(1, 2);
-    assertThat(backup.getFechaActualizacion()).as("La data del backup ha de ser la del fitxer original")
-        .isEqualTo(DATA_FITXER);
+    assertThat(backup.getFechaActualizacion()).as("La fecha del backup debe ser la del fichero original")
+        .isEqualTo(FECHA_FICHERO);
   }
 
   @Test
-  void processBackup_backupAmbClasseNoPermesa_rebutjaElBackup() throws IOException {
-    Path directoriTmp = Files.createDirectories(directoriTemporal.resolve("tmp"));
+  void processBackup_backupConClaseNoPermitida_rechazaElBackup() throws IOException {
+    Path directorioTmp = Files.createDirectories(directorioTemporal.resolve("tmp"));
     LibroCSV libroCSV = new LibroCSV();
     libroCSV.setId(1);
     libroCSV.setVolumen(BigDecimal.ONE);
-    try (ObjectOutputStream sortida = new ObjectOutputStream(Files.newOutputStream(directoriTmp.resolve("Libros1." + 1L + ".epl_bck")))) {
-      sortida.writeObject(libroCSV);
-      sortida.writeObject(new Date());
+    try (ObjectOutputStream salida = new ObjectOutputStream(Files.newOutputStream(directorioTmp.resolve("Libros1." + 1L + ".epl_bck")))) {
+      salida.writeObject(libroCSV);
+      salida.writeObject(new Date());
     }
 
     UpdateSpec backup = eplCSVProcessor.processBackup();
 
-    assertThat(backup.isEmpty()).as("Un backup amb classes no permeses s'ha de descartar sencer")
+    assertThat(backup.isEmpty()).as("Un backup con clases no permitidas se debe descartar entero")
         .isTrue();
   }
 
   @Test
-  void filtroBackup_classesDelBackup_lesAdmetINoneAltres() {
-    assertThat(EplCSVProcessor.FILTRO_BACKUP.checkInput(new FiltreDeProva(LibroCSV.class))).as("LibroCSV s'ha d'admetre")
+  void filtroBackup_clasesDelBackup_lasAdmiteYNingunaOtra() {
+    assertThat(EplCSVProcessor.FILTRO_BACKUP.checkInput(new FiltroDePrueba(LibroCSV.class))).as("LibroCSV se debe admitir")
         .isEqualTo(ObjectInputFilter.Status.ALLOWED);
-    assertThat(EplCSVProcessor.FILTRO_BACKUP.checkInput(new FiltreDeProva(BigDecimal.class))).as("BigDecimal s'ha d'admetre")
+    assertThat(EplCSVProcessor.FILTRO_BACKUP.checkInput(new FiltroDePrueba(BigDecimal.class))).as("BigDecimal se debe admitir")
         .isEqualTo(ObjectInputFilter.Status.ALLOWED);
-    assertThat(EplCSVProcessor.FILTRO_BACKUP.checkInput(new FiltreDeProva(HashMap.class))).as("Altres classes s'han de rebutjar")
+    assertThat(EplCSVProcessor.FILTRO_BACKUP.checkInput(new FiltroDePrueba(HashMap.class))).as("Otras clases se deben rechazar")
         .isEqualTo(ObjectInputFilter.Status.REJECTED);
   }
 
-  private record FiltreDeProva(Class<?> serialClass) implements ObjectInputFilter.FilterInfo {
+  private record FiltroDePrueba(Class<?> serialClass) implements ObjectInputFilter.FilterInfo {
     @Override
     public long arrayLength() {
       return -1;
@@ -191,25 +191,25 @@ class EplCSVProcessorIT {
   }
 
   @Test
-  void processBackup_senseBackups_retornaEspecificacioBuida() {
-    assertThat(eplCSVProcessor.processBackup()).as("Sense backups no hi ha dades")
+  void processBackup_sinBackups_devuelveEspecificacionVacia() {
+    assertThat(eplCSVProcessor.processBackup()).as("Sin backups no hay datos")
         .isSameAs(UpdateSpec.NO_SPEC);
   }
 
   @Test
-  void updateFromEPLManual_fitxerManualPresent_processaFitxer() throws IOException {
-    Path directoriTmp = Files.createDirectories(directoriTemporal.resolve("tmp"));
-    Files.write(directoriTmp.resolve("epublibre_csv.zip"), creaZip(CAPCALERA + LLIBRE_1));
+  void updateFromEPLManual_ficheroManualPresente_procesaFichero() throws IOException {
+    Path directorioTmp = Files.createDirectories(directorioTemporal.resolve("tmp"));
+    Files.write(directorioTmp.resolve("epublibre_csv.zip"), creaZip(CABECERA + LIBRO_1));
 
     UpdateSpec updateSpec = eplCSVProcessor.updateFromEPLManual();
 
-    assertThat(updateSpec.getLibroCSVs()).as("S'ha de processar la descàrrega manual")
+    assertThat(updateSpec.getLibroCSVs()).as("Se debe procesar la descarga manual")
         .hasSize(1);
   }
 
   @Test
-  void updateFromEPLManual_senseFitxerManual_retornaEspecificacioBuida() {
-    assertThat(eplCSVProcessor.updateFromEPLManual()).as("Sense descàrrega manual no hi ha dades")
+  void updateFromEPLManual_sinFicheroManual_devuelveEspecificacionVacia() {
+    assertThat(eplCSVProcessor.updateFromEPLManual()).as("Sin descarga manual no hay datos")
         .isSameAs(UpdateSpec.NO_SPEC);
   }
 }

@@ -15,11 +15,11 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * Tests unitaris de {@link ProteccioCsrfInterceptor}.
+ * Tests unitarios de {@link ProteccionCsrfInterceptor}.
  */
-class ProteccioCsrfInterceptorTest {
+class ProteccionCsrfInterceptorTest {
 
-  private final ProteccioCsrfInterceptor interceptor = new ProteccioCsrfInterceptor();
+  private final ProteccionCsrfInterceptor interceptor = new ProteccionCsrfInterceptor();
 
   private HttpServletRequest request;
   private HttpServletResponse response;
@@ -32,39 +32,39 @@ class ProteccioCsrfInterceptorTest {
 
   @ParameterizedTest
   @ValueSource(strings = { "GET", "HEAD", "OPTIONS" })
-  void preHandle_metodeSegurSenseCapcalera_permetPeticio(String metode) {
-    when(request.getMethod()).thenReturn(metode);
+  void preHandle_metodoSeguroSinCabecera_permitePeticion(String metodo) {
+    when(request.getMethod()).thenReturn(metodo);
 
-    assertThat(interceptor.preHandle(request, response, new Object())).as("Els mètodes segurs no necessiten la capçalera")
+    assertThat(interceptor.preHandle(request, response, new Object())).as("Los métodos seguros no necesitan la cabecera")
         .isTrue();
     verify(response, never()).setStatus(403);
   }
 
   @ParameterizedTest
   @ValueSource(strings = { "POST", "PUT", "DELETE", "PATCH" })
-  void preHandle_metodeQueModificaSenseCapcalera_rebutjaAmb403(String metode) {
-    when(request.getMethod()).thenReturn(metode);
+  void preHandle_metodoQueModificaSinCabecera_rechazaCon403(String metodo) {
+    when(request.getMethod()).thenReturn(metodo);
 
-    assertThat(interceptor.preHandle(request, response, new Object())).as("Sense capçalera la petició s'ha d'aturar")
+    assertThat(interceptor.preHandle(request, response, new Object())).as("Sin cabecera la petición se debe detener")
         .isFalse();
     verify(response).setStatus(403);
   }
 
   @Test
-  void preHandle_postAmbCapcaleraCorrecta_permetPeticio() {
+  void preHandle_postConCabeceraCorrecta_permitePeticion() {
     when(request.getMethod()).thenReturn("POST");
-    when(request.getHeader(ProteccioCsrfInterceptor.CAPCALERA)).thenReturn(ProteccioCsrfInterceptor.VALOR_ESPERAT);
+    when(request.getHeader(ProteccionCsrfInterceptor.CABECERA)).thenReturn(ProteccionCsrfInterceptor.VALOR_ESPERADO);
 
-    assertThat(interceptor.preHandle(request, response, new Object())).as("Amb la capçalera la petició ha de continuar")
+    assertThat(interceptor.preHandle(request, response, new Object())).as("Con la cabecera la petición debe continuar")
         .isTrue();
   }
 
   @Test
-  void preHandle_postAmbValorIncorrecte_rebutjaAmb403() {
+  void preHandle_postConValorIncorrecto_rechazaCon403() {
     when(request.getMethod()).thenReturn("POST");
-    when(request.getHeader(ProteccioCsrfInterceptor.CAPCALERA)).thenReturn("altre");
+    when(request.getHeader(ProteccionCsrfInterceptor.CABECERA)).thenReturn("otro");
 
-    assertThat(interceptor.preHandle(request, response, new Object())).as("Un valor de capçalera diferent s'ha de rebutjar")
+    assertThat(interceptor.preHandle(request, response, new Object())).as("Un valor de cabecera distinto se debe rechazar")
         .isFalse();
     verify(response).setStatus(403);
   }

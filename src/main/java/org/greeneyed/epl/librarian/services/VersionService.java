@@ -70,11 +70,11 @@ public class VersionService {
   }
 
   /**
-   * Extreu la darrera versió publicada del contingut del README, a partir de la
-   * primera línia {@code * Release X:}.
+   * Extrae la última versión publicada del contenido del README, a partir de la
+   * primera línea {@code * Release X:}.
    *
-   * @param readme contingut del README
-   * @return la versió trobada, o nul si el format no coincideix
+   * @param readme contenido del README
+   * @return la versión encontrada, o nulo si el formato no coincide
    */
   static String extraeVersion(String readme) {
     String version = null;

@@ -24,7 +24,7 @@ import com.googlecode.cqengine.query.simple.All;
 import com.googlecode.cqengine.query.simple.StringContains;
 
 /**
- * Tests unitaris de la construcció de consultes de {@link BusquedaLibro} i
+ * Tests unitarios de la construcción de consultas de {@link BusquedaLibro} y
  * {@link BusquedaElemento}.
  */
 class BusquedaLibroTest {
@@ -49,106 +49,106 @@ class BusquedaLibroTest {
   }
 
   @Test
-  void getQuery_senseFiltres_retornaConsultaTots() {
+  void getQuery_sinFiltros_devuelveConsultaTodos() {
     Query<Libro> query = busqueda(null, null, null, false, null, null).getQuery(preferencesService);
 
-    assertThat(query).as("Sense filtres s'han de retornar tots els llibres")
+    assertThat(query).as("Sin filtros se deben devolver todos los libros")
         .isInstanceOf(All.class);
   }
 
   @Test
-  void getQuery_unFiltre_retornaConsultaSimple() {
+  void getQuery_unFiltro_devuelveConsultaSimple() {
     Query<Libro> query = busqueda("Viento", null, null, false, null, null).getQuery(preferencesService);
 
-    assertThat(query).as("Amb un sol filtre s'ha de retornar una consulta 'contains'")
+    assertThat(query).as("Con un solo filtro se debe devolver una consulta 'contains'")
         .isInstanceOf(StringContains.class);
   }
 
   @Test
-  void getQuery_diversosFiltres_retornaConsultaAnd() {
+  void getQuery_variosFiltros_devuelveConsultaAnd() {
     Query<Libro> query = busqueda("viento", "rothfuss", LocalDate.of(2000, 1, 1), false, Boolean.TRUE, Boolean.TRUE).getQuery(preferencesService);
 
-    assertThat(query).as("Amb diversos filtres s'ha de combinar amb 'and'")
+    assertThat(query).as("Con varios filtros se deben combinar con 'and'")
         .isInstanceOf(And.class);
   }
 
   @ParameterizedTest
   @NullAndEmptySource
   @ValueSource(strings = { "   " })
-  void getPartialQuery_criteriEnBlanc_retornaNul(String criteri) {
-    assertThat(BusquedaLibro.getPartialQuery(criteri, Libro.LIBRO_TITULO)).as("Un criteri en blanc no ha de generar consulta")
+  void getPartialQuery_criterioEnBlanco_devuelveNulo(String criterio) {
+    assertThat(BusquedaLibro.getPartialQuery(criterio, Libro.LIBRO_TITULO)).as("Un criterio en blanco no debe generar consulta")
         .isNull();
   }
 
   @Test
-  void getPartialQuery_criteriAmbAccents_normalitzaCriteri() {
+  void getPartialQuery_criterioConAcentos_normalizaCriterio() {
     Query<Libro> query = BusquedaLibro.getPartialQuery("  Àngel ", Libro.LIBRO_TITULO);
 
-    assertThat(query).as("La consulta ha de fer servir el criteri normalitzat")
+    assertThat(query).as("La consulta debe usar el criterio normalizado")
         .isInstanceOfSatisfying(StringContains.class, contains -> assertThat(contains.getValue()).isEqualTo("angel"));
   }
 
   @Test
-  void getNoEnCalibreQuery_segonsIndicador_retornaConsultaNomesSiEsCert() {
-    assertThat(busqueda(null, null, null, false, null, null).getNoEnCalibreQuery()).as("Indicador nul")
+  void getNoEnCalibreQuery_segunIndicador_devuelveConsultaSoloSiEsCierto() {
+    assertThat(busqueda(null, null, null, false, null, null).getNoEnCalibreQuery()).as("Indicador nulo")
         .isNull();
-    assertThat(busqueda(null, null, null, false, Boolean.FALSE, null).getNoEnCalibreQuery()).as("Indicador fals")
+    assertThat(busqueda(null, null, null, false, Boolean.FALSE, null).getNoEnCalibreQuery()).as("Indicador falso")
         .isNull();
-    assertThat(busqueda(null, null, null, false, Boolean.TRUE, null).getNoEnCalibreQuery()).as("Indicador cert")
+    assertThat(busqueda(null, null, null, false, Boolean.TRUE, null).getNoEnCalibreQuery()).as("Indicador cierto")
         .isNotNull();
   }
 
   @Test
-  void getNoDescartadosQuery_segonsIndicador_retornaConsultaNomesSiEsCert() {
-    assertThat(busqueda(null, null, null, false, null, null).getNoDescartadosQuery()).as("Indicador nul")
+  void getNoDescartadosQuery_segunIndicador_devuelveConsultaSoloSiEsCierto() {
+    assertThat(busqueda(null, null, null, false, null, null).getNoDescartadosQuery()).as("Indicador nulo")
         .isNull();
-    assertThat(busqueda(null, null, null, false, null, Boolean.TRUE).getNoDescartadosQuery()).as("Indicador cert")
+    assertThat(busqueda(null, null, null, false, null, Boolean.TRUE).getNoDescartadosQuery()).as("Indicador cierto")
         .isNotNull();
   }
 
   @Test
-  void getAutoresFavoritosQuery_senseAutorsPreferits_retornaNul() {
+  void getAutoresFavoritosQuery_sinAutoresPreferidos_devuelveNulo() {
     when(preferencesService.canAplyAutoresFavoritos()).thenReturn(false);
 
     assertThat(busqueda(null, null, null, true, null, null).getAutoresFavoritosQuery(preferencesService))
-        .as("Sense autors preferits no s'ha d'aplicar el filtre")
+        .as("Sin autores preferidos no se debe aplicar el filtro")
         .isNull();
   }
 
   @Test
-  void getAutoresFavoritosQuery_ambPreferitsPeroSenseMarcar_retornaNul() {
+  void getAutoresFavoritosQuery_conPreferidosPeroSinMarcar_devuelveNulo() {
     when(preferencesService.canAplyAutoresFavoritos()).thenReturn(true);
 
     assertThat(busqueda(null, null, null, false, null, null).getAutoresFavoritosQuery(preferencesService))
-        .as("Si no es demana filtrar per favorits no s'ha d'aplicar el filtre")
+        .as("Si no se pide filtrar por favoritos no se debe aplicar el filtro")
         .isNull();
   }
 
   @Test
-  void getQueryOptions_segonsOrdre_retornaOpcionsCorresponents() {
-    assertThat(busqueda(null, null, null, false, null, null).getQueryOptions()).as("Ordre ascendent")
+  void getQueryOptions_segunOrden_devuelveOpcionesCorrespondientes() {
+    assertThat(busqueda(null, null, null, false, null, null).getQueryOptions()).as("Orden ascendente")
         .isSameAs(BOOK_ORDERING.POR_TITULO.getQueryOptionsAscending());
-    BusquedaLibro invers = new BusquedaLibro(bibliotecaService, 1, 10, BOOK_ORDERING.POR_TITULO, true, null, null, null, null, null, null, false,
+    BusquedaLibro inverso = new BusquedaLibro(bibliotecaService, 1, 10, BOOK_ORDERING.POR_TITULO, true, null, null, null, null, null, null, false,
         false, false, null, null);
-    assertThat(invers.getQueryOptions()).as("Ordre descendent")
+    assertThat(inverso.getQueryOptions()).as("Orden descendente")
         .isSameAs(BOOK_ORDERING.POR_TITULO.getQueryOptionsDescending());
   }
 
   @Test
-  void getQuery_busquedaElementSenseFiltre_retornaConsultaTots() {
+  void getQuery_busquedaElementoSinFiltro_devuelveConsultaTodos() {
     BusquedaElemento<Autor> busqueda = new BusquedaElemento<>(1, 10, AUTOR_ORDERING.POR_AUTOR, false, false, " ");
 
-    assertThat(busqueda.getQuery()).as("Sense filtre s'han de retornar tots els elements")
+    assertThat(busqueda.getQuery()).as("Sin filtro se deben devolver todos los elementos")
         .isInstanceOf(All.class);
   }
 
   @Test
-  void getQuery_busquedaElementAmbFiltre_retornaConsultaContains() {
+  void getQuery_busquedaElementoConFiltro_devuelveConsultaContains() {
     BusquedaElemento<Autor> busqueda = new BusquedaElemento<>(1, 10, AUTOR_ORDERING.POR_LIBROS, true, false, "Mercè");
 
-    assertThat(busqueda.getQuery()).as("Amb filtre s'ha de retornar una consulta 'contains'")
+    assertThat(busqueda.getQuery()).as("Con filtro se debe devolver una consulta 'contains'")
         .isInstanceOf(StringContains.class);
-    assertThat(busqueda.getQueryOptions()).as("Ordre descendent per llibres")
+    assertThat(busqueda.getQueryOptions()).as("Orden descendente por libros")
         .isSameAs(AUTOR_ORDERING.POR_LIBROS.getQueryOptionsDescending());
   }
 }

@@ -23,13 +23,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 /**
- * Tests unitaris de {@link PreferencesAPIController}.
+ * Tests unitarios de {@link PreferencesAPIController}.
  */
 @ExtendWith(MockitoExtension.class)
 class PreferencesAPIControllerTest {
 
-  private static final LocalDate DATA = LocalDate.of(2023, 5, 17);
-  private static final long DATA_MILLIS = DATA.atStartOfDay(ZoneId.systemDefault())
+  private static final LocalDate FECHA = LocalDate.of(2023, 5, 17);
+  private static final long FECHA_MILLIS = FECHA.atStartOfDay(ZoneId.systemDefault())
       .toInstant()
       .toEpochMilli();
 
@@ -47,46 +47,46 @@ class PreferencesAPIControllerTest {
   }
 
   @Test
-  void valoresPorDefecto_preferenciesCarregades_retornaValorsDelServei() {
-    ValoresPorDefecto valors = new ValoresPorDefecto(true, false, null, true, false);
-    when(preferencesService.getValoresPorDefecto()).thenReturn(valors);
+  void valoresPorDefecto_preferenciasCargadas_devuelveValoresDelServicio() {
+    ValoresPorDefecto valores = new ValoresPorDefecto(true, false, null, true, false);
+    when(preferencesService.getValoresPorDefecto()).thenReturn(valores);
 
     assertThat(controller.valoresPorDefecto()
-        .getBody()).as("Els valors per defecte han de venir del servei")
-        .isSameAs(valors);
+        .getBody()).as("Los valores por defecto deben venir del servicio")
+        .isSameAs(valores);
   }
 
   @Test
-  void fechaBase_dataDefinida_retornaMilisegonsIniciDelDia() {
-    when(preferencesService.getFechaBase()).thenReturn(Optional.of(DATA));
+  void fechaBase_fechaDefinida_devuelveMilisegundosInicioDelDia() {
+    when(preferencesService.getFechaBase()).thenReturn(Optional.of(FECHA));
 
-    ResponseEntity<Long> resposta = controller.fechaBase();
+    ResponseEntity<Long> respuesta = controller.fechaBase();
 
-    assertThat(resposta.getBody()).as("La data s'ha de retornar en mil·lisegons a l'inici del dia")
-        .isEqualTo(DATA_MILLIS);
+    assertThat(respuesta.getBody()).as("La fecha se debe devolver en milisegundos al inicio del día")
+        .isEqualTo(FECHA_MILLIS);
   }
 
   @Test
-  void fechaBase_senseData_retornaOkSenseCos() {
+  void fechaBase_sinFecha_devuelveOkSinCuerpo() {
     when(preferencesService.getFechaBase()).thenReturn(Optional.empty());
 
-    ResponseEntity<Long> resposta = controller.fechaBase();
+    ResponseEntity<Long> respuesta = controller.fechaBase();
 
-    assertThat(resposta.getStatusCode()).as("Sense data la resposta és OK")
+    assertThat(respuesta.getStatusCode()).as("Sin fecha la respuesta es OK")
         .isEqualTo(HttpStatus.OK);
-    assertThat(resposta.getBody()).as("Sense data no hi ha cos")
+    assertThat(respuesta.getBody()).as("Sin fecha no hay cuerpo")
         .isNull();
   }
 
   @Test
-  void guardarFechaBase_milisegons_desaDataLocal() {
-    controller.guardarFechaBase(DATA_MILLIS);
+  void guardarFechaBase_milisegundos_guardaFechaLocal() {
+    controller.guardarFechaBase(FECHA_MILLIS);
 
-    verify(preferencesService).setFechaBase(DATA);
+    verify(preferencesService).setFechaBase(FECHA);
   }
 
   @Test
-  void descartarLibro_llibreDescartat_actualitzaPreferenciesIBiblioteca() {
+  void descartarLibro_libroDescartado_actualizaPreferenciasYBiblioteca() {
     controller.descartarLibro(42, true);
 
     verify(preferencesService).setDescarte(42, true);
@@ -94,42 +94,42 @@ class PreferencesAPIControllerTest {
   }
 
   @Test
-  void guardarAutoresFavoritos_canvis_desaPreferenciesIDespresActualitzaBiblioteca() {
-    Set<String> afegir = Set.of("A");
+  void guardarAutoresFavoritos_cambios_guardaPreferenciasYDespuesActualizaBiblioteca() {
+    Set<String> anadir = Set.of("A");
     Set<String> eliminar = Set.of("B");
-    Set<String> resultat = Set.of("A", "C");
-    when(preferencesService.getAutoresPreferidos()).thenReturn(resultat);
+    Set<String> resultado = Set.of("A", "C");
+    when(preferencesService.getAutoresPreferidos()).thenReturn(resultado);
 
-    ResponseEntity<String> resposta = controller.guardarAutoresFavoritos(afegir, eliminar);
+    ResponseEntity<String> respuesta = controller.guardarAutoresFavoritos(anadir, eliminar);
 
-    InOrder ordre = inOrder(preferencesService, bibliotecaService);
-    ordre.verify(preferencesService)
-        .actualizarAutoresPreferidos(afegir, eliminar);
-    ordre.verify(bibliotecaService)
-        .actualizaAutoresPreferidos(resultat);
-    assertThat(resposta.getBody()).as("Cos de la resposta")
+    InOrder orden = inOrder(preferencesService, bibliotecaService);
+    orden.verify(preferencesService)
+        .actualizarAutoresPreferidos(anadir, eliminar);
+    orden.verify(bibliotecaService)
+        .actualizaAutoresPreferidos(resultado);
+    assertThat(respuesta.getBody()).as("Cuerpo de la respuesta")
         .isEqualTo("OK");
   }
 
   @Test
-  void guardarIdiomasFavoritos_canvis_desaPreferenciesIActualitzaBiblioteca() {
-    Set<String> resultat = Set.of("Catalán");
-    when(preferencesService.getIdiomasPreferidos()).thenReturn(resultat);
+  void guardarIdiomasFavoritos_cambios_guardaPreferenciasYActualizaBiblioteca() {
+    Set<String> resultado = Set.of("Catalán");
+    when(preferencesService.getIdiomasPreferidos()).thenReturn(resultado);
 
     controller.guardarIdiomasFavoritos(Set.of("Catalán"), Set.of());
 
     verify(preferencesService).actualizarIdiomasPreferidos(Set.of("Catalán"), Set.of());
-    verify(bibliotecaService).actualizaIdiomasFavoritos(resultat);
+    verify(bibliotecaService).actualizaIdiomasFavoritos(resultado);
   }
 
   @Test
-  void guardarGenerosFavoritos_canvis_desaPreferenciesIActualitzaBiblioteca() {
-    Set<String> resultat = Set.of("Humor");
-    when(preferencesService.getGenerosPreferidos()).thenReturn(resultat);
+  void guardarGenerosFavoritos_cambios_guardaPreferenciasYActualizaBiblioteca() {
+    Set<String> resultado = Set.of("Humor");
+    when(preferencesService.getGenerosPreferidos()).thenReturn(resultado);
 
     controller.guardarGenerosFavoritos(Set.of("Humor"), Set.of("Drama"));
 
     verify(preferencesService).actualizarGenerosPreferidos(Set.of("Humor"), Set.of("Drama"));
-    verify(bibliotecaService).actualizaGenerosFavoritos(resultat);
+    verify(bibliotecaService).actualizaGenerosFavoritos(resultado);
   }
 }

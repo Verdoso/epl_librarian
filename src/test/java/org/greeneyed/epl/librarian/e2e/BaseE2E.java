@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.regex.Pattern;
 
-import org.greeneyed.epl.librarian.e2e.pagines.PaginaPrincipal;
+import org.greeneyed.epl.librarian.e2e.paginas.PaginaPrincipal;
 import org.greeneyed.epl.librarian.services.BibliotecaService;
 import org.greeneyed.epl.librarian.services.PreferencesService;
 import org.junit.jupiter.api.BeforeAll;
@@ -29,14 +29,13 @@ import com.microsoft.playwright.Request;
 import com.microsoft.playwright.Route;
 
 /**
- * Base dels tests e2e: arrenca l'aplicació real en un port aleatori amb la
- * biblioteca de prova i obre la interfície en un navegador controlat per
+ * Base de los tests e2e: arranca la aplicación real en un puerto aleatorio con
+ * la biblioteca de prueba y abre la interfaz en un navegador controlado por
  * Playwright.
  * <p>
- * Els tests interactuen amb la interfície a través dels objectes de pàgina de
- * {@link org.greeneyed.epl.librarian.e2e.pagines}, de manera que una migració
- * del frontend només hauria d'obligar a adaptar aquests objectes i no els
- * tests.
+ * Los tests interactúan con la interfaz a través de los objetos de página de
+ * {@link org.greeneyed.epl.librarian.e2e.paginas}, de manera que una migración
+ * del frontend solo debería obligar a adaptar esos objetos y no los tests.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = { "superportable=true" })
 @ActiveProfiles("test")
@@ -50,7 +49,7 @@ public abstract class BaseE2E {
   static final NavegadorExtension NAVEGADOR = new NavegadorExtension();
 
   @LocalServerPort
-  private int port;
+  private int puerto;
 
   @Autowired
   private PreferencesService preferencesService;
@@ -58,149 +57,151 @@ public abstract class BaseE2E {
   @Autowired
   private BibliotecaService bibliotecaService;
 
-  private EstatAplicacioE2E estat;
+  private EstadoAplicacionE2E estado;
 
   @BeforeAll
-  static void comprovaFrontendCompilat() {
+  static void compruebaFrontendCompilado() {
     assertThat(new ClassPathResource(BUNDLE_FRONTEND).exists())
-        .as("No es troba %s: cal compilar el frontend abans dels tests e2e (mvn -Pe2e verify ho fa automàticament)", BUNDLE_FRONTEND)
+        .as("No se encuentra %s: hay que compilar el frontend antes de los tests e2e (mvn -Pe2e verify lo hace automáticamente)", BUNDLE_FRONTEND)
         .isTrue();
   }
 
   @BeforeEach
-  void restableixEstat() {
-    estat = new EstatAplicacioE2E(preferencesService, bibliotecaService);
-    estat.restableix();
+  void restableceEstado() {
+    estado = new EstadoAplicacionE2E(preferencesService, bibliotecaService);
+    estado.restablece();
   }
 
   /**
-   * Retorna l'estat de l'aplicació, per preparar preferències abans d'obrir la
-   * interfície.
+   * Devuelve el estado de la aplicación, para preparar preferencias antes de
+   * abrir la interfaz.
    *
-   * @return estat de l'aplicació del test en curs
+   * @return estado de la aplicación del test en curso
    */
-  protected EstatAplicacioE2E estat() {
-    return estat;
+  protected EstadoAplicacionE2E estado() {
+    return estado;
   }
 
   /**
-   * Retorna el servei de preferències, per comprovar què ha desat la interfície.
+   * Devuelve el servicio de preferencias, para comprobar qué ha guardado la
+   * interfaz.
    *
-   * @return servei de preferències de l'aplicació arrencada
+   * @return servicio de preferencias de la aplicación arrancada
    */
-  protected PreferencesService preferencies() {
+  protected PreferencesService preferencias() {
     return preferencesService;
   }
 
   /**
-   * Retorna la pàgina del navegador del test en curs, per a casos que els
-   * objectes de pàgina no cobreixen (p. ex. interceptar peticions).
+   * Devuelve la página del navegador del test en curso, para casos que los
+   * objetos de página no cubren (p. ej. interceptar peticiones).
    *
-   * @return pàgina de Playwright
+   * @return página de Playwright
    */
   protected Page pagina() {
     return NAVEGADOR.getPagina();
   }
 
   /**
-   * Retorna l'URL base del servidor arrencat per al test.
+   * Devuelve la URL base del servidor arrancado para el test.
    *
-   * @return URL amb esquema, host i port, sense barra final
+   * @return URL con esquema, host y puerto, sin barra final
    */
   protected String urlBase() {
-    return "http://localhost:" + port;
+    return "http://localhost:" + puerto;
   }
 
   /**
-   * Obre la pàgina principal de l'aplicació i espera que la interfície estigui
-   * carregada.
+   * Abre la página principal de la aplicación y espera a que la interfaz esté
+   * cargada.
    *
-   * @return objecte de pàgina de la pantalla principal
+   * @return objeto de página de la pantalla principal
    */
-  protected PaginaPrincipal obreAplicacio() {
-    return PaginaPrincipal.obre(pagina(), urlBase());
+  protected PaginaPrincipal abreAplicacion() {
+    return PaginaPrincipal.abre(pagina(), urlBase());
   }
 
   /**
-   * Modifica la resposta real del sumari amb els valors indicats, per provar
-   * opcions que depenen de la configuració (integració amb Calibre, recàrrega des
-   * d'ePubLibre, miniatures o versions). Cal cridar-lo abans d'obrir l'aplicació.
+   * Modifica la respuesta real del sumario con los valores indicados, para probar
+   * opciones que dependen de la configuración (integración con Calibre, recarga
+   * desde ePubLibre, miniaturas o versiones). Hay que llamarlo antes de abrir la
+   * aplicación.
    *
-   * @param canvis camps del sumari i valors que els substitueixen
+   * @param cambios campos del sumario y valores que los sustituyen
    */
-  protected void modificaSumari(Map<String, Object> canvis) {
+  protected void modificaSumario(Map<String, Object> cambios) {
     pagina().route("**/librarian/sumario", ruta -> {
-      APIResponse resposta = ruta.fetch();
+      APIResponse respuesta = ruta.fetch();
       try {
-        Map<String, Object> sumari = JSON.readValue(resposta.body(), new TypeReference<Map<String, Object>>() {
+        Map<String, Object> sumario = JSON.readValue(respuesta.body(), new TypeReference<Map<String, Object>>() {
         });
-        sumari.putAll(canvis);
-        ruta.fulfill(new Route.FulfillOptions().setResponse(resposta)
-            .setBody(JSON.writeValueAsString(sumari)));
+        sumario.putAll(cambios);
+        ruta.fulfill(new Route.FulfillOptions().setResponse(respuesta)
+            .setBody(JSON.writeValueAsString(sumario)));
       } catch (IOException e) {
-        throw new UncheckedIOException("No s'ha pogut modificar el sumari", e);
+        throw new UncheckedIOException("No se ha podido modificar el sumario", e);
       }
     });
   }
 
   /**
-   * Intercepta les peticions a una ruta i hi respon amb l'estat indicat sense
-   * arribar al servidor, per provar accions amb efectes no desitjats en un test
-   * (tancar l'aplicació, descarregar d'ePubLibre) o respostes d'error.
+   * Intercepta las peticiones a una ruta y responde con el estado indicado sin
+   * llegar al servidor, para probar acciones con efectos no deseados en un test
+   * (cerrar la aplicación, descargar de ePubLibre) o respuestas de error.
    *
-   * @param patro patró glob de l'URL
-   * @param estat codi d'estat HTTP de la resposta
-   * @return llista, que s'omple a mesura que arriben, de les peticions
-   *         interceptades
+   * @param patron patrón glob de la URL
+   * @param estado código de estado HTTP de la respuesta
+   * @return lista, que se llena a medida que llegan, de las peticiones
+   *         interceptadas
    */
-  protected List<Request> simulaResposta(String patro,
-      int estat) {
-    List<Request> peticions = new CopyOnWriteArrayList<>();
-    pagina().route(patro, ruta -> {
-      peticions.add(ruta.request());
-      ruta.fulfill(new Route.FulfillOptions().setStatus(estat)
+  protected List<Request> simulaRespuesta(String patron,
+      int estado) {
+    List<Request> peticiones = new CopyOnWriteArrayList<>();
+    pagina().route(patron, ruta -> {
+      peticiones.add(ruta.request());
+      ruta.fulfill(new Route.FulfillOptions().setStatus(estado)
           .setBody("OK"));
     });
-    return peticions;
+    return peticiones;
   }
 
   /**
-   * Registra les peticions a una ruta, que continuen cap al servidor.
+   * Registra las peticiones a una ruta, que continúan hacia el servidor.
    *
-   * @param patro patró glob de l'URL
-   * @return llista, que s'omple a mesura que arriben, de les peticions
-   *         registrades
+   * @param patron patrón glob de la URL
+   * @return lista, que se llena a medida que llegan, de las peticiones
+   *         registradas
    */
-  protected List<Request> registraPeticions(String patro) {
-    List<Request> peticions = new CopyOnWriteArrayList<>();
-    pagina().onRequest(peticio -> {
-      if (peticio.url()
-          .matches(globARegex(patro))) {
-        peticions.add(peticio);
+  protected List<Request> registraPeticiones(String patron) {
+    List<Request> peticiones = new CopyOnWriteArrayList<>();
+    pagina().onRequest(peticion -> {
+      if (peticion.url()
+          .matches(globARegex(patron))) {
+        peticiones.add(peticion);
       }
     });
-    return peticions;
+    return peticiones;
   }
 
   /**
-   * Comprova que s'ha enviat una única petició POST amb la capçalera que exigeix
-   * la protecció CSRF del servidor.
+   * Comprueba que se ha enviado una única petición POST con la cabecera que exige
+   * la protección CSRF del servidor.
    *
-   * @param peticions peticions interceptades o registrades
+   * @param peticiones peticiones interceptadas o registradas
    */
-  protected static void comprovaPostAmbCapcaleraCsrf(List<Request> peticions) {
-    assertThat(peticions).as("S'ha d'enviar una única petició POST amb la capçalera de protecció CSRF")
+  protected static void compruebaPostConCabeceraCsrf(List<Request> peticiones) {
+    assertThat(peticiones).as("Se debe enviar una única petición POST con la cabecera de protección CSRF")
         .singleElement()
-        .satisfies(peticio -> {
-          assertThat(peticio.method()).as("Mètode HTTP")
+        .satisfies(peticion -> {
+          assertThat(peticion.method()).as("Método HTTP")
               .isEqualTo("POST");
-          assertThat(peticio.headerValue("x-requested-with")).as("Capçalera X-Requested-With")
+          assertThat(peticion.headerValue("x-requested-with")).as("Cabecera X-Requested-With")
               .isEqualTo("XMLHttpRequest");
         });
   }
 
-  private static String globARegex(String patro) {
-    return Pattern.quote(patro)
+  private static String globARegex(String patron) {
+    return Pattern.quote(patron)
         .replace("**", "\\E.*\\Q");
   }
 }

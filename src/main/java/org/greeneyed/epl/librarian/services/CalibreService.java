@@ -163,14 +163,15 @@ public class CalibreService {
   }
 
   /**
-   * Recorre els llibres de Calibre i retorna els identificadors d'EPL dels que hi
-   * són, ja sigui per l'identificador desat o cercant-los per títol, autors i
-   * idioma. Si Calibre és en mode actualització, desa l'identificador dels
-   * llibres trobats amb una única coincidència.
+   * Recorre los libros de Calibre y devuelve los identificadores de EPL de los
+   * que están, ya sea por el identificador guardado o buscándolos por título,
+   * autores e idioma. Si Calibre está en modo actualización, guarda el
+   * identificador de los libros encontrados con una única coincidencia.
    *
-   * @param searchAndUpdateAction cerca que, donat títol, autors i idioma, retorna
-   *                              els identificadors d'EPL coincidents o nul
-   * @return identificadors d'EPL dels llibres presents a Calibre
+   * @param searchAndUpdateAction búsqueda que, dados título, autores e idioma,
+   *                              devuelve los identificadores de EPL coincidentes
+   *                              o nulo
+   * @return identificadores de EPL de los libros presentes en Calibre
    */
   public Set<Integer> updateLibros(TriFunction<String, String, CALIBRE_LANGUAGE, List<Integer>> searchAndUpdateAction) {
     Set<Integer> inCalibre = new HashSet<>();
@@ -214,8 +215,7 @@ public class CalibreService {
             if (ids != null) {
               inCalibre.addAll(ids);
               if (ids.size() > 1) {
-                log.warn("El llibre {} ({}) de Calibre coincideix amb diversos llibres d'EPL {}: no se'n desa l'identificador", titulo, calibreId,
-                    ids);
+                log.warn("El libro {} ({}) de Calibre coincide con varios libros de EPL {}: no se guarda su identificador", titulo, calibreId, ids);
               } else if (preferencesService.isUpdatingCalibre()) {
                 Integer detectedEplId = ids.get(0);
                 try {
@@ -232,7 +232,7 @@ public class CalibreService {
           }
         }
         if (!idiomasDesconocidos.isEmpty()) {
-          log.warn("Idiomes de Calibre no reconeguts, notifica'ls i els afegirem a la llista: {}", idiomasDesconocidos);
+          log.warn("Idiomas de Calibre no reconocidos, notifícalos y los añadiremos a la lista: {}", idiomasDesconocidos);
         }
         if (needsToInsert) {
           try {
@@ -243,7 +243,7 @@ public class CalibreService {
         }
       } catch (Exception e) {
         log.error("Error comprobando libros en base de datos de Calibre: {}", e.getMessage());
-        log.debug("Error detallat", e);
+        log.debug("Error detallado", e);
       }
     }
     return inCalibre;

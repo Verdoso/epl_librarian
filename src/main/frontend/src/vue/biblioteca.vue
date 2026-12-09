@@ -119,7 +119,7 @@
         <template v-slot:header="{ column }">
           {{ column.label }}
           <br/>
-          <!-- .stop: el clic als interruptors de les capçaleres no ha d'ordenar la columna -->
+          <!-- .stop: el clic en los interruptores de las cabeceras no debe ordenar la columna -->
           <b-tooltip class="onlyFilter" @click.stop :label="soloAutoresFavoritos?'Click para todos los autores':'Click para solo autores favoritos'" position="is-left" dashed>
             <b-switch v-model="soloAutoresFavoritos" @update:model-value="cambioAutoresFavoritos()" />          
           </b-tooltip>
@@ -520,7 +520,7 @@ export default {
       this.guardarFechaBase();
     },
     cambioPorPagina() {
-      // Amb una altra mida de pàgina, la pàgina actual pot quedar fora de rang
+      // Con otro tamaño de página, la página actual puede quedar fuera de rango
       this.page = 1;
       this.loadAsyncData();
     },

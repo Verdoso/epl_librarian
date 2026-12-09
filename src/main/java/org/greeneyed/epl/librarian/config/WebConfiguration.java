@@ -12,37 +12,37 @@ import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
- * Configuració web de l'aplicació.
+ * Configuración web de la aplicación.
  */
 @Configuration
 public class WebConfiguration implements WebMvcConfigurer {
 
   /**
-   * Registra la protecció contra peticions creuades per a tota l'API de
-   * l'aplicació.
+   * Registra el filtro de validación de la cabecera {@code Host} para todas las
+   * peticiones, antes de cualquier otro filtro.
    *
-   * @param registry registre d'interceptors de Spring MVC
-   */
-  /**
-   * Registra el filtre de validació de la capçalera {@code Host} per a totes les
-   * peticions, abans de qualsevol altre filtre.
-   *
-   * @param hostsPermesos hosts admesos, de la propietat
-   *                      {@code librarian.hosts-permesos}
-   * @return registre del filtre
+   * @param hostsPermitidos hosts admitidos, de la propiedad
+   *                        {@code librarian.hosts-permitidos}
+   * @return registro del filtro
    */
   @Bean
-  public FilterRegistrationBean<ValidacioHostFilter> validacioHostFilter(
-      @Value("${librarian.hosts-permesos:localhost,127.0.0.1,[::1]}") List<String> hostsPermesos) {
-    FilterRegistrationBean<ValidacioHostFilter> registre = new FilterRegistrationBean<>(new ValidacioHostFilter(hostsPermesos));
-    registre.addUrlPatterns("/*");
-    registre.setOrder(Ordered.HIGHEST_PRECEDENCE);
-    return registre;
+  public FilterRegistrationBean<ValidacionHostFilter> validacionHostFilter(
+      @Value("${librarian.hosts-permitidos:localhost,127.0.0.1,[::1]}") List<String> hostsPermitidos) {
+    FilterRegistrationBean<ValidacionHostFilter> registro = new FilterRegistrationBean<>(new ValidacionHostFilter(hostsPermitidos));
+    registro.addUrlPatterns("/*");
+    registro.setOrder(Ordered.HIGHEST_PRECEDENCE);
+    return registro;
   }
 
+  /**
+   * Registra la protección contra peticiones cruzadas para toda la API de la
+   * aplicación.
+   *
+   * @param registry registro de interceptores de Spring MVC
+   */
   @Override
   public void addInterceptors(@NonNull InterceptorRegistry registry) {
-    registry.addInterceptor(new ProteccioCsrfInterceptor())
+    registry.addInterceptor(new ProteccionCsrfInterceptor())
         .addPathPatterns("/librarian/**");
   }
 }

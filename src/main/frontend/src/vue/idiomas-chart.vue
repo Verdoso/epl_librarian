@@ -144,13 +144,13 @@ export default {
       let url = this.calibre ? 'top_idiomas_propios' : '/librarian/idiomas';
       axios.get(`${url}?${params}`)
         .then(({ data }) => {
-          // vue-chartjs només redibuixa el gràfic si rep un objecte de dades nou
-          const resultats = data.results;
+          // vue-chartjs solo redibuja el gráfico si recibe un objeto de datos nuevo
+          const resultados = data.results;
           this.chartData = {
-            labels: resultats.map(item => item.nombre),
+            labels: resultados.map(item => item.nombre),
             datasets: [{
-              data: resultats.map(item => item.libros),
-              backgroundColor: resultats.map(item => colorHash.hex(item.nombre))
+              data: resultados.map(item => item.libros),
+              backgroundColor: resultados.map(item => colorHash.hex(item.nombre))
             }]
           };
         })

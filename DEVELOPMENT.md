@@ -52,14 +52,14 @@ Para ver el navegador mientras se ejecutan, se añade `-De2e.headless=false` y, 
 
 Algunos detalles a tener en cuenta:
 
-* **Aislamiento:** se ejecutan con `target/e2e` como directorio de trabajo, así que no tocan las preferencias del usuario. Antes de cada test se restablecen las preferencias y se vuelve a cargar la biblioteca de prueba (`DadesProvaE2E`).
+* **Aislamiento:** se ejecutan con `target/e2e` como directorio de trabajo, así que no tocan las preferencias del usuario. Antes de cada test se restablecen las preferencias y se vuelve a cargar la biblioteca de prueba (`DatosPruebaE2E`).
 * **Sin Internet:** el navegador bloquea cualquier petición que no vaya al servidor local. Las acciones con efectos externos (cerrar la aplicación, sincronizar con Calibre, recargar desde ePubLibre) se prueban simulando la respuesta del servidor.
 * **Fallos:** si un test falla, en `target/e2e-traces` quedan una captura de pantalla y la traza de Playwright. Al empezar cada ejecución se borran las capturas, trazas y resultados de la anterior (`target/failsafe-reports-e2e`), para que un fallo antiguo no haga fallar la siguiente ejecución. La traza se puede abrir en https://trace.playwright.dev (se procesa en el propio navegador) o con `mvn exec:java -Dexec.classpathScope=test -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="show-trace target/e2e-traces/<test>.zip"`.
 * **Errores JavaScript:** un test también falla si la página lanza una excepción JavaScript no controlada.
 
 ### Migración del frontend
 
-Los tests no usan selectores directamente: pasan por los objetos de página de `e2e/pagines` (`PaginaPrincipal`, `SeccioBiblioteca`, `SeccioElements`, `SeccioGrafics`, `Taula`...). Los selectores que dependen de Buefy están concentrados en esas clases, así que al migrar la interfaz debería bastar con adaptarlas y volver a pasar los tests.
+Los tests no usan selectores directamente: pasan por los objetos de página de `e2e/paginas` (`PaginaPrincipal`, `SeccionBiblioteca`, `SeccionElementos`, `SeccionGraficos`, `Tabla`...). Los selectores que dependen de Buefy están concentrados en esas clases, así que al migrar la interfaz debería bastar con adaptarlas y volver a pasar los tests.
 
 Los tests describen el comportamiento actual, peculiaridades incluidas, que se explican en el Javadoc de cada test.
 
