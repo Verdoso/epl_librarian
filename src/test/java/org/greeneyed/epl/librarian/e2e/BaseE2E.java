@@ -2,8 +2,6 @@ package org.greeneyed.epl.librarian.e2e;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -21,8 +19,8 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.test.context.ActiveProfiles;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import com.microsoft.playwright.APIResponse;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Request;
@@ -132,15 +130,11 @@ public abstract class BaseE2E {
   protected void modificaSumario(Map<String, Object> cambios) {
     pagina().route("**/librarian/sumario", ruta -> {
       APIResponse respuesta = ruta.fetch();
-      try {
-        Map<String, Object> sumario = JSON.readValue(respuesta.body(), new TypeReference<Map<String, Object>>() {
-        });
-        sumario.putAll(cambios);
-        ruta.fulfill(new Route.FulfillOptions().setResponse(respuesta)
-            .setBody(JSON.writeValueAsString(sumario)));
-      } catch (IOException e) {
-        throw new UncheckedIOException("No se ha podido modificar el sumario", e);
-      }
+      Map<String, Object> sumario = JSON.readValue(respuesta.body(), new TypeReference<Map<String, Object>>() {
+      });
+      sumario.putAll(cambios);
+      ruta.fulfill(new Route.FulfillOptions().setResponse(respuesta)
+          .setBody(JSON.writeValueAsString(sumario)));
     });
   }
 
