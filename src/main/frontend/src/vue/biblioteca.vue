@@ -111,6 +111,7 @@
           />
         </template>
         <template  v-slot="props">
+          <filtro-coleccion :coleccion="props.row.coleccion" @filtrar="filtraColeccion"></filtro-coleccion>
           {{ props.row.coleccionCompleta }}
         </template>
       </b-table-column>
@@ -504,6 +505,11 @@ export default {
     clearColeccionFilter(props) {
       props.filters[props.column.field] = '';
       this.$store.commit("changeColeccionFilter", "");
+    },
+    filtraColeccion(coleccion) {
+      // Con el filtro, la página actual puede quedar fuera de rango
+      this.page = 1;
+      this.$refs.table.filters['POR_COLECCION'] = coleccion;
     },
     clearIdiomaFilter(props) {
       props.filters[props.column.field] = '';

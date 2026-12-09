@@ -102,14 +102,22 @@ public class Tabla {
   }
 
   /**
+   * Devuelve los campos de filtro de la tabla, en el orden de las columnas.
+   *
+   * @return localizador de los campos
+   */
+  public Locator filtros() {
+    return raiz.locator("table > thead input[type='text']");
+  }
+
+  /**
    * Devuelve el primer campo de filtro de la tabla, para tablas con un solo
    * filtro sin texto de ayuda.
    *
    * @return localizador del campo
    */
   public Locator primerFiltro() {
-    return raiz.locator("table > thead input[type='text']")
-        .first();
+    return filtros().first();
   }
 
   /**

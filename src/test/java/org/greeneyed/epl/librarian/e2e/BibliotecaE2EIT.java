@@ -259,6 +259,24 @@ class BibliotecaE2EIT extends BaseE2E {
   }
 
   @Test
+  void filtro_clicBotonColeccion_escribeColeccionEnFiltroYMuestraSoloSusLibros() {
+    SeccionBiblioteca biblioteca = abreBiblioteca();
+
+    biblioteca.filtraPorColeccionDe("El mesías de Dune");
+
+    assertThat(biblioteca.filtro(ColumnaLibros.COLECCION)).hasValue("Dune");
+    assertThat(biblioteca.titulos()).hasText(DUNE);
+  }
+
+  @Test
+  void filtro_libroSinColeccion_noMuestraBotonColeccion() {
+    SeccionBiblioteca biblioteca = abreBiblioteca();
+
+    assertThat(biblioteca.botonFiltroColeccion("Cien años de soledad")).hasCount(0);
+    assertThat(biblioteca.botonFiltroColeccion("Dune")).isVisible();
+  }
+
+  @Test
   void filtro_variosFiltros_combinaCriterios() {
     SeccionBiblioteca biblioteca = abreBiblioteca();
     biblioteca.filtra(ColumnaLibros.GENEROS, "ciencia");

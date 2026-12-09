@@ -25,6 +25,7 @@ import sumarioBiblioteca from './vue/sumario-biblioteca.vue';
 import navigationOption from './vue/navigation-option.vue';
 import biblioteca from './vue/biblioteca.vue';
 import librosCalibre from './vue/libros-calibre.vue';
+import filtroColeccion from './vue/filtro-coleccion.vue';
 import autores from './vue/autores.vue';
 import generos from './vue/generos.vue';
 import idiomas from './vue/idiomas.vue';
@@ -121,6 +122,7 @@ app.use(Buefy)
 app.component('sumario-biblioteca', sumarioBiblioteca)
 app.component('biblioteca', biblioteca)
 app.component('libros-calibre', librosCalibre)
+app.component('filtro-coleccion', filtroColeccion)
 app.component('autores', autores)
 app.component('generos', generos)
 app.component('idiomas', idiomas)

@@ -40,6 +40,7 @@
       </b-table-column>
 
       <b-table-column field="POR_COLECCION" label="Coleccion" searchable sortable width="20%" v-slot="props">
+        <filtro-coleccion :coleccion="props.row.coleccion" @filtrar="filtraColeccion"></filtro-coleccion>
         {{ props.row.coleccionCompleta }}
       </b-table-column>
 
@@ -138,6 +139,11 @@ export default {
         return "";
       }
       return this.filters[criteria];
+    },
+    filtraColeccion(coleccion) {
+      // Con el filtro, la página actual puede quedar fuera de rango
+      this.page = 1;
+      this.$refs.table.filters["POR_COLECCION"] = coleccion;
     },
     onPageChange(page) {
       this.page = page;

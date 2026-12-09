@@ -80,4 +80,35 @@ public class SeccionLibrosCalibre {
         .locator("label.switch")
         .click();
   }
+
+  /**
+   * Devuelve el botón para filtrar por la colección de un libro.
+   *
+   * @param titulo título del libro
+   * @return localizador del botón; no existe si el libro no tiene colección
+   */
+  public Locator botonFiltroColeccion(String titulo) {
+    return tabla.fila(titulo)
+        .locator("a.filtro-coleccion");
+  }
+
+  /**
+   * Filtra la tabla por la colección de un libro con el botón de su celda.
+   *
+   * @param titulo título del libro
+   */
+  public void filtraPorColeccionDe(String titulo) {
+    botonFiltroColeccion(titulo).click();
+  }
+
+  /**
+   * Devuelve el campo de filtro de la columna de colección, el segundo de la
+   * tabla.
+   *
+   * @return localizador del campo
+   */
+  public Locator filtroColeccion() {
+    return tabla.filtros()
+        .nth(1);
+  }
 }

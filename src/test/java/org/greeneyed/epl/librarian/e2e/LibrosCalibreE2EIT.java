@@ -91,6 +91,24 @@ class LibrosCalibreE2EIT extends BaseE2E {
   }
 
   @Test
+  void filtro_clicBotonColeccion_escribeColeccionEnFiltroYLaPide() {
+    modificaSumario(Map.of("integracionCalibreHabilitada", true));
+    List<String> urls = simulaLibrosCalibre();
+    PaginaPrincipal principal = abreAplicacion();
+    principal.irA(Seccion.CALIBRE);
+    SeccionLibrosCalibre calibre = principal.librosCalibre();
+    assertThat(calibre.titulos()).hasCount(2);
+    assertThat(calibre.botonFiltroColeccion("Libro propio")).hasCount(0);
+
+    calibre.filtraPorColeccionDe("Good Omens");
+
+    assertThat(calibre.filtroColeccion()).hasValue("Discworld");
+    pagina().waitForCondition(() -> urls.stream()
+        .anyMatch(url -> url.contains("filtro_coleccion=Discworld") && url.contains("numero_pagina=1")),
+        new Page.WaitForConditionOptions().setTimeout(5_000));
+  }
+
+  @Test
   void interruptor_soloNoEnBiblioteca_pideSoloLibrosFueraDeLaBiblioteca() {
     modificaSumario(Map.of("integracionCalibreHabilitada", true));
     List<String> urls = simulaLibrosCalibre();
