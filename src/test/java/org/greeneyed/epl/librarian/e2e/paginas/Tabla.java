@@ -48,6 +48,32 @@ public class Tabla {
   }
 
   /**
+   * Devuelve los botones de filtro de una columna en la fila que tiene una celda
+   * con exactamente el texto indicado.
+   *
+   * @param textoFila contenido de una celda de la fila
+   * @param columna   etiqueta de la cabecera
+   * @return localizador de los botones
+   */
+  public Locator botonesFiltro(String textoFila,
+      String columna) {
+    return fila(textoFila).locator("td[data-label='" + columna + "'] a.boton-filtro");
+  }
+
+  /**
+   * Devuelve el botón de filtro de una fila por su nombre accesible.
+   *
+   * @param textoFila contenido de una celda de la fila
+   * @param nombre    nombre accesible del botón, como "Filtrar por el autor X"
+   * @return localizador del botón
+   */
+  public Locator botonFiltro(String textoFila,
+      String nombre) {
+    return fila(textoFila).getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName(nombre)
+        .setExact(true));
+  }
+
+  /**
    * Devuelve las celdas de una columna en las filas visibles.
    *
    * @param columna etiqueta de la cabecera
@@ -102,14 +128,32 @@ public class Tabla {
   }
 
   /**
+   * Devuelve la fila de filtros de la cabecera de la tabla.
+   *
+   * @return localizador de la fila
+   */
+  public Locator cabecerasFiltro() {
+    return raiz.locator("table > thead > tr")
+        .nth(1);
+  }
+
+  /**
+   * Devuelve los campos de filtro de la tabla, en el orden de las columnas.
+   *
+   * @return localizador de los campos
+   */
+  public Locator filtros() {
+    return raiz.locator("table > thead input[type='text']");
+  }
+
+  /**
    * Devuelve el primer campo de filtro de la tabla, para tablas con un solo
    * filtro sin texto de ayuda.
    *
    * @return localizador del campo
    */
   public Locator primerFiltro() {
-    return raiz.locator("table > thead input[type='text']")
-        .first();
+    return filtros().first();
   }
 
   /**

@@ -59,6 +59,7 @@ public class PreferencesService implements EnvironmentAware {
 
   static final String CALIBRE_HOME_KEY = "calibre_home";
   static final String CALIBRE_UPDATING_KEY = "calibre_update";
+  static final String CALIBRE_ETIQUETAS_IGNORADAS_KEY = "calibre_etiquetas_ignoradas";
   static final String SKIP_VERSION_CHECK_KEY = "skip_version_check";
   static final String THUMBNAILS_IN_MAIN_KEY = "thumbnails_in_main";
   static final String CAN_RELOAD_FROM_EPL = "can_reload_epl";
@@ -274,6 +275,29 @@ public class PreferencesService implements EnvironmentAware {
     }
   }
 
+  /**
+   * Devuelve las etiquetas de Calibre que no se han de tratar como géneros,
+   * indicadas separadas por comas en la propiedad
+   * {@value #CALIBRE_ETIQUETAS_IGNORADAS_KEY}.
+   *
+   * @return etiquetas ignoradas, sin espacios sobrantes; vacío si no hay ninguna
+   */
+  public Set<String> getEtiquetasCalibreIgnoradas() {
+    readLock.lock();
+    try {
+      final String property = preferences.getProperty(CALIBRE_ETIQUETAS_IGNORADAS_KEY);
+      if (StringUtils.isBlank(property)) {
+        return Set.of();
+      }
+      return Stream.of(property.split(","))
+          .map(String::trim)
+          .filter(StringUtils::isNotBlank)
+          .collect(Collectors.toUnmodifiableSet());
+    } finally {
+      readLock.unlock();
+    }
+  }
+
   public Optional<File> getBDDCalibre() {
     File calibre = null;
     readLock.lock();
@@ -481,6 +505,16 @@ public class PreferencesService implements EnvironmentAware {
     } finally {
       writeLock.unlock();
     }
+  }
+
+  /**
+   * Devuelve el directorio donde la aplicación guarda sus datos: el del fichero
+   * de preferencias.
+   *
+   * @return directorio de datos de la aplicación
+   */
+  public File getDirectorioDatos() {
+    return preferencesFile.getParentFile();
   }
 
   public static File findPreferencesFile(boolean superPortable,

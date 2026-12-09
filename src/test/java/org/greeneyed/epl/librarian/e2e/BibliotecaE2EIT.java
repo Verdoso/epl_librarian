@@ -63,6 +63,16 @@ class BibliotecaE2EIT extends BaseE2E {
             new String[] { "El nombre del viento", "El temor de un hombre sabio" }));
   }
 
+  static Stream<Arguments> botonesFiltroConFavoritos() {
+    return Stream.of(
+        Arguments.of(ColumnaLibros.AUTOR, (Consumer<EstadoAplicacionE2E>) estado -> estado.marcaAutoresFavoritos("Frank Herbert"),
+            (Consumer<SeccionBiblioteca>) biblioteca -> biblioteca.filtraPorAutor("Dune", "Frank Herbert"), "Frank Herbert",
+            "favoritos_autores=false", DUNE),
+        Arguments.of(ColumnaLibros.IDIOMA, (Consumer<EstadoAplicacionE2E>) estado -> estado.marcaIdiomasFavoritos("Catalán"),
+            (Consumer<SeccionBiblioteca>) biblioteca -> biblioteca.filtraPorIdiomaDe("La plaça del Diamant"), "Catalán", "favoritos_idiomas=false",
+            new String[] { "La plaça del Diamant" }));
+  }
+
   static Stream<Arguments> interruptoresCabecera() {
     return Stream.of(Arguments.of(ColumnaLibros.AUTOR, "favoritos_autores=true"), Arguments.of(ColumnaLibros.IDIOMA, "favoritos_idiomas=true"),
         Arguments.of(ColumnaLibros.GENEROS, "favoritos_generos=true"), Arguments.of(ColumnaLibros.PUBLICACION, "filtro_fecha=&"),
@@ -256,6 +266,97 @@ class BibliotecaE2EIT extends BaseE2E {
 
     assertThat(biblioteca.filtro(ColumnaLibros.TITULO)).hasValue("");
     assertThat(biblioteca.titulos()).hasText(NOVEDADES_PRIMERA_PAGINA);
+  }
+
+  @Test
+  void filtro_clicBotonColeccion_escribeColeccionEnFiltroYMuestraSoloSusLibros() {
+    SeccionBiblioteca biblioteca = abreBiblioteca();
+
+    biblioteca.filtraPorColeccionDe("El mesías de Dune");
+
+    assertThat(biblioteca.filtro(ColumnaLibros.COLECCION)).hasValue("Dune");
+    assertThat(biblioteca.titulos()).hasText(DUNE);
+  }
+
+  @Test
+  void filtro_libroSinColeccion_noMuestraBotonColeccion() {
+    SeccionBiblioteca biblioteca = abreBiblioteca();
+
+    assertThat(biblioteca.botonFiltroColeccion("Cien años de soledad")).hasCount(0);
+    assertThat(biblioteca.botonFiltroColeccion("Dune")).isVisible();
+  }
+
+  @Test
+  void filtro_clicBotonAutor_escribeAutorEnFiltroYMuestraSoloSusLibros() {
+    SeccionBiblioteca biblioteca = abreBiblioteca();
+
+    biblioteca.filtraPorAutor("El mesías de Dune", "Frank Herbert");
+
+    assertThat(biblioteca.filtro(ColumnaLibros.AUTOR)).hasValue("Frank Herbert");
+    assertThat(biblioteca.titulos()).hasText(DUNE);
+  }
+
+  @Test
+  void filtro_libroConVariosAutores_muestraUnBotonPorAutorYFiltraPorElElegido() {
+    SeccionBiblioteca biblioteca = abreBiblioteca();
+    biblioteca.conmuta(ColumnaLibros.PUBLICACION);
+    biblioteca.filtra(ColumnaLibros.TITULO, "good omens");
+    assertThat(biblioteca.botonesFiltroAutor("Good Omens")).hasCount(2);
+    assertThat(biblioteca.celdas(ColumnaLibros.AUTOR)).hasText("Terry Pratchett & Neil Gaiman");
+
+    biblioteca.filtraPorAutor("Good Omens", "Neil Gaiman");
+
+    assertThat(biblioteca.filtro(ColumnaLibros.AUTOR)).hasValue("Neil Gaiman");
+    assertThat(biblioteca.titulos()).hasText(new String[] { "Good Omens" });
+  }
+
+  @Test
+  void filtro_clicBotonIdioma_escribeIdiomaEnFiltroYMuestraSoloSusLibros() {
+    SeccionBiblioteca biblioteca = abreBiblioteca();
+
+    biblioteca.filtraPorIdiomaDe("La plaça del Diamant");
+
+    assertThat(biblioteca.filtro(ColumnaLibros.IDIOMA)).hasValue("Catalán");
+    assertThat(biblioteca.titulos()).hasText(new String[] { "La plaça del Diamant" });
+  }
+
+  @ParameterizedTest
+  @MethodSource("botonesFiltroConFavoritos")
+  void filtro_clicBotonConFavoritosActivos_desactivaFavoritosDeLaColumna(ColumnaLibros columna,
+      Consumer<EstadoAplicacionE2E> marcaFavoritos,
+      Consumer<SeccionBiblioteca> clicBoton,
+      String valorFiltro,
+      String parametroFavoritos,
+      String[] titulosEsperados) {
+    marcaFavoritos.accept(estado());
+    SeccionBiblioteca biblioteca = abreBiblioteca();
+    biblioteca.conmuta(columna);
+    assertThat(biblioteca.titulos()).hasText(titulosEsperados);
+    List<Request> peticiones = registraPeticiones(PATRON_LIBROS);
+
+    clicBoton.accept(biblioteca);
+
+    assertThat(biblioteca.interruptor(columna)).not()
+        .isChecked();
+    assertThat(biblioteca.filtro(columna)).hasValue(valorFiltro);
+    esperaPeticion(peticiones, parametroFavoritos);
+    assertThat(biblioteca.titulos()).hasText(titulosEsperados);
+  }
+
+  @Test
+  void filtro_clicBotonConMismoFiltroYFavoritosActivos_desactivaFavoritosYRecarga() {
+    estado().marcaAutoresFavoritos("Frank Herbert");
+    SeccionBiblioteca biblioteca = abreBiblioteca();
+    biblioteca.filtra(ColumnaLibros.AUTOR, "Frank Herbert");
+    biblioteca.conmuta(ColumnaLibros.AUTOR);
+    assertThat(biblioteca.titulos()).hasText(DUNE);
+    List<Request> peticiones = registraPeticiones(PATRON_LIBROS);
+
+    biblioteca.filtraPorAutor("Dune", "Frank Herbert");
+
+    assertThat(biblioteca.interruptor(ColumnaLibros.AUTOR)).not()
+        .isChecked();
+    esperaPeticion(peticiones, "favoritos_autores=false");
   }
 
   @Test

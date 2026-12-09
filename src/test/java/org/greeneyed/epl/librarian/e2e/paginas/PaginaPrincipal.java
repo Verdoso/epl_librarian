@@ -156,6 +156,15 @@ public class PaginaPrincipal {
   }
 
   /**
+   * Devuelve la sección de libros de Calibre. Debe ser la sección activa.
+   *
+   * @return objeto de página de los libros de Calibre
+   */
+  public SeccionLibrosCalibre librosCalibre() {
+    return new SeccionLibrosCalibre(pagina.locator("#page-wrapper"));
+  }
+
+  /**
    * Devuelve una sección de lista de elementos (autores, géneros o idiomas). Debe
    * ser la sección activa.
    *

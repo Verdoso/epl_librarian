@@ -9,9 +9,12 @@ import static org.mockito.Mockito.when;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.NoSuchElementException;
 
 import org.greeneyed.epl.librarian.model.Autor;
+import org.greeneyed.epl.librarian.model.DatosLibro;
 import org.greeneyed.epl.librarian.model.Libro;
+import org.greeneyed.epl.librarian.model.LibroCalibre;
 import org.greeneyed.epl.librarian.model.Pagina;
 import org.greeneyed.epl.librarian.model.Sumario;
 import org.greeneyed.epl.librarian.services.BibliotecaService;
@@ -20,11 +23,14 @@ import org.greeneyed.epl.librarian.services.BibliotecaService.BOOK_ORDERING;
 import org.greeneyed.epl.librarian.services.DataLoaderService;
 import org.greeneyed.epl.librarian.services.model.BusquedaElemento;
 import org.greeneyed.epl.librarian.services.model.BusquedaLibro;
+import org.greeneyed.epl.librarian.services.model.BusquedaLibroCalibre;
+import org.greeneyed.epl.librarian.services.model.BusquedaLibroCalibre.LIBRO_CALIBRE_ORDERING;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -225,5 +231,85 @@ class LibrarianAPIControllerTest {
     assertThat(controller.paginaAutores(5)
         .getBody()).as("El ranking debe venir del servicio")
         .isSameAs(top);
+  }
+
+  @Test
+  void paginaLibrosCalibre_parametrosValidos_construyeBusquedaConLosParametros() {
+    Pagina<LibroCalibre> pagina = new Pagina<>();
+    ArgumentCaptor<BusquedaLibroCalibre> captor = ArgumentCaptor.forClass(BusquedaLibroCalibre.class);
+    when(bibliotecaService.paginaLibrosCalibre(captor.capture())).thenReturn(pagina);
+
+    ResponseEntity<Pagina<LibroCalibre>> respuesta = controller.paginaLibrosCalibre(3, 25, true, LIBRO_CALIBRE_ORDERING.POR_AUTOR, "titulo",
+        "coleccion", "autor", "idioma", "genero", true, true, false, true, true);
+
+    assertThat(respuesta.getBody()).as("La página debe venir del servicio")
+        .isSameAs(pagina);
+    assertThat(captor.getValue()).as("La búsqueda debe contener los parámetros recibidos")
+        .isEqualTo(new BusquedaLibroCalibre(3, 25, LIBRO_CALIBRE_ORDERING.POR_AUTOR, true, "titulo", "coleccion", "autor", "idioma", "genero", true,
+            true, false, true, true));
+  }
+
+  @ParameterizedTest
+  @CsvSource({ "0, 10", "1, 0" })
+  void paginaLibrosCalibre_paginacionInvalida_lanzaPeticionIncorrecta(int numeroPagina,
+      int porPagina) {
+    assertThatThrownBy(() -> controller.paginaLibrosCalibre(numeroPagina, porPagina, false, LIBRO_CALIBRE_ORDERING.POR_TITULO, null, null, null, null,
+        null, false, false, false, false, false)).as("Una paginación no positiva debe rechazarse")
+        .isInstanceOf(ResponseStatusException.class);
+    verifyNoInteractions(bibliotecaService);
+  }
+
+  private static final String UUID_LIBRO = "0f8b7c2e-3d4a-4b5c-9d6e-7f8091a2b3c4";
+
+  @Test
+  void guardaDatosLibroCalibre_datosValidos_devuelveDatosGuardados() {
+    DatosLibro datos = new DatosLibro(4, "Muy bueno");
+    when(bibliotecaService.guardaDatosLibroCalibre(UUID_LIBRO, datos)).thenReturn(datos);
+
+    ResponseEntity<DatosLibro> respuesta = controller.guardaDatosLibroCalibre(UUID_LIBRO, datos);
+
+    assertThat(respuesta.getStatusCode()).as("Código de respuesta")
+        .isEqualTo(HttpStatus.OK);
+    assertThat(respuesta.getBody()).as("Datos guardados")
+        .isSameAs(datos);
+  }
+
+  @Test
+  void guardaDatosLibroCalibre_datosVacios_devuelveSinContenido() {
+    DatosLibro datos = new DatosLibro(0, null);
+    when(bibliotecaService.guardaDatosLibroCalibre(UUID_LIBRO, datos)).thenReturn(null);
+
+    ResponseEntity<DatosLibro> respuesta = controller.guardaDatosLibroCalibre(UUID_LIBRO, datos);
+
+    assertThat(respuesta.getStatusCode()).as("Sin datos guardados no hay contenido")
+        .isEqualTo(HttpStatus.NO_CONTENT);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = { "1-1-1-1-1", "no-es-un-uuid", "0f8b7c2e-3d4a-4b5c-9d6e-7f8091a2b3c4x", "../../etc" })
+  void guardaDatosLibroCalibre_uuidNoValido_lanzaPeticionIncorrecta(String uuid) {
+    DatosLibro datos = new DatosLibro(4, null);
+
+    assertThatThrownBy(() -> controller.guardaDatosLibroCalibre(uuid, datos)).as("El uuid %s no es válido", uuid)
+        .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+    verifyNoInteractions(bibliotecaService);
+  }
+
+  @Test
+  void guardaDatosLibroCalibre_datosNoValidos_lanzaPeticionIncorrecta() {
+    DatosLibro datos = new DatosLibro(9, null);
+    when(bibliotecaService.guardaDatosLibroCalibre(UUID_LIBRO, datos)).thenThrow(new IllegalArgumentException("Puntuación no válida"));
+
+    assertThatThrownBy(() -> controller.guardaDatosLibroCalibre(UUID_LIBRO, datos)).as("Datos no válidos")
+        .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+  }
+
+  @Test
+  void guardaDatosLibroCalibre_libroDesconocido_lanzaNoEncontrado() {
+    DatosLibro datos = new DatosLibro(4, null);
+    when(bibliotecaService.guardaDatosLibroCalibre(UUID_LIBRO, datos)).thenThrow(new NoSuchElementException("No existe"));
+
+    assertThatThrownBy(() -> controller.guardaDatosLibroCalibre(UUID_LIBRO, datos)).as("Libro que no está en Calibre")
+        .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
   }
 }

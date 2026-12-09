@@ -10,6 +10,7 @@
           <i class="fa fa-fw"></i>
          </button>
         <navigation-option label="Biblioteca" target-section="biblioteca" icon="book"></navigation-option>
+        <navigation-option v-if="$store.state.calibreIntegration" label="Calibre" target-section="libros-calibre" icon="database"></navigation-option>
         <navigation-option label="Autores" target-section="autores" icon="address-card-o"></navigation-option>
         <navigation-option label="Generos" target-section="generos" icon="sitemap"></navigation-option>
         <navigation-option label="Idiomas" target-section="idiomas" icon="flag"></navigation-option>

@@ -4,12 +4,16 @@ import java.io.IOException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.NoSuchElementException;
+import java.util.regex.Pattern;
 
 import org.eclipse.jetty.http.HttpStatus;
 import org.greeneyed.epl.librarian.model.Autor;
+import org.greeneyed.epl.librarian.model.DatosLibro;
 import org.greeneyed.epl.librarian.model.Genero;
 import org.greeneyed.epl.librarian.model.Idioma;
 import org.greeneyed.epl.librarian.model.Libro;
+import org.greeneyed.epl.librarian.model.LibroCalibre;
 import org.greeneyed.epl.librarian.model.Pagina;
 import org.greeneyed.epl.librarian.model.Sumario;
 import org.greeneyed.epl.librarian.services.BibliotecaService;
@@ -20,12 +24,17 @@ import org.greeneyed.epl.librarian.services.BibliotecaService.IDIOMA_ORDERING;
 import org.greeneyed.epl.librarian.services.DataLoaderService;
 import org.greeneyed.epl.librarian.services.model.BusquedaElemento;
 import org.greeneyed.epl.librarian.services.model.BusquedaLibro;
+import org.greeneyed.epl.librarian.services.model.BusquedaLibroCalibre;
+import org.greeneyed.epl.librarian.services.model.BusquedaLibroCalibre.LIBRO_CALIBRE_ORDERING;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringApplication;
 import org.springframework.context.ApplicationContext;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -48,6 +57,7 @@ public class LibrarianAPIController {
   private static final String DEFAULT_ORDER_AUTOR = "POR_AUTOR";
   private static final String DEFAULT_ORDER_GENERO = "POR_GENERO";
   private static final String DEFAULT_ORDER_IDIOMA = "POR_IDIOMA";
+  private static final Pattern FORMATO_UUID = Pattern.compile("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
 
   private final BibliotecaService bibliotecaService;
   private final DataLoaderService dataLoaderService;
@@ -127,6 +137,84 @@ public class LibrarianAPIController {
         ocultarDescartados);
     log.trace("BusquedaLibro: {}", busquedaLibro);
     return ResponseEntity.ok(bibliotecaService.paginaLibros(busquedaLibro));
+  }
+
+  /**
+   * Devuelve una página de los libros de la biblioteca de Calibre integrada,
+   * estén o no en la biblioteca de EPL.
+   *
+   * @param numeroPagina         número de página, empezando por 1
+   * @param porPagina            libros por página
+   * @param reversed             si la ordenación es descendente
+   * @param ordering             criterio de ordenación
+   * @param filtroTitulo         texto que ha de contener el título
+   * @param filtroColeccion      texto que ha de contener la colección
+   * @param filtroAutor          texto que han de contener los autores
+   * @param filtroIdioma         texto que ha de contener el idioma
+   * @param filtroGenero         texto que han de contener los géneros
+   * @param soloNoEnBiblioteca   si solo se devuelven los libros que no están en
+   *                             la biblioteca de EPL
+   * @param soloAutoresFavoritos si solo se devuelven los libros con algún autor
+   *                             favorito
+   * @param soloIdiomasFavoritos si solo se devuelven los libros en un idioma
+   *                             favorito
+   * @param soloGenerosFavoritos si solo se devuelven los libros con algún género
+   *                             favorito
+   * @param soloPuntuados        si solo se devuelven los libros con puntuación
+   *                             propia
+   * @return página de libros de Calibre
+   */
+  @GetMapping(value = "/calibre/libros")
+  public ResponseEntity<Pagina<LibroCalibre>> paginaLibrosCalibre(
+      @RequestParam(name = "numero_pagina", defaultValue = DEFAULT_PAGINA) int numeroPagina,
+      @RequestParam(name = "por_pagina", defaultValue = "10") int porPagina,
+      @RequestParam(name = "desc", defaultValue = "false") boolean reversed,
+      @RequestParam(name = "orden", defaultValue = DEFAULT_ORDER) LIBRO_CALIBRE_ORDERING ordering,
+      @RequestParam(name = "filtro_titulo", required = false) String filtroTitulo,
+      @RequestParam(name = "filtro_coleccion", required = false) String filtroColeccion,
+      @RequestParam(name = "filtro_autor", required = false) String filtroAutor,
+      @RequestParam(name = "filtro_idioma", required = false) String filtroIdioma,
+      @RequestParam(name = "filtro_genero", required = false) String filtroGenero,
+      @RequestParam(name = "solo_no_en_biblioteca", required = false) boolean soloNoEnBiblioteca,
+      @RequestParam(name = "favoritos_autores", required = false) boolean soloAutoresFavoritos,
+      @RequestParam(name = "favoritos_idiomas", required = false) boolean soloIdiomasFavoritos,
+      @RequestParam(name = "favoritos_generos", required = false) boolean soloGenerosFavoritos,
+      @RequestParam(name = "solo_puntuados", required = false) boolean soloPuntuados) {
+    validaPaginacion(numeroPagina, porPagina);
+    BusquedaLibroCalibre busqueda = new BusquedaLibroCalibre(numeroPagina, porPagina, ordering, reversed, filtroTitulo, filtroColeccion, filtroAutor,
+        filtroIdioma, filtroGenero, soloNoEnBiblioteca, soloAutoresFavoritos, soloIdiomasFavoritos, soloGenerosFavoritos, soloPuntuados);
+    log.trace("BusquedaLibroCalibre: {}", busqueda);
+    return ResponseEntity.ok(bibliotecaService.paginaLibrosCalibre(busqueda));
+  }
+
+  /**
+   * Guarda los datos propios (puntuación y notas) de un libro de Calibre. No
+   * modifica la base de datos de Calibre.
+   *
+   * @param uuid  identificador (uuid de Calibre) del libro
+   * @param datos puntuación, de 1 a 5 o 0 para quitarla, y notas
+   * @return datos guardados, o sin contenido si ya no queda ninguno
+   */
+  @PutMapping(value = "/calibre/libros/{uuid}/datos")
+  public ResponseEntity<DatosLibro> guardaDatosLibroCalibre(@PathVariable("uuid") String uuid,
+      @RequestBody DatosLibro datos) {
+    validaUuid(uuid);
+    try {
+      DatosLibro guardados = bibliotecaService.guardaDatosLibroCalibre(uuid, datos);
+      return guardados == null ? ResponseEntity.noContent()
+          .build() : ResponseEntity.ok(guardados);
+    } catch (NoSuchElementException e) {
+      throw new ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND, e.getMessage());
+    } catch (IllegalArgumentException e) {
+      throw new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, e.getMessage());
+    }
+  }
+
+  private static void validaUuid(String uuid) {
+    if (!FORMATO_UUID.matcher(uuid)
+        .matches()) {
+      throw new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "El identificador del libro no es un uuid válido");
+    }
   }
 
   @GetMapping(value = "/top_autores_propios")

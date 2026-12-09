@@ -13,6 +13,12 @@ public enum Seccion {
   /** Tabla principal de libros. */
   BIBLIOTECA("Biblioteca"),
 
+  /**
+   * Libros de la biblioteca de Calibre. Solo aparece con la integración con
+   * Calibre habilitada.
+   */
+  CALIBRE("Calibre"),
+
   /** Lista de autores. */
   AUTORES("Autores"),
 

@@ -1,6 +1,8 @@
 package org.greeneyed.epl.librarian.services;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.ArgumentMatchers.any;
@@ -88,5 +90,19 @@ public class PreferencesServiceTest {
     preferencesService.cargarPreferencias();
     assertThat("Recuperamos tantos libros descartados como hemos metido", preferencesService.getDescartadosOcultos()
         .size(), equalTo(descartados.split(",").length));
+  }
+
+  @Test
+  void getEtiquetasCalibreIgnoradas_propiedadConEspacios_devuelveEtiquetasLimpias() {
+    preferencesService.getPreferences()
+        .setProperty(PreferencesService.CALIBRE_ETIQUETAS_IGNORADAS_KEY, " Leído , Pendiente,, ");
+
+    assertThat("Las etiquetas se separan por comas y se limpian", preferencesService.getEtiquetasCalibreIgnoradas(),
+        containsInAnyOrder("Leído", "Pendiente"));
+  }
+
+  @Test
+  void getEtiquetasCalibreIgnoradas_sinPropiedad_devuelveVacio() {
+    assertThat("Sin la propiedad no se ignora ninguna etiqueta", preferencesService.getEtiquetasCalibreIgnoradas(), empty());
   }
 }

@@ -24,6 +24,9 @@ axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest'
 import sumarioBiblioteca from './vue/sumario-biblioteca.vue';
 import navigationOption from './vue/navigation-option.vue';
 import biblioteca from './vue/biblioteca.vue';
+import librosCalibre from './vue/libros-calibre.vue';
+import botonFiltro from './vue/boton-filtro.vue';
+import listaAutores from './vue/lista-autores.vue';
 import autores from './vue/autores.vue';
 import generos from './vue/generos.vue';
 import idiomas from './vue/idiomas.vue';
@@ -34,9 +37,8 @@ const store = createStore({
   state: {
   currentTab: 'biblioteca',
   lastupdate: null,
-  autorfilter: '',
-  generofilter: '',
-  idiomafilter: '',
+  // Última petición de abrir una sección con su tabla filtrada por una columna
+  peticionFiltro: null,
   buildVersion: null,
   latestVersion: null,
   calibreIntegration: false,
@@ -61,12 +63,6 @@ const store = createStore({
     changeTab (state,newTab) {
       state.currentTab = newTab
     },
-    changeAutorFilter (state,newFilter) {
-      state.autorfilter = newFilter
-    },
-    changeGeneroFilter (state,newFilter) {
-      state.generofilter = newFilter
-    },
     changeCalibreIntegration (state,integration) {
       state.calibreIntegration = integration
     },
@@ -76,8 +72,10 @@ const store = createStore({
     changeMiniaturasEnTabla (state,newMiniaturasEnTabla) {
       state.miniaturasEnTabla = newMiniaturasEnTabla
     },
-    changeIdiomaFilter (state,newFilter) {
-      state.idiomafilter = newFilter
+    // Abre la sección indicada con su tabla filtrada por el valor de una columna
+    pideFiltro (state, { seccion, campo, valor }) {
+      state.peticionFiltro = { seccion, campo, valor, momento: Date.now() }
+      state.currentTab = seccion
     }
   }
 })
@@ -119,6 +117,9 @@ app.use(Buefy)
 
 app.component('sumario-biblioteca', sumarioBiblioteca)
 app.component('biblioteca', biblioteca)
+app.component('libros-calibre', librosCalibre)
+app.component('boton-filtro', botonFiltro)
+app.component('lista-autores', listaAutores)
 app.component('autores', autores)
 app.component('generos', generos)
 app.component('idiomas', idiomas)

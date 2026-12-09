@@ -20,7 +20,7 @@
         </b-datepicker>
       </b-field>      
     </div>
-    <div id="numero_por_pagina">
+    <div id="numero_por_pagina" class="numero-por-pagina">
         <b-field
             label="Por página"
             horizontal
@@ -86,7 +86,7 @@
             placeholder="titulo..."
             icon-right="close-circle"
             icon-right-clickable
-            @icon-right-click="clearTituloFilter(props)"
+            @icon-right-click="limpiaFiltro(props)"
           />
         </template>
         <template  v-slot="props">
@@ -107,10 +107,11 @@
             placeholder="colección..."
             icon-right="close-circle"
             icon-right-clickable
-            @icon-right-click="clearColeccionFilter(props)"
+            @icon-right-click="limpiaFiltro(props)"
           />
         </template>
         <template  v-slot="props">
+          <boton-filtro :valor="props.row.coleccion" descripcion="la colección" @filtrar="filtraPor('POR_COLECCION', $event)"></boton-filtro>
           {{ props.row.coleccionCompleta }}
         </template>
       </b-table-column>
@@ -130,17 +131,11 @@
             placeholder="autor..."
             icon-right="close-circle"
             icon-right-clickable
-            @icon-right-click="clearAutorFilter(props)"
+            @icon-right-click="limpiaFiltro(props)"
           />
         </template>
         <template  v-slot="props">
-          <b-tooltip
-            :label="truncate(props.row.autor, 120)"
-            type="is-light"
-            position="is-bottom"
-            v-if="(props.row.autor.length > 45)"
-          >{{ truncate(props.row.autor, 45) }}</b-tooltip>
-          <span v-if="(props.row.autor.length <= 45)">{{ props.row.autor }}</span>
+          <lista-autores :autor="props.row.autor" @filtrar="filtraPor('POR_AUTOR', $event)"></lista-autores>
         </template>
       </b-table-column>
 
@@ -158,11 +153,12 @@
             placeholder="idioma..."
             icon-right="close-circle"
             icon-right-clickable
-            @icon-right-click="clearIdiomaFilter(props)"
+            @icon-right-click="limpiaFiltro(props)"
           />
         </template>
         <template  v-slot="props">
-          {{ props.row.idioma}}
+          <boton-filtro :valor="props.row.idioma" descripcion="el idioma" @filtrar="filtraPor('POR_IDIOMA', $event)"></boton-filtro>
+          {{ props.row.idioma }}
         </template>
       </b-table-column>
 
@@ -180,7 +176,7 @@
             placeholder="genero..."
             icon-right="close-circle"
             icon-right-clickable
-            @icon-right-click="clearGeneroFilter(props)"
+            @icon-right-click="limpiaFiltro(props)"
           />
         </template>
         <template  v-slot="props">
@@ -324,6 +320,7 @@
 </template>
 
 <script>
+import filtroPorColumna from "../mixins/filtro-por-columna";
 import axios from "axios";
 import Bottleneck from "bottleneck";
 import { EventBus } from '../event-bus';
@@ -340,10 +337,9 @@ const limiter = new Bottleneck({
 });
 
 export default {
+  name: "biblioteca",
+  mixins: [filtroPorColumna],
   props: [
-    "autorfilter",
-    "generofilter",
-    "idiomafilter",
     "lastupdate",
     "integracioncalibre"
   ],
@@ -489,25 +485,8 @@ export default {
       this.filters = filters;
       this.loadAsyncData();
     },
-    clearAutorFilter(props) {
+    limpiaFiltro(props) {
       props.filters[props.column.field] = '';
-      this.$store.commit("changeAutorFilter", '');
-    },
-    clearGeneroFilter(props) {
-      props.filters[props.column.field] = '';
-      this.$store.commit("changeGeneroFilter", "");
-    },
-    clearTituloFilter(props) {
-      props.filters[props.column.field] = '';
-      this.$store.commit("changeTituloFilter", "");
-    },
-    clearColeccionFilter(props) {
-      props.filters[props.column.field] = '';
-      this.$store.commit("changeColeccionFilter", "");
-    },
-    clearIdiomaFilter(props) {
-      props.filters[props.column.field] = '';
-      this.$store.commit("changeIdiomaFilter", "");
     },
     fechaBaseHoy() {
       this.fechaBase = new Date();
@@ -622,27 +601,6 @@ export default {
       ) {
         this.loadAsyncData();
       }
-    },
-    autorfilter: function() {
-      if (this.$refs.table.filters['POR_AUTOR'] !== this.autorfilter) {
-        this.$nextTick(() => {
-          this.$refs.table.filters['POR_AUTOR'] = this.autorfilter;
-        });
-      }
-    },
-    generofilter: function() {
-      if (this.$refs.table.filters['POR_GENERO'] !== this.generofilter) {
-        this.$nextTick(() => {
-          this.$refs.table.filters['POR_GENERO'] = this.generofilter;
-        });
-      }
-    },
-    idiomafilter: function() {
-      if (this.$refs.table.filters['POR_IDIOMA'] !== this.idiomafilter) {
-        this.$nextTick(() => {
-          this.$refs.table.filters['POR_IDIOMA'] = this.idiomafilter;
-        });
-      }
     }
   },
   mounted() {
@@ -716,13 +674,6 @@ div.fechaBaseSelector {
 
 .onlyFilter .switch{
   margin-right: 0;
-}
-
-#numero_por_pagina {
-  float: right;
-  margin-bottom: 1em;
-  white-space: nowrap;
-  margin-left: 1em;
 }
 
 </style>
