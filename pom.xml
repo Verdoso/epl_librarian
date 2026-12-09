@@ -352,7 +352,7 @@
               <goal>copy-resources</goal>
             </goals>
             <configuration>
-              <outputDirectory>${basedir}/target/conf</outputDirectory>
+              <outputDirectory>${project.build.directory}/conf</outputDirectory>
               <encoding>CP1252</encoding>
               <resources>
                 <resource>
@@ -372,7 +372,7 @@
               <goal>copy-resources</goal>
             </goals>
             <configuration>
-              <outputDirectory>${basedir}/target/conf</outputDirectory>
+              <outputDirectory>${project.build.directory}/conf</outputDirectory>
               <resources>
                 <resource>
                   <directory>conf</directory>
@@ -496,6 +496,13 @@
   </build>
 
   <profiles>
+    <profile>
+      <!-- Compilaciones desde la consola o agentes sin interferir con el IDE, que usa target: mvn -Pcli verify -->
+      <id>cli</id>
+      <build>
+        <directory>${project.basedir}/target-cli</directory>
+      </build>
+    </profile>
     <profile>
       <id>package-native</id>
       <build>
