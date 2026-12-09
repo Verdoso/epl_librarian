@@ -6,7 +6,8 @@
       "name": "Librarian",
       "request": "launch",
       "mainClass": "org.greeneyed.epl.librarian.Application",
-      "projectName": "epl_librarian",
+      // Sin projectName: el nombre del proyecto lo decide la extensión Java al importar el pom
+      // y puede cambiar (p. ej. epl_librarian u org.greeneyed-epl_librarian)
       "cwd": "${workspaceFolder}",
       // Consola de depuración: no depende del terminal por defecto (p. ej. WSL)
       "console": "internalConsole",
