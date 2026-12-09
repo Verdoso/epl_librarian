@@ -88,8 +88,7 @@ public class SeccionLibrosCalibre {
    * @return localizador del botón; no existe si el libro no tiene colección
    */
   public Locator botonFiltroColeccion(String titulo) {
-    return tabla.fila(titulo)
-        .locator("a.filtro-coleccion");
+    return tabla.botonesFiltro(titulo, "Coleccion");
   }
 
   /**
@@ -102,6 +101,48 @@ public class SeccionLibrosCalibre {
   }
 
   /**
+   * Devuelve los botones para filtrar por cada autor de un libro.
+   *
+   * @param titulo título del libro
+   * @return localizador de los botones
+   */
+  public Locator botonesFiltroAutor(String titulo) {
+    return tabla.botonesFiltro(titulo, "Autor");
+  }
+
+  /**
+   * Filtra la tabla por uno de los autores de un libro con su botón.
+   *
+   * @param titulo título del libro
+   * @param autor  nombre del autor
+   */
+  public void filtraPorAutor(String titulo,
+      String autor) {
+    tabla.botonFiltro(titulo, "Filtrar por el autor " + autor)
+        .click();
+  }
+
+  /**
+   * Devuelve el campo de filtro de la columna de idioma, el cuarto de la tabla.
+   *
+   * @return localizador del campo
+   */
+  public Locator filtroIdioma() {
+    return tabla.filtros()
+        .nth(3);
+  }
+
+  /**
+   * Devuelve el campo de filtro de la columna de autor, el tercero de la tabla.
+   *
+   * @return localizador del campo
+   */
+  public Locator filtroAutor() {
+    return tabla.filtros()
+        .nth(2);
+  }
+
+  /**
    * Devuelve el campo de filtro de la columna de colección, el segundo de la
    * tabla.
    *
@@ -110,5 +151,15 @@ public class SeccionLibrosCalibre {
   public Locator filtroColeccion() {
     return tabla.filtros()
         .nth(1);
+  }
+
+  /**
+   * Filtra la tabla por el idioma de un libro con el botón de su celda.
+   *
+   * @param titulo título del libro
+   */
+  public void filtraPorIdiomaDe(String titulo) {
+    tabla.botonesFiltro(titulo, "Idioma")
+        .click();
   }
 }

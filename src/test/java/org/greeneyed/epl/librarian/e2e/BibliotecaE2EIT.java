@@ -277,6 +277,40 @@ class BibliotecaE2EIT extends BaseE2E {
   }
 
   @Test
+  void filtro_clicBotonAutor_escribeAutorEnFiltroYMuestraSoloSusLibros() {
+    SeccionBiblioteca biblioteca = abreBiblioteca();
+
+    biblioteca.filtraPorAutor("El mesías de Dune", "Frank Herbert");
+
+    assertThat(biblioteca.filtro(ColumnaLibros.AUTOR)).hasValue("Frank Herbert");
+    assertThat(biblioteca.titulos()).hasText(DUNE);
+  }
+
+  @Test
+  void filtro_libroConVariosAutores_muestraUnBotonPorAutorYFiltraPorElElegido() {
+    SeccionBiblioteca biblioteca = abreBiblioteca();
+    biblioteca.conmuta(ColumnaLibros.PUBLICACION);
+    biblioteca.filtra(ColumnaLibros.TITULO, "good omens");
+    assertThat(biblioteca.botonesFiltroAutor("Good Omens")).hasCount(2);
+    assertThat(biblioteca.celdas(ColumnaLibros.AUTOR)).hasText("Terry Pratchett & Neil Gaiman");
+
+    biblioteca.filtraPorAutor("Good Omens", "Neil Gaiman");
+
+    assertThat(biblioteca.filtro(ColumnaLibros.AUTOR)).hasValue("Neil Gaiman");
+    assertThat(biblioteca.titulos()).hasText(new String[] { "Good Omens" });
+  }
+
+  @Test
+  void filtro_clicBotonIdioma_escribeIdiomaEnFiltroYMuestraSoloSusLibros() {
+    SeccionBiblioteca biblioteca = abreBiblioteca();
+
+    biblioteca.filtraPorIdiomaDe("La plaça del Diamant");
+
+    assertThat(biblioteca.filtro(ColumnaLibros.IDIOMA)).hasValue("Catalán");
+    assertThat(biblioteca.titulos()).hasText(new String[] { "La plaça del Diamant" });
+  }
+
+  @Test
   void filtro_variosFiltros_combinaCriterios() {
     SeccionBiblioteca biblioteca = abreBiblioteca();
     biblioteca.filtra(ColumnaLibros.GENEROS, "ciencia");

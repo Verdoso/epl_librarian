@@ -109,6 +109,40 @@ class LibrosCalibreE2EIT extends BaseE2E {
   }
 
   @Test
+  void filtro_clicBotonAutor_escribeAutorEnFiltroYLoPide() {
+    modificaSumario(Map.of("integracionCalibreHabilitada", true));
+    List<String> urls = simulaLibrosCalibre();
+    PaginaPrincipal principal = abreAplicacion();
+    principal.irA(Seccion.CALIBRE);
+    SeccionLibrosCalibre calibre = principal.librosCalibre();
+    assertThat(calibre.botonesFiltroAutor("Good Omens")).hasCount(2);
+
+    calibre.filtraPorAutor("Good Omens", "Neil Gaiman");
+
+    assertThat(calibre.filtroAutor()).hasValue("Neil Gaiman");
+    pagina().waitForCondition(() -> urls.stream()
+        .anyMatch(url -> url.contains("filtro_autor=Neil+Gaiman") && url.contains("numero_pagina=1")),
+        new Page.WaitForConditionOptions().setTimeout(5_000));
+  }
+
+  @Test
+  void filtro_clicBotonIdioma_escribeIdiomaEnFiltroYLoPide() {
+    modificaSumario(Map.of("integracionCalibreHabilitada", true));
+    List<String> urls = simulaLibrosCalibre();
+    PaginaPrincipal principal = abreAplicacion();
+    principal.irA(Seccion.CALIBRE);
+    SeccionLibrosCalibre calibre = principal.librosCalibre();
+    assertThat(calibre.titulos()).hasCount(2);
+
+    calibre.filtraPorIdiomaDe("Libro propio");
+
+    assertThat(calibre.filtroIdioma()).hasValue("Español");
+    pagina().waitForCondition(() -> urls.stream()
+        .anyMatch(url -> url.contains("filtro_idioma=Espa%C3%B1ol") && url.contains("numero_pagina=1")),
+        new Page.WaitForConditionOptions().setTimeout(5_000));
+  }
+
+  @Test
   void interruptor_soloNoEnBiblioteca_pideSoloLibrosFueraDeLaBiblioteca() {
     modificaSumario(Map.of("integracionCalibreHabilitada", true));
     List<String> urls = simulaLibrosCalibre();

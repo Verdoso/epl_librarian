@@ -40,15 +40,16 @@
       </b-table-column>
 
       <b-table-column field="POR_COLECCION" label="Coleccion" searchable sortable width="20%" v-slot="props">
-        <filtro-coleccion :coleccion="props.row.coleccion" @filtrar="filtraColeccion"></filtro-coleccion>
+        <boton-filtro :valor="props.row.coleccion" descripcion="la colección" @filtrar="filtraPor('POR_COLECCION', $event)"></boton-filtro>
         {{ props.row.coleccionCompleta }}
       </b-table-column>
 
       <b-table-column field="POR_AUTOR" label="Autor" searchable sortable width="25%" v-slot="props">
-        {{ props.row.autor }}
+        <lista-autores :autor="props.row.autor" @filtrar="filtraPor('POR_AUTOR', $event)"></lista-autores>
       </b-table-column>
 
       <b-table-column field="POR_IDIOMA" label="Idioma" searchable sortable width="15%" v-slot="props">
+        <boton-filtro :valor="props.row.idioma" descripcion="el idioma" @filtrar="filtraPor('POR_IDIOMA', $event)"></boton-filtro>
         {{ props.row.idioma }}
       </b-table-column>
 
@@ -140,10 +141,10 @@ export default {
       }
       return this.filters[criteria];
     },
-    filtraColeccion(coleccion) {
+    filtraPor(campo, valor) {
       // Con el filtro, la página actual puede quedar fuera de rango
       this.page = 1;
-      this.$refs.table.filters["POR_COLECCION"] = coleccion;
+      this.$refs.table.filters[campo] = valor;
     },
     onPageChange(page) {
       this.page = page;

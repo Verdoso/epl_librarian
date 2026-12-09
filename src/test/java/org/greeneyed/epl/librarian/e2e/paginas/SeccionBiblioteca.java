@@ -202,8 +202,7 @@ public class SeccionBiblioteca {
    * @return localizador del botón; no existe si el libro no tiene colección
    */
   public Locator botonFiltroColeccion(String titulo) {
-    return tabla.fila(titulo)
-        .locator("a.filtro-coleccion");
+    return tabla.botonesFiltro(titulo, "Coleccion");
   }
 
   /**
@@ -213,5 +212,37 @@ public class SeccionBiblioteca {
    */
   public void filtraPorColeccionDe(String titulo) {
     botonFiltroColeccion(titulo).click();
+  }
+
+  /**
+   * Devuelve los botones para filtrar por cada autor de un libro.
+   *
+   * @param titulo título del libro
+   * @return localizador de los botones
+   */
+  public Locator botonesFiltroAutor(String titulo) {
+    return tabla.botonesFiltro(titulo, "Autor");
+  }
+
+  /**
+   * Filtra la tabla por uno de los autores de un libro con su botón.
+   *
+   * @param titulo título del libro
+   * @param autor  nombre del autor
+   */
+  public void filtraPorAutor(String titulo,
+      String autor) {
+    tabla.botonFiltro(titulo, "Filtrar por el autor " + autor)
+        .click();
+  }
+
+  /**
+   * Filtra la tabla por el idioma de un libro con el botón de su celda.
+   *
+   * @param titulo título del libro
+   */
+  public void filtraPorIdiomaDe(String titulo) {
+    tabla.botonesFiltro(titulo, "Idiomas")
+        .click();
   }
 }
