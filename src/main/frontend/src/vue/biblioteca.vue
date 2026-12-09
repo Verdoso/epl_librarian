@@ -86,7 +86,7 @@
             placeholder="titulo..."
             icon-right="close-circle"
             icon-right-clickable
-            @icon-right-click="clearTituloFilter(props)"
+            @icon-right-click="limpiaFiltro(props)"
           />
         </template>
         <template  v-slot="props">
@@ -107,7 +107,7 @@
             placeholder="colección..."
             icon-right="close-circle"
             icon-right-clickable
-            @icon-right-click="clearColeccionFilter(props)"
+            @icon-right-click="limpiaFiltro(props)"
           />
         </template>
         <template  v-slot="props">
@@ -131,7 +131,7 @@
             placeholder="autor..."
             icon-right="close-circle"
             icon-right-clickable
-            @icon-right-click="clearAutorFilter(props)"
+            @icon-right-click="limpiaFiltro(props)"
           />
         </template>
         <template  v-slot="props">
@@ -153,7 +153,7 @@
             placeholder="idioma..."
             icon-right="close-circle"
             icon-right-clickable
-            @icon-right-click="clearIdiomaFilter(props)"
+            @icon-right-click="limpiaFiltro(props)"
           />
         </template>
         <template  v-slot="props">
@@ -176,7 +176,7 @@
             placeholder="genero..."
             icon-right="close-circle"
             icon-right-clickable
-            @icon-right-click="clearGeneroFilter(props)"
+            @icon-right-click="limpiaFiltro(props)"
           />
         </template>
         <template  v-slot="props">
@@ -340,9 +340,6 @@ export default {
   name: "biblioteca",
   mixins: [filtroPorColumna],
   props: [
-    "autorfilter",
-    "generofilter",
-    "idiomafilter",
     "lastupdate",
     "integracioncalibre"
   ],
@@ -488,25 +485,8 @@ export default {
       this.filters = filters;
       this.loadAsyncData();
     },
-    clearAutorFilter(props) {
+    limpiaFiltro(props) {
       props.filters[props.column.field] = '';
-      this.$store.commit("changeAutorFilter", '');
-    },
-    clearGeneroFilter(props) {
-      props.filters[props.column.field] = '';
-      this.$store.commit("changeGeneroFilter", "");
-    },
-    clearTituloFilter(props) {
-      props.filters[props.column.field] = '';
-      this.$store.commit("changeTituloFilter", "");
-    },
-    clearColeccionFilter(props) {
-      props.filters[props.column.field] = '';
-      this.$store.commit("changeColeccionFilter", "");
-    },
-    clearIdiomaFilter(props) {
-      props.filters[props.column.field] = '';
-      this.$store.commit("changeIdiomaFilter", "");
     },
     fechaBaseHoy() {
       this.fechaBase = new Date();
@@ -620,27 +600,6 @@ export default {
         this.soloGenerosFavoritos
       ) {
         this.loadAsyncData();
-      }
-    },
-    autorfilter: function() {
-      if (this.$refs.table.filters['POR_AUTOR'] !== this.autorfilter) {
-        this.$nextTick(() => {
-          this.$refs.table.filters['POR_AUTOR'] = this.autorfilter;
-        });
-      }
-    },
-    generofilter: function() {
-      if (this.$refs.table.filters['POR_GENERO'] !== this.generofilter) {
-        this.$nextTick(() => {
-          this.$refs.table.filters['POR_GENERO'] = this.generofilter;
-        });
-      }
-    },
-    idiomafilter: function() {
-      if (this.$refs.table.filters['POR_IDIOMA'] !== this.idiomafilter) {
-        this.$nextTick(() => {
-          this.$refs.table.filters['POR_IDIOMA'] = this.idiomafilter;
-        });
       }
     }
   },

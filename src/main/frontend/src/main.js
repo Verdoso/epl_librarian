@@ -37,9 +37,6 @@ const store = createStore({
   state: {
   currentTab: 'biblioteca',
   lastupdate: null,
-  autorfilter: '',
-  generofilter: '',
-  idiomafilter: '',
   // Última petición de abrir una sección con su tabla filtrada por una columna
   peticionFiltro: null,
   buildVersion: null,
@@ -66,12 +63,6 @@ const store = createStore({
     changeTab (state,newTab) {
       state.currentTab = newTab
     },
-    changeAutorFilter (state,newFilter) {
-      state.autorfilter = newFilter
-    },
-    changeGeneroFilter (state,newFilter) {
-      state.generofilter = newFilter
-    },
     changeCalibreIntegration (state,integration) {
       state.calibreIntegration = integration
     },
@@ -80,9 +71,6 @@ const store = createStore({
     },
     changeMiniaturasEnTabla (state,newMiniaturasEnTabla) {
       state.miniaturasEnTabla = newMiniaturasEnTabla
-    },
-    changeIdiomaFilter (state,newFilter) {
-      state.idiomafilter = newFilter
     },
     // Abre la sección indicada con su tabla filtrada por el valor de una columna
     pideFiltro (state, { seccion, campo, valor }) {

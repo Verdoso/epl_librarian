@@ -34,11 +34,19 @@
       @filters-change="onFilterChange"
       @page-change="onPageChange"
       @sort="onSort"
-      @dblclick="onSelectGenero"
     >
       <b-table-column field="POR_GENERO" label="Nombre" sortable searchable v-slot="props">{{ props.row.nombre }}</b-table-column>
 
-      <b-table-column field="POR_LIBROS" label="# libros" sortable v-slot="props">{{ props.row.libros }}</b-table-column>
+      <b-table-column field="POR_LIBROS" label="# libros" sortable v-slot="props">
+        <boton-filtro
+          v-if="props.row.libros > 0"
+          :valor="props.row.nombre"
+          descripcion="el género"
+          titulo="Ver sus libros en la biblioteca"
+          @filtrar="abreLibrosEn('biblioteca', $event)"
+        ></boton-filtro>
+        {{ props.row.libros }}
+      </b-table-column>
     </b-table>
   </section>
 </template>
@@ -145,12 +153,9 @@ export default {
       this.sortOrder = order;
       this.loadAsyncData();
     },
-    /*
-     * Handle click event
-     */
-    onSelectGenero(row) {
-      this.$store.commit("changeGeneroFilter", row.nombre);
-      this.$store.commit("changeTab", "biblioteca");
+    // Abre la sección indicada con sus libros filtrados por este elemento
+    abreLibrosEn(seccion, nombre) {
+      this.$store.commit("pideFiltro", { seccion: seccion, campo: "POR_GENERO", valor: nombre });
     },
     containsObject(obj, list) {
       return list.some(elem => elem === obj);

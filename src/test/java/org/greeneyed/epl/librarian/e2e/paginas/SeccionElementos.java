@@ -99,11 +99,11 @@ public class SeccionElementos {
   }
 
   /**
-   * Hace doble clic en un elemento para ver sus libros en la biblioteca.
+   * Hace doble clic en la fila de un elemento.
    *
    * @param nombre nombre del elemento
    */
-  public void abreLibrosConDobleClic(String nombre) {
+  public void dobleClic(String nombre) {
     tabla.fila(nombre)
         .dblclick();
   }

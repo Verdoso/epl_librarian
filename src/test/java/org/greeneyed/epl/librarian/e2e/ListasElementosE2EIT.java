@@ -170,19 +170,7 @@ class ListasElementosE2EIT extends BaseE2E {
   }
 
   @ParameterizedTest
-  @EnumSource(value = Lista.class, names = "GENEROS")
-  void dobleClic_elemento_abreBibliotecaFiltradaPorEseElemento(Lista lista) {
-    PaginaPrincipal principal = abreAplicacion();
-    SeccionElementos elementos = abreLista(principal, lista);
-    assertThat(elementos.nombres()).hasCount(lista.getTotal());
-
-    elementos.abreLibrosConDobleClic(lista.getElemento());
-
-    compruebaBibliotecaFiltrada(principal, lista);
-  }
-
-  @ParameterizedTest
-  @EnumSource(value = Lista.class, names = { "AUTORES", "IDIOMAS" })
+  @EnumSource(Lista.class)
   void botonFiltroLibros_elemento_abreBibliotecaFiltradaPorEseElemento(Lista lista) {
     PaginaPrincipal principal = abreAplicacion();
     SeccionElementos elementos = abreLista(principal, lista);
@@ -194,13 +182,13 @@ class ListasElementosE2EIT extends BaseE2E {
   }
 
   @ParameterizedTest
-  @EnumSource(value = Lista.class, names = { "AUTORES", "IDIOMAS" })
-  void dobleClic_elementoConBotonFiltro_noCambiaDeSeccion(Lista lista) {
+  @EnumSource(Lista.class)
+  void dobleClic_elemento_noCambiaDeSeccion(Lista lista) {
     PaginaPrincipal principal = abreAplicacion();
     SeccionElementos elementos = abreLista(principal, lista);
     assertThat(elementos.nombres()).hasCount(lista.getTotal());
 
-    elementos.abreLibrosConDobleClic(lista.getElemento());
+    elementos.dobleClic(lista.getElemento());
 
     assertThat(principal.opcionMenu(lista.getSeccion())).hasAttribute("aria-expanded", "true");
   }
