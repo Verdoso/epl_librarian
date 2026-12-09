@@ -316,7 +316,7 @@ class BibliotecaE2EIT extends BaseE2E {
 
     Locator detalle = biblioteca.detalle();
     assertThat(detalle).containsText(DatosPruebaE2E.SINOPSIS_CON_DOS_MAGNETS);
-    assertThat(detalle).containsText("v.1 - 101 pàginas ( Patrick Rothfuss ) - Publicado en 1951");
+    assertThat(detalle).containsText("v.1 - 101 páginas ( Patrick Rothfuss ) - Publicado en 1951");
     assertThat(enlace(detalle, "En ePubLibre")).hasAttribute("href", "https://www.epublibre.org/libro/detalle/" + DatosPruebaE2E.ID_CON_DOS_MAGNETS);
     assertThat(enlace(detalle, "Descarga 1")).hasAttribute("href",
         Pattern.compile("^magnet:\\?xt=urn:btih:0123456789ABCDEF0123456789ABCDEF01234567&dn=EPL_1_El%20nombre%20del%20viento&tr=.+"));

@@ -22,7 +22,7 @@
     </div>
     <div id="numero_por_pagina">
         <b-field
-            label="Por pàgina"
+            label="Por página"
             horizontal
         >
             <b-select v-model="perPage" @update:model-value="cambioPorPagina">
@@ -282,7 +282,7 @@
             <div class="content">
               <strong>{{ props.row.titulo }}</strong>
               -
-              <small>v.{{ props.row.revision }} - {{ props.row.paginas }} pàginas ( {{props.row.autor}} ) - Publicado en {{ props.row.anyoPublicacion }}</small>
+              <small>v.{{ props.row.revision }} - {{ props.row.paginas }} páginas ( {{props.row.autor}} ) - Publicado en {{ props.row.anyoPublicacion }}</small>
               <hr />
               <br />
               {{props.row.sinopsis}}
