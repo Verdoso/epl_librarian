@@ -1,0 +1,140 @@
+package org.greeneyed.epl.librarian.model;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonInclude.Include;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+/**
+ * Libro de la biblioteca de Calibre integrada, con los identificadores de EPL
+ * que le corresponden y si alguno de ellos está en la biblioteca de EPL.
+ */
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@JsonInclude(Include.NON_NULL)
+public class LibroCalibre {
+
+  private int idCalibre;
+
+  private String titulo;
+
+  private String autor;
+
+  private String idioma;
+
+  private String coleccion;
+
+  private BigDecimal volumen;
+
+  private List<Integer> idsEpl = List.of();
+
+  private boolean enBiblioteca;
+
+  /**
+   * Crea un libro de Calibre que todavía no se ha cruzado con la biblioteca de
+   * EPL.
+   *
+   * @param idCalibre identificador del libro en Calibre
+   * @param titulo    título del libro
+   * @param autor     autores del libro, separados por " &amp; "
+   * @param idioma    nombre del idioma del libro o código de Calibre si no se
+   *                  reconoce
+   * @param coleccion nombre de la colección (serie de Calibre) o nulo si no
+   *                  pertenece a ninguna
+   * @param volumen   número del libro dentro de la colección o nulo
+   * @param idsEpl    identificadores de EPL que corresponden al libro
+   */
+  public LibroCalibre(int idCalibre, String titulo, String autor, String idioma, String coleccion, BigDecimal volumen, List<Integer> idsEpl) {
+    this(idCalibre, titulo, autor, idioma, coleccion, coleccion == null ? null : volumen, idsEpl == null ? List.of() : List.copyOf(idsEpl), false);
+  }
+
+  /**
+   * Crea un libro de Calibre sin colección que todavía no se ha cruzado con la
+   * biblioteca de EPL.
+   *
+   * @param idCalibre identificador del libro en Calibre
+   * @param titulo    título del libro
+   * @param autor     autores del libro, separados por " &amp; "
+   * @param idioma    nombre del idioma del libro o código de Calibre si no se
+   *                  reconoce
+   * @param idsEpl    identificadores de EPL que corresponden al libro
+   */
+  public LibroCalibre(int idCalibre, String titulo, String autor, String idioma, List<Integer> idsEpl) {
+    this(idCalibre, titulo, autor, idioma, null, null, idsEpl);
+  }
+
+  /**
+   * Devuelve una copia del libro indicando si está en la biblioteca de EPL.
+   *
+   * @param enBibliotecaEpl si alguno de sus identificadores está en la biblioteca
+   *                        de EPL
+   * @return copia del libro con la marca de presencia en la biblioteca
+   */
+  public LibroCalibre conEnBiblioteca(boolean enBibliotecaEpl) {
+    return new LibroCalibre(idCalibre, titulo, autor, idioma, coleccion, volumen, idsEpl, enBibliotecaEpl);
+  }
+
+  /**
+   * Devuelve la colección con el número de volumen entre corchetes, con el mismo
+   * formato que los libros de la biblioteca de EPL.
+   *
+   * @return colección y volumen, o nulo si el libro no pertenece a ninguna
+   */
+  public String getColeccionCompleta() {
+    if (coleccion == null) {
+      return null;
+    }
+    return volumen == null ? coleccion : coleccion + " [" + volumen.toPlainString() + "]";
+  }
+
+  /**
+   * Devuelve la colección normalizada para búsquedas y ordenaciones.
+   *
+   * @return colección en minúsculas y sin acentos
+   */
+  @JsonIgnore
+  public String getColeccionNormalizada() {
+    return normaliza(coleccion);
+  }
+
+  /**
+   * Devuelve el título normalizado para búsquedas y ordenaciones.
+   *
+   * @return título en minúsculas y sin acentos
+   */
+  @JsonIgnore
+  public String getTituloNormalizado() {
+    return normaliza(titulo);
+  }
+
+  /**
+   * Devuelve los autores normalizados para búsquedas y ordenaciones.
+   *
+   * @return autores en minúsculas y sin acentos
+   */
+  @JsonIgnore
+  public String getAutorNormalizado() {
+    return normaliza(autor);
+  }
+
+  /**
+   * Devuelve el idioma normalizado para búsquedas y ordenaciones.
+   *
+   * @return idioma en minúsculas y sin acentos
+   */
+  @JsonIgnore
+  public String getIdiomaNormalizado() {
+    return normaliza(idioma);
+  }
+
+  private static String normaliza(String texto) {
+    return texto == null ? "" : Libro.flattenToAscii(texto);
+  }
+}

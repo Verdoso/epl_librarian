@@ -27,6 +27,7 @@ import org.greeneyed.epl.librarian.model.Autor;
 import org.greeneyed.epl.librarian.model.Genero;
 import org.greeneyed.epl.librarian.model.Idioma;
 import org.greeneyed.epl.librarian.model.Libro;
+import org.greeneyed.epl.librarian.model.LibroCalibre;
 import org.greeneyed.epl.librarian.model.Pagina;
 import org.greeneyed.epl.librarian.model.PuedeSerFavorito;
 import org.greeneyed.epl.librarian.model.Sumario;
@@ -34,6 +35,7 @@ import org.greeneyed.epl.librarian.services.CalibreService.TriFunction;
 import org.greeneyed.epl.librarian.services.EplCSVProcessor.UpdateSpec;
 import org.greeneyed.epl.librarian.services.model.BusquedaElemento;
 import org.greeneyed.epl.librarian.services.model.BusquedaLibro;
+import org.greeneyed.epl.librarian.services.model.BusquedaLibroCalibre;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -154,6 +156,8 @@ public class BibliotecaService {
   private final ReadLock readLock = lock.readLock();
 
   private Sumario sumario = null;
+
+  private List<LibroCalibre> librosCalibre = List.of();
 
   @PostConstruct
   public void postConstruct() {
@@ -309,6 +313,29 @@ public class BibliotecaService {
       readLock.unlock();
     }
     return pagina;
+  }
+
+  /**
+   * Devuelve una página de los libros de la biblioteca de Calibre, estén o no en
+   * la biblioteca de EPL.
+   *
+   * @param busqueda criterios de filtrado, ordenación y paginación
+   * @return página con los libros de Calibre que cumplen los criterios
+   */
+  public Pagina<LibroCalibre> paginaLibrosCalibre(BusquedaLibroCalibre busqueda) {
+    readLock.lock();
+    try {
+      List<LibroCalibre> filtrados = librosCalibre.stream()
+          .filter(busqueda.getFiltro())
+          .sorted(busqueda.getComparador())
+          .toList();
+      return new Pagina<>(filtrados.stream()
+          .skip((busqueda.getNumeroPagina() - 1) * (long) busqueda.getPorPagina())
+          .limit(busqueda.getPorPagina())
+          .toList(), filtrados.size());
+    } finally {
+      readLock.unlock();
+    }
   }
 
   public Pagina<Autor> paginaAutor(BusquedaElemento<Autor> busquedaAutor) {
@@ -518,7 +545,12 @@ public class BibliotecaService {
     try {
       // Actualizamos segun los datos que tenemos
       log.info("Recopilando libros de Calibre...");
-      Set<Integer> enCalibre = calibreService.updateLibros(SEARCH_AND_UDPATE_BOOK);
+      List<LibroCalibre> leidosDeCalibre = calibreService.updateLibros(SEARCH_AND_UDPATE_BOOK);
+      Set<Integer> enCalibre = leidosDeCalibre.stream()
+          .flatMap(libro -> libro.getIdsEpl()
+              .stream())
+          .collect(Collectors.toSet());
+      librosCalibre = marcaEnBiblioteca(leidosDeCalibre);
       List<Libro> librosYaNoEnCablibre = libreria.stream()
           .filter(Libro::getInCalibre)
           .filter(libro -> !enCalibre.contains(libro.getId()))
@@ -539,6 +571,20 @@ public class BibliotecaService {
       log.info("Recopilados {} libros de Calibre", enCalibre.size());
     } finally {
       writeLock.unlock();
+    }
+  }
+
+  private List<LibroCalibre> marcaEnBiblioteca(List<LibroCalibre> leidosDeCalibre) {
+    return leidosDeCalibre.stream()
+        .map(libro -> libro.conEnBiblioteca(libro.getIdsEpl()
+            .stream()
+            .anyMatch(this::estaEnBiblioteca)))
+        .toList();
+  }
+
+  private boolean estaEnBiblioteca(Integer idEpl) {
+    try (ResultSet<Libro> queryResult = libreria.retrieve(equal(Libro.LIBRO_ID, idEpl))) {
+      return queryResult.isNotEmpty();
     }
   }
 }

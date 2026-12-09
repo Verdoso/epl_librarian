@@ -1,12 +1,14 @@
 package org.greeneyed.epl.librarian.services;
 
 import java.io.File;
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -15,6 +17,7 @@ import java.util.Set;
 import java.util.function.Function;
 
 import org.greeneyed.epl.librarian.model.Libro;
+import org.greeneyed.epl.librarian.model.LibroCalibre;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.sqlite.SQLiteConfig;
@@ -34,10 +37,12 @@ public class CalibreService {
     spa("Español"), eng("Inglés"), cat("Catalán"), deu("Alemán"), ita("Italiano"), fra("Francés"), epo("Esperanto"), eus("Euskera"), glg("Gallego"),
     por("Portugués"), swe("Sueco");
 
-    private CALIBRE_LANGUAGE(String eplLabel) {
-      this.eplLabel = Libro.flattenToAscii(eplLabel);
+    private CALIBRE_LANGUAGE(String nombre) {
+      this.nombre = nombre;
+      this.eplLabel = Libro.flattenToAscii(nombre);
     }
 
+    private final String nombre;
     private final String eplLabel;
   }
 
@@ -65,7 +70,9 @@ public class CalibreService {
        	BOK.title,
        	BOK.id,
       	LNG.lang_code,
-      	IDE.val epl_id
+      	IDE.val epl_id,
+      	SER.name serie,
+      	BOK.series_index
        FROM books BOK
        INNER JOIN books_authors_link LNK
          ON LNK.book = BOK.id
@@ -77,6 +84,10 @@ public class CalibreService {
          ON LNG.id = LNGK.lang_code
        LEFT JOIN (SELECT * FROM identifiers WHERE type='epl') IDE
          ON IDE.book = BOK.ID
+       LEFT JOIN books_series_link SERK
+         ON SERK.book = BOK.id
+       LEFT JOIN series SER
+         ON SER.id = SERK.series
        GROUP BY BOK.id
        ORDER BY BOK.id, LNK.id
       """;
@@ -91,7 +102,9 @@ public class CalibreService {
        	BOK.title,
        	BOK.id,
       	LNG.lang_code,
-      	coalesce(IDE.val,CAST(IDG.value as integer) - 10000000) epl_id_2
+      	coalesce(IDE.val,CAST(IDG.value as integer) - 10000000) epl_id_2,
+      	SER.name serie,
+      	BOK.series_index
        FROM books BOK
        INNER JOIN books_authors_link LNK
          ON LNK.book = BOK.id
@@ -103,6 +116,10 @@ public class CalibreService {
          ON LNG.id = LNGK.lang_code
        LEFT JOIN (SELECT * FROM identifiers WHERE type='epl') IDE
          ON IDE.book = BOK.ID
+       LEFT JOIN books_series_link SERK
+         ON SERK.book = BOK.id
+       LEFT JOIN series SER
+         ON SER.id = SERK.series
        LEFT JOIN custom_column_%s IDG
          ON IDG.book  = BOK.ID
        GROUP BY BOK.id
@@ -163,33 +180,20 @@ public class CalibreService {
   }
 
   /**
-   * Recorre los libros de Calibre y devuelve los identificadores de EPL de los
-   * que están, ya sea por el identificador guardado o buscándolos por título,
-   * autores e idioma. Si Calibre está en modo actualización, guarda el
-   * identificador de los libros encontrados con una única coincidencia.
+   * Recorre los libros de Calibre y devuelve cada uno con los identificadores de
+   * EPL que le corresponden, ya sea por el identificador guardado o buscándolos
+   * por título, autores e idioma. Si Calibre está en modo actualización, guarda
+   * el identificador de los libros encontrados con una única coincidencia.
    *
    * @param searchAndUpdateAction búsqueda que, dados título, autores e idioma,
    *                              devuelve los identificadores de EPL coincidentes
    *                              o nulo
-   * @return identificadores de EPL de los libros presentes en Calibre
+   * @return libros de Calibre con sus identificadores de EPL
    */
-  public Set<Integer> updateLibros(TriFunction<String, String, CALIBRE_LANGUAGE, List<Integer>> searchAndUpdateAction) {
-    Set<Integer> inCalibre = new HashSet<>();
+  public List<LibroCalibre> updateLibros(TriFunction<String, String, CALIBRE_LANGUAGE, List<Integer>> searchAndUpdateAction) {
+    List<LibroCalibre> librosCalibre = new ArrayList<>();
     if (enabled) {
-      String todosLosLibrosStmnt = TODOS_LOS_LIBROS_STMNT;
-      try (Connection con = DriverManager.getConnection(url, sqliteConfig().toProperties());
-          Statement findEgpIDColumn = con.createStatement();
-          ResultSet rs = findEgpIDColumn.executeQuery(EPG_ID_COLUMN);) {
-        if (rs.next()) {
-          String columnNumber = rs.getString(1);
-          log.info("Detectada columna almacenando el identificador EPG: {}", columnNumber);
-          todosLosLibrosStmnt = TODOS_LOS_LIBROS_EPG_ID_STMNT.formatted(columnNumber);
-        } else {
-          log.info("No se han detectado metadatos extra del plugin de Calibre");
-        }
-      } catch (Exception e) {
-        log.warn("Error averiguando la columna especial del plugin del Calibre: {}", e.getMessage());
-      }
+      String todosLosLibrosStmnt = sentenciaTodosLosLibros();
       try (Connection con = DriverManager.getConnection(url, sqliteConfig().toProperties());
           PreparedStatement insert = con.prepareStatement(INSERT_EPL_ID);
           PreparedStatement ps = con.prepareStatement(todosLosLibrosStmnt);
@@ -203,33 +207,16 @@ public class CalibreService {
           String languageCode = rs.getString(4);
           CALIBRE_LANGUAGE calibreLanguage = idiomaCalibre(languageCode, idiomasDesconocidos);
           String eplId = rs.getString(5);
+          List<Integer> idsEpl;
           if (eplId != null) {
-            try {
-              inCalibre.add(Integer.parseInt(eplId));
-            } catch (Exception e) {
-              log.error("Error detectando identificador EPL en calibre del libro {} ({}) no tiene el formato correcto () ha de ser un entero: {}",
-                  titulo, autores, eplId);
-            }
+            idsEpl = identificadorEplGuardado(eplId, titulo, autores);
           } else {
-            List<Integer> ids = searchAndUpdateAction.apply(titulo, autores, calibreLanguage);
-            if (ids != null) {
-              inCalibre.addAll(ids);
-              if (ids.size() > 1) {
-                log.warn("El libro {} ({}) de Calibre coincide con varios libros de EPL {}: no se guarda su identificador", titulo, calibreId, ids);
-              } else if (preferencesService.isUpdatingCalibre()) {
-                Integer detectedEplId = ids.get(0);
-                try {
-                  log.debug("Detectado el libro {} {} -> {} en Calibre", titulo, calibreId, detectedEplId);
-                  insert.setInt(1, calibreId);
-                  insert.setInt(2, detectedEplId);
-                  insert.addBatch();
-                  needsToInsert |= true;
-                } catch (SQLException e) {
-                  log.error("Error actualizando identificador en Calibre: {}({}), {} -> {}", calibreId, titulo, detectedEplId, e.getMessage());
-                }
-              }
-            }
+            idsEpl = searchAndUpdateAction.apply(titulo, autores, calibreLanguage);
+            needsToInsert |= preparaInsercion(insert, calibreId, titulo, idsEpl);
           }
+          String coleccion = rs.getString(6);
+          librosCalibre.add(
+              new LibroCalibre(calibreId, titulo, autores, nombreIdioma(calibreLanguage, languageCode), coleccion, volumen(rs.getObject(7)), idsEpl));
         }
         if (!idiomasDesconocidos.isEmpty()) {
           log.warn("Idiomas de Calibre no reconocidos, notifícalos y los añadiremos a la lista: {}", idiomasDesconocidos);
@@ -246,6 +233,77 @@ public class CalibreService {
         log.debug("Error detallado", e);
       }
     }
-    return inCalibre;
+    return librosCalibre;
+  }
+
+  private String sentenciaTodosLosLibros() {
+    String todosLosLibrosStmnt = TODOS_LOS_LIBROS_STMNT;
+    try (Connection con = DriverManager.getConnection(url, sqliteConfig().toProperties());
+        Statement findEgpIDColumn = con.createStatement();
+        ResultSet rs = findEgpIDColumn.executeQuery(EPG_ID_COLUMN);) {
+      if (rs.next()) {
+        String columnNumber = rs.getString(1);
+        log.info("Detectada columna almacenando el identificador EPG: {}", columnNumber);
+        todosLosLibrosStmnt = TODOS_LOS_LIBROS_EPG_ID_STMNT.formatted(columnNumber);
+      } else {
+        log.info("No se han detectado metadatos extra del plugin de Calibre");
+      }
+    } catch (Exception e) {
+      log.warn("Error averiguando la columna especial del plugin del Calibre: {}", e.getMessage());
+    }
+    return todosLosLibrosStmnt;
+  }
+
+  private static List<Integer> identificadorEplGuardado(String eplId,
+      String titulo,
+      String autores) {
+    try {
+      return List.of(Integer.parseInt(eplId));
+    } catch (NumberFormatException e) {
+      log.error("Error detectando identificador EPL en calibre del libro {} ({}) no tiene el formato correcto () ha de ser un entero: {}", titulo,
+          autores, eplId);
+      return List.of();
+    }
+  }
+
+  private boolean preparaInsercion(PreparedStatement insert,
+      Integer calibreId,
+      String titulo,
+      List<Integer> ids) {
+    if (ids == null || ids.isEmpty()) {
+      return false;
+    }
+    if (ids.size() > 1) {
+      log.warn("El libro {} ({}) de Calibre coincide con varios libros de EPL {}: no se guarda su identificador", titulo, calibreId, ids);
+      return false;
+    }
+    if (!preferencesService.isUpdatingCalibre()) {
+      return false;
+    }
+    Integer detectedEplId = ids.get(0);
+    try {
+      log.debug("Detectado el libro {} {} -> {} en Calibre", titulo, calibreId, detectedEplId);
+      insert.setInt(1, calibreId);
+      insert.setInt(2, detectedEplId);
+      insert.addBatch();
+      return true;
+    } catch (SQLException e) {
+      log.error("Error actualizando identificador en Calibre: {}({}), {} -> {}", calibreId, titulo, detectedEplId, e.getMessage());
+      return false;
+    }
+  }
+
+  private static BigDecimal volumen(Object indiceSerie) {
+    if (indiceSerie instanceof Number numero) {
+      BigDecimal volumen = BigDecimal.valueOf(numero.doubleValue())
+          .stripTrailingZeros();
+      return volumen.scale() < 0 ? volumen.setScale(0) : volumen;
+    }
+    return null;
+  }
+
+  private static String nombreIdioma(CALIBRE_LANGUAGE calibreLanguage,
+      String languageCode) {
+    return calibreLanguage != null ? calibreLanguage.getNombre() : languageCode;
   }
 }

@@ -8,7 +8,6 @@ import static org.mockito.Mockito.when;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
@@ -17,6 +16,7 @@ import org.greeneyed.epl.librarian.model.Autor;
 import org.greeneyed.epl.librarian.model.Genero;
 import org.greeneyed.epl.librarian.model.Idioma;
 import org.greeneyed.epl.librarian.model.Libro;
+import org.greeneyed.epl.librarian.model.LibroCalibre;
 import org.greeneyed.epl.librarian.model.Pagina;
 import org.greeneyed.epl.librarian.model.Sumario;
 import org.greeneyed.epl.librarian.services.BibliotecaService.AUTOR_ORDERING;
@@ -29,6 +29,8 @@ import org.greeneyed.epl.librarian.services.EplCSVProcessor.LibroCSV;
 import org.greeneyed.epl.librarian.services.EplCSVProcessor.UpdateSpec;
 import org.greeneyed.epl.librarian.services.model.BusquedaElemento;
 import org.greeneyed.epl.librarian.services.model.BusquedaLibro;
+import org.greeneyed.epl.librarian.services.model.BusquedaLibroCalibre;
+import org.greeneyed.epl.librarian.services.model.BusquedaLibroCalibre.LIBRO_CALIBRE_ORDERING;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -91,8 +93,14 @@ class BibliotecaServiceTest {
   }
 
   private void cargaBibliotecaConCalibre(Set<Integer> idsEnCalibre) {
-    when(calibreService.updateLibros(any())).thenReturn(idsEnCalibre);
+    when(calibreService.updateLibros(any())).thenReturn(librosCalibreConIds(idsEnCalibre));
     cargaBiblioteca();
+  }
+
+  private static List<LibroCalibre> librosCalibreConIds(Set<Integer> idsEpl) {
+    return idsEpl.stream()
+        .map(id -> new LibroCalibre(id, "Libro " + id, "Autor", "Español", List.of(id)))
+        .toList();
   }
 
   private BusquedaLibro busqueda(int numeroPagina,
@@ -518,7 +526,7 @@ class BibliotecaServiceTest {
 
   @Test
   void getTopAutores_autorIndeterminado_excluyeAutorIndeterminado() {
-    when(calibreService.updateLibros(any())).thenReturn(Set.of(10));
+    when(calibreService.updateLibros(any())).thenReturn(librosCalibreConIds(Set.of(10)));
     bibliotecaService.update(new UpdateSpec(FECHA_ACTUALIZACION, List.of(creaLibroCSV(10, "Antología", "AA. VV.", "Relatos", "Español")), true));
 
     assertThat(bibliotecaService.getTopAutores(10)
@@ -549,7 +557,7 @@ class BibliotecaServiceTest {
   @Test
   void updateCalibre_libroYaNoEstaEnCalibre_desmarcaLibro() {
     cargaBibliotecaConCalibre(Set.of(1));
-    when(calibreService.updateLibros(any())).thenReturn(Set.of(2));
+    when(calibreService.updateLibros(any())).thenReturn(librosCalibreConIds(Set.of(2)));
 
     bibliotecaService.updateCalibre(true);
 
@@ -566,7 +574,7 @@ class BibliotecaServiceTest {
     when(calibreService.updateLibros(any())).thenAnswer(invocation -> {
       TriFunction<String, String, CALIBRE_LANGUAGE, List<Integer>> busqueda = invocation.getArgument(0);
       encontrados.set(busqueda.apply("Good-Omens.", "Neil Gaiman & Terry Pratchett", CALIBRE_LANGUAGE.eng));
-      return new HashSet<>(encontrados.get());
+      return List.of(new LibroCalibre(1, "Good-Omens.", "Neil Gaiman & Terry Pratchett", "Inglés", encontrados.get()));
     });
 
     bibliotecaService.updateCalibre(false);
@@ -582,12 +590,100 @@ class BibliotecaServiceTest {
     when(calibreService.updateLibros(any())).thenAnswer(invocation -> {
       TriFunction<String, String, CALIBRE_LANGUAGE, List<Integer>> busqueda = invocation.getArgument(0);
       encontrados.set(busqueda.apply("Good Omens", "Terry Pratchett & Neil Gaiman", CALIBRE_LANGUAGE.spa));
-      return new HashSet<Integer>();
+      return List.<LibroCalibre>of();
     });
 
     bibliotecaService.updateCalibre(false);
 
     assertThat(encontrados.get()).as("Si el idioma no coincide, la búsqueda no debe encontrar nada")
         .isNull();
+  }
+
+  private void cargaBibliotecaConLibrosCalibre() {
+    when(calibreService.updateLibros(any()))
+        .thenReturn(List.of(new LibroCalibre(1, "Good Omens", "Terry Pratchett & Neil Gaiman", "Inglés", List.of(3)),
+            new LibroCalibre(2, "Ánimo, libro propio", "Autora Desconocida", "Español", List.of()),
+            new LibroCalibre(3, "Borrado de EPL", "Otro Autor", "Español", List.of(999))));
+    cargaBiblioteca();
+  }
+
+  private static BusquedaLibroCalibre busquedaCalibre(LIBRO_CALIBRE_ORDERING orden,
+      boolean reversed,
+      String filtroTitulo,
+      boolean soloNoEnBiblioteca) {
+    return new BusquedaLibroCalibre(1, 10, orden, reversed, filtroTitulo, null, null, null, soloNoEnBiblioteca);
+  }
+
+  private static List<Integer> idsCalibre(Pagina<LibroCalibre> pagina) {
+    return pagina.getResults()
+        .stream()
+        .map(LibroCalibre::getIdCalibre)
+        .toList();
+  }
+
+  @Test
+  void paginaLibrosCalibre_librosEnCalibre_marcaLosQueEstanEnBiblioteca() {
+    cargaBibliotecaConLibrosCalibre();
+
+    Pagina<LibroCalibre> pagina = bibliotecaService.paginaLibrosCalibre(busquedaCalibre(LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, false));
+
+    assertThat(pagina.getResults()).extracting(LibroCalibre::getIdCalibre, LibroCalibre::isEnBiblioteca)
+        .as("Se deben devolver todos los libros de Calibre ordenados por título, marcando solo los que están en EPL")
+        .containsExactly(tuple(2, false), tuple(3, false), tuple(1, true));
+    assertThat(pagina.getTotal()).as("Total de libros de Calibre")
+        .isEqualTo(3);
+  }
+
+  @Test
+  void paginaLibrosCalibre_soloNoEnBiblioteca_excluyeLosDeLaBiblioteca() {
+    cargaBibliotecaConLibrosCalibre();
+
+    Pagina<LibroCalibre> pagina = bibliotecaService.paginaLibrosCalibre(busquedaCalibre(LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, true));
+
+    assertThat(idsCalibre(pagina)).as("Solo deben quedar los libros que no están en la biblioteca de EPL")
+        .containsExactly(2, 3);
+  }
+
+  @Test
+  void paginaLibrosCalibre_filtroTituloSinAcentos_encuentraLibroConAcentos() {
+    cargaBibliotecaConLibrosCalibre();
+
+    Pagina<LibroCalibre> pagina = bibliotecaService.paginaLibrosCalibre(busquedaCalibre(LIBRO_CALIBRE_ORDERING.POR_TITULO, false, "ANIMO", false));
+
+    assertThat(idsCalibre(pagina)).as("El filtro debe ignorar mayúsculas y acentos")
+        .containsExactly(2);
+  }
+
+  @Test
+  void paginaLibrosCalibre_ordenPorBibliotecaDescendente_muestraPrimeroLosDeLaBiblioteca() {
+    cargaBibliotecaConLibrosCalibre();
+
+    Pagina<LibroCalibre> pagina = bibliotecaService.paginaLibrosCalibre(busquedaCalibre(LIBRO_CALIBRE_ORDERING.POR_BIBLIOTECA, true, null, false));
+
+    assertThat(idsCalibre(pagina).get(0)).as("El libro presente en la biblioteca debe ir primero")
+        .isEqualTo(1);
+  }
+
+  @Test
+  void paginaLibrosCalibre_segundaPagina_devuelveLosLibrosRestantes() {
+    cargaBibliotecaConLibrosCalibre();
+
+    Pagina<LibroCalibre> pagina = bibliotecaService
+        .paginaLibrosCalibre(new BusquedaLibroCalibre(2, 2, LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, null, null, null, false));
+
+    assertThat(idsCalibre(pagina)).as("La segunda página contiene el último libro")
+        .containsExactly(1);
+    assertThat(pagina.getTotal()).as("El total no depende de la paginación")
+        .isEqualTo(3);
+  }
+
+  @Test
+  void paginaLibrosCalibre_sinIntegracion_devuelvePaginaVacia() {
+    cargaBiblioteca();
+
+    Pagina<LibroCalibre> pagina = bibliotecaService.paginaLibrosCalibre(busquedaCalibre(LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, false));
+
+    assertThat(pagina.getResults()).as("Sin libros de Calibre no hay resultados")
+        .isEmpty();
   }
 }

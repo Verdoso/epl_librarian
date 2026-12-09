@@ -1,6 +1,7 @@
 package org.greeneyed.epl.librarian.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -14,7 +15,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
+import org.greeneyed.epl.librarian.model.LibroCalibre;
 import org.greeneyed.epl.librarian.services.CalibreService.CALIBRE_LANGUAGE;
 import org.greeneyed.epl.librarian.services.CalibreService.TriFunction;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,7 +30,9 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class CalibreServiceIT {
 
-  private static final String[] ESQUEMA = { "CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT)",
+  private static final String[] ESQUEMA = { "CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT, series_index REAL NOT NULL DEFAULT 1.0)",
+      "CREATE TABLE series (id INTEGER PRIMARY KEY, name TEXT)",
+      "CREATE TABLE books_series_link (id INTEGER PRIMARY KEY, book INTEGER, series INTEGER)",
       "CREATE TABLE authors (id INTEGER PRIMARY KEY, name TEXT)",
       "CREATE TABLE books_authors_link (id INTEGER PRIMARY KEY, book INTEGER, author INTEGER)",
       "CREATE TABLE languages (id INTEGER PRIMARY KEY, lang_code TEXT)",
@@ -35,11 +40,12 @@ class CalibreServiceIT {
       "CREATE TABLE identifiers (id INTEGER PRIMARY KEY, book INTEGER, type TEXT, val TEXT)",
       "CREATE TABLE custom_columns (id INTEGER PRIMARY KEY, label TEXT)" };
 
-  private static final String[] DATOS = { "INSERT INTO books VALUES (1, 'Good Omens'), (2, 'Otro libro'), (3, 'Libro desconocido')",
+  private static final String[] DATOS = { "INSERT INTO books VALUES (1, 'Good Omens', 1.0), (2, 'Otro libro', 2.5), (3, 'Libro desconocido', 1.0)",
       "INSERT INTO authors VALUES (1, 'Terry Pratchett'), (2, 'Neil Gaiman'), (3, 'Autor Dos')",
       "INSERT INTO books_authors_link VALUES (1, 1, 1), (2, 1, 2), (3, 2, 3), (4, 3, 3)",
       "INSERT INTO languages VALUES (1, 'eng'), (2, 'spa'), (3, 'xxx')", "INSERT INTO books_languages_link VALUES (1, 1, 1), (2, 2, 2), (3, 3, 3)",
-      "INSERT INTO identifiers VALUES (1, 2, 'epl', '777')" };
+      "INSERT INTO identifiers VALUES (1, 2, 'epl', '777')", "INSERT INTO series VALUES (1, 'Serie de prueba')",
+      "INSERT INTO books_series_link VALUES (1, 2, 1)" };
 
   @TempDir
   File directorioTemporal;
@@ -99,6 +105,13 @@ class CalibreServiceIT {
     return resultado;
   }
 
+  private static Set<Integer> idsEpl(List<LibroCalibre> librosCalibre) {
+    return librosCalibre.stream()
+        .flatMap(libro -> libro.getIdsEpl()
+            .stream())
+        .collect(Collectors.toSet());
+  }
+
   @Test
   void postConstruct_baseDeDatosValida_habilitaIntegracion() {
     assertThat(creaServicioInicializado().isEnabled()).as("La integración se debe habilitar con una BDD válida")
@@ -121,7 +134,7 @@ class CalibreServiceIT {
 
   @Test
   void updateLibros_librosConYSinIdentificador_devuelveIdentificadoresEpl() {
-    Set<Integer> enCalibre = creaServicioInicializado().updateLibros(busqueda);
+    Set<Integer> enCalibre = idsEpl(creaServicioInicializado().updateLibros(busqueda));
 
     assertThat(enCalibre).as("Se deben incluir los identificadores existentes y los encontrados por búsqueda")
         .containsExactlyInAnyOrder(777, 3);
@@ -155,9 +168,9 @@ class CalibreServiceIT {
   void updateLibros_variasCoincidencias_noInsertaIdentificador() throws SQLException {
     when(preferencesService.isUpdatingCalibre()).thenReturn(true);
 
-    Set<Integer> enCalibre = creaServicioInicializado().updateLibros((titulo,
+    Set<Integer> enCalibre = idsEpl(creaServicioInicializado().updateLibros((titulo,
         autores,
-        idioma) -> "Good Omens".equals(titulo) ? List.of(3, 4) : null);
+        idioma) -> "Good Omens".equals(titulo) ? List.of(3, 4) : null));
 
     assertThat(enCalibre).as("Todas las coincidencias cuentan como presentes en Calibre")
         .contains(3, 4);
@@ -170,11 +183,31 @@ class CalibreServiceIT {
     ejecuta("INSERT INTO custom_columns VALUES (5, 'epg_id')", "CREATE TABLE custom_column_5 (id INTEGER PRIMARY KEY, book INTEGER, value TEXT)",
         "INSERT INTO custom_column_5 VALUES (1, 3, '10000123')");
 
-    Set<Integer> enCalibre = creaServicioInicializado().updateLibros(busqueda);
+    Set<Integer> enCalibre = idsEpl(creaServicioInicializado().updateLibros(busqueda));
 
     assertThat(enCalibre).as("El identificador de la columna EPG se debe convertir restando 10000000")
         .containsExactlyInAnyOrder(777, 3, 123);
     assertThat(titulosBuscados).as("El libro con columna EPG no se debe buscar")
         .containsExactly("Good Omens");
+  }
+
+  @Test
+  void updateLibros_librosConYSinCoincidencia_devuelveTodosLosLibrosDeCalibre() {
+    List<LibroCalibre> librosCalibre = creaServicioInicializado().updateLibros(busqueda);
+
+    assertThat(librosCalibre)
+        .extracting(LibroCalibre::getIdCalibre, LibroCalibre::getTitulo, LibroCalibre::getAutor, LibroCalibre::getIdioma, LibroCalibre::getIdsEpl)
+        .as("Se deben devolver todos los libros de Calibre, con el nombre del idioma o su código si no se reconoce")
+        .containsExactlyInAnyOrder(tuple(1, "Good Omens", "Terry Pratchett & Neil Gaiman", "Inglés", List.of(3)),
+            tuple(2, "Otro libro", "Autor Dos", "Español", List.of(777)), tuple(3, "Libro desconocido", "Autor Dos", "xxx", List.of()));
+  }
+
+  @Test
+  void updateLibros_libroEnSerie_devuelveColeccionYVolumen() {
+    List<LibroCalibre> librosCalibre = creaServicioInicializado().updateLibros(busqueda);
+
+    assertThat(librosCalibre).extracting(LibroCalibre::getIdCalibre, LibroCalibre::getColeccionCompleta)
+        .as("La serie de Calibre es la colección, con el índice como volumen; sin serie no hay colección")
+        .containsExactlyInAnyOrder(tuple(1, null), tuple(2, "Serie de prueba [2.5]"), tuple(3, null));
   }
 }

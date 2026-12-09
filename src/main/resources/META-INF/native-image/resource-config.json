@@ -89,6 +89,9 @@
       "pattern":"\\Qorg/greeneyed/epl/librarian/controller/PreferencesAPIController.class\\E"
     }, 
     {
+      "pattern":"\\Qorg/greeneyed/epl/librarian/services/model/BusquedaLibroCalibre$LIBRO_CALIBRE_ORDERING.class\\E"
+    }, 
+    {
       "pattern":"\\Qorg/greeneyed/epl/librarian/services/BibliotecaService$AUTOR_ORDERING.class\\E"
     }, 
     {

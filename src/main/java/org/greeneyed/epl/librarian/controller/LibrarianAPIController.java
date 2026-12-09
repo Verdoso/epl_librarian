@@ -10,6 +10,7 @@ import org.greeneyed.epl.librarian.model.Autor;
 import org.greeneyed.epl.librarian.model.Genero;
 import org.greeneyed.epl.librarian.model.Idioma;
 import org.greeneyed.epl.librarian.model.Libro;
+import org.greeneyed.epl.librarian.model.LibroCalibre;
 import org.greeneyed.epl.librarian.model.Pagina;
 import org.greeneyed.epl.librarian.model.Sumario;
 import org.greeneyed.epl.librarian.services.BibliotecaService;
@@ -20,6 +21,8 @@ import org.greeneyed.epl.librarian.services.BibliotecaService.IDIOMA_ORDERING;
 import org.greeneyed.epl.librarian.services.DataLoaderService;
 import org.greeneyed.epl.librarian.services.model.BusquedaElemento;
 import org.greeneyed.epl.librarian.services.model.BusquedaLibro;
+import org.greeneyed.epl.librarian.services.model.BusquedaLibroCalibre;
+import org.greeneyed.epl.librarian.services.model.BusquedaLibroCalibre.LIBRO_CALIBRE_ORDERING;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringApplication;
 import org.springframework.context.ApplicationContext;
@@ -127,6 +130,40 @@ public class LibrarianAPIController {
         ocultarDescartados);
     log.trace("BusquedaLibro: {}", busquedaLibro);
     return ResponseEntity.ok(bibliotecaService.paginaLibros(busquedaLibro));
+  }
+
+  /**
+   * Devuelve una página de los libros de la biblioteca de Calibre integrada,
+   * estén o no en la biblioteca de EPL.
+   *
+   * @param numeroPagina       número de página, empezando por 1
+   * @param porPagina          libros por página
+   * @param reversed           si la ordenación es descendente
+   * @param ordering           criterio de ordenación
+   * @param filtroTitulo       texto que ha de contener el título
+   * @param filtroColeccion    texto que ha de contener la colección
+   * @param filtroAutor        texto que han de contener los autores
+   * @param filtroIdioma       texto que ha de contener el idioma
+   * @param soloNoEnBiblioteca si solo se devuelven los libros que no están en la
+   *                           biblioteca de EPL
+   * @return página de libros de Calibre
+   */
+  @GetMapping(value = "/calibre/libros")
+  public ResponseEntity<Pagina<LibroCalibre>> paginaLibrosCalibre(
+      @RequestParam(name = "numero_pagina", defaultValue = DEFAULT_PAGINA) int numeroPagina,
+      @RequestParam(name = "por_pagina", defaultValue = "10") int porPagina,
+      @RequestParam(name = "desc", defaultValue = "false") boolean reversed,
+      @RequestParam(name = "orden", defaultValue = DEFAULT_ORDER) LIBRO_CALIBRE_ORDERING ordering,
+      @RequestParam(name = "filtro_titulo", required = false) String filtroTitulo,
+      @RequestParam(name = "filtro_coleccion", required = false) String filtroColeccion,
+      @RequestParam(name = "filtro_autor", required = false) String filtroAutor,
+      @RequestParam(name = "filtro_idioma", required = false) String filtroIdioma,
+      @RequestParam(name = "solo_no_en_biblioteca", required = false) boolean soloNoEnBiblioteca) {
+    validaPaginacion(numeroPagina, porPagina);
+    BusquedaLibroCalibre busqueda = new BusquedaLibroCalibre(numeroPagina, porPagina, ordering, reversed, filtroTitulo, filtroColeccion, filtroAutor,
+        filtroIdioma, soloNoEnBiblioteca);
+    log.trace("BusquedaLibroCalibre: {}", busqueda);
+    return ResponseEntity.ok(bibliotecaService.paginaLibrosCalibre(busqueda));
   }
 
   @GetMapping(value = "/top_autores_propios")

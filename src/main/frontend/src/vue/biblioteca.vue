@@ -20,7 +20,7 @@
         </b-datepicker>
       </b-field>      
     </div>
-    <div id="numero_por_pagina">
+    <div id="numero_por_pagina" class="numero-por-pagina">
         <b-field
             label="Por página"
             horizontal
@@ -716,13 +716,6 @@ div.fechaBaseSelector {
 
 .onlyFilter .switch{
   margin-right: 0;
-}
-
-#numero_por_pagina {
-  float: right;
-  margin-bottom: 1em;
-  white-space: nowrap;
-  margin-left: 1em;
 }
 
 </style>
