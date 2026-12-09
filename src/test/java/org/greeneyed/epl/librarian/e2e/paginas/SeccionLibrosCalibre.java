@@ -104,6 +104,25 @@ public class SeccionLibrosCalibre {
   }
 
   /**
+   * Marca o desmarca la casilla de mostrar solo los libros puntuados.
+   */
+  public void conmutaSoloPuntuados() {
+    tabla.cabecerasFiltro()
+        .getByText("Solo puntuados")
+        .click();
+  }
+
+  /**
+   * Devuelve la casilla de mostrar solo los libros puntuados.
+   *
+   * @return localizador de la casilla
+   */
+  public Locator casillaSoloPuntuados() {
+    return tabla.cabecerasFiltro()
+        .getByRole(AriaRole.CHECKBOX, new Locator.GetByRoleOptions().setName("Solo puntuados"));
+  }
+
+  /**
    * Cambia el interruptor de mostrar solo los libros que no están en la
    * biblioteca.
    */

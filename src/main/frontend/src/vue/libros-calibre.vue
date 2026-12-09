@@ -2,7 +2,7 @@
   <section>
     <div class="numero-por-pagina">
       <b-field label="Por página" horizontal>
-        <b-select v-model="perPage" @update:model-value="cambioPorPagina">
+        <b-select v-model="perPage" @update:model-value="recargaDesdePrimeraPagina">
           <option value="10">10</option>
           <option value="15">15</option>
           <option value="25">25</option>
@@ -52,7 +52,7 @@
           <br/>
           <!-- .stop: el clic en los interruptores de las cabeceras no debe ordenar la columna -->
           <b-tooltip class="onlyFilter" @click.stop :label="soloAutoresFavoritos ? 'Click para todos los autores' : 'Click para solo autores favoritos'" position="is-left" dashed>
-            <b-switch v-model="soloAutoresFavoritos" @update:model-value="cambioFavoritos()" />
+            <b-switch v-model="soloAutoresFavoritos" @update:model-value="recargaDesdePrimeraPagina()" />
           </b-tooltip>
         </template>
         <template v-slot="props">
@@ -65,7 +65,7 @@
           {{ column.label }}
           <br/>
           <b-tooltip class="onlyFilter" @click.stop :label="soloIdiomasFavoritos ? 'Click para todos los idiomas' : 'Click para solo idiomas favoritos'" position="is-left" dashed>
-            <b-switch v-model="soloIdiomasFavoritos" @update:model-value="cambioFavoritos()" />
+            <b-switch v-model="soloIdiomasFavoritos" @update:model-value="recargaDesdePrimeraPagina()" />
           </b-tooltip>
         </template>
         <template v-slot="props">
@@ -74,7 +74,10 @@
         </template>
       </b-table-column>
 
-      <b-table-column field="POR_PUNTUACION" label="Puntuación" sortable centered width="10em">
+      <b-table-column field="POR_PUNTUACION" label="Puntuación" sortable searchable centered width="10em">
+        <template #searchable>
+          <b-checkbox v-model="soloPuntuados" class="solo-puntuados" @update:model-value="recargaDesdePrimeraPagina()">Solo puntuados</b-checkbox>
+        </template>
         <template v-slot="props">
           <div class="puntuacion">
             <b-rate
@@ -102,7 +105,7 @@
           <br/>
           <!-- .stop: el clic en el interruptor de la cabecera no debe ordenar la columna -->
           <b-tooltip class="onlyFilter" @click.stop :label="soloNoEnBiblioteca ? 'Click para mostrar también los que están en la biblioteca' : 'Click para mostrar solo los que no están en la biblioteca'" position="is-left" dashed>
-            <b-switch v-model="soloNoEnBiblioteca" @update:model-value="cambioSoloNoEnBiblioteca()" />
+            <b-switch v-model="soloNoEnBiblioteca" @update:model-value="recargaDesdePrimeraPagina()" />
           </b-tooltip>
         </template>
         <template v-slot="props">
@@ -167,6 +170,7 @@ export default {
       soloNoEnBiblioteca: false,
       soloAutoresFavoritos: false,
       soloIdiomasFavoritos: false,
+      soloPuntuados: false,
       longitudMaximaNotas: LONGITUD_MAXIMA_NOTAS,
       // Notas que se están editando y aún no se han guardado, por uuid
       borradoresNotas: {},
@@ -190,7 +194,8 @@ export default {
         por_pagina: this.perPage,
         solo_no_en_biblioteca: this.soloNoEnBiblioteca,
         favoritos_autores: this.soloAutoresFavoritos,
-        favoritos_idiomas: this.soloIdiomasFavoritos
+        favoritos_idiomas: this.soloIdiomasFavoritos,
+        solo_puntuados: this.soloPuntuados
       });
 
       this.loading = true;
@@ -232,11 +237,8 @@ export default {
       this.sortOrder = order;
       this.loadAsyncData();
     },
-    cambioPorPagina() {
-      this.page = 1;
-      this.loadAsyncData();
-    },
-    cambioSoloNoEnBiblioteca() {
+    // Con otro filtro o tamaño de página, la página actual puede quedar fuera de rango
+    recargaDesdePrimeraPagina() {
       this.page = 1;
       this.loadAsyncData();
     },
@@ -281,10 +283,6 @@ export default {
           this.guardando[row.uuid] = false;
         });
     },
-    cambioFavoritos() {
-      this.page = 1;
-      this.loadAsyncData();
-    }
   },
   watch: {
     // Han cambiado los favoritos: solo afecta a la tabla si se están filtrando
@@ -312,6 +310,10 @@ export default {
 .puntuacion {
   display: inline-flex;
   align-items: center;
+}
+
+.solo-puntuados {
+  white-space: nowrap;
 }
 
 .quitar-puntuacion {

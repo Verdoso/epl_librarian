@@ -128,6 +128,16 @@ public class Tabla {
   }
 
   /**
+   * Devuelve la fila de filtros de la cabecera de la tabla.
+   *
+   * @return localizador de la fila
+   */
+  public Locator cabecerasFiltro() {
+    return raiz.locator("table > thead > tr")
+        .nth(1);
+  }
+
+  /**
    * Devuelve los campos de filtro de la tabla, en el orden de las columnas.
    *
    * @return localizador de los campos

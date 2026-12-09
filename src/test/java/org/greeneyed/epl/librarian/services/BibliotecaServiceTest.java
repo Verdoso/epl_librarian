@@ -623,7 +623,7 @@ class BibliotecaServiceTest {
       boolean reversed,
       String filtroTitulo,
       boolean soloNoEnBiblioteca) {
-    return new BusquedaLibroCalibre(1, 10, orden, reversed, filtroTitulo, null, null, null, soloNoEnBiblioteca, false, false);
+    return new BusquedaLibroCalibre(1, 10, orden, reversed, filtroTitulo, null, null, null, soloNoEnBiblioteca, false, false, false);
   }
 
   private static List<Integer> idsCalibre(Pagina<LibroCalibre> pagina) {
@@ -680,8 +680,8 @@ class BibliotecaServiceTest {
   void paginaLibrosCalibre_segundaPagina_devuelveLosLibrosRestantes() {
     cargaBibliotecaConLibrosCalibre();
 
-    Pagina<LibroCalibre> pagina = bibliotecaService
-        .paginaLibrosCalibre(new BusquedaLibroCalibre(2, 2, LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, null, null, null, false, false, false));
+    Pagina<LibroCalibre> pagina = bibliotecaService.paginaLibrosCalibre(
+        new BusquedaLibroCalibre(2, 2, LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, null, null, null, false, false, false, false));
 
     assertThat(idsCalibre(pagina)).as("La segunda página contiene el último libro")
         .containsExactly(1);
@@ -704,8 +704,8 @@ class BibliotecaServiceTest {
     when(preferencesService.getAutoresPreferidos()).thenReturn(Set.of("Neil Gaiman"));
     cargaBibliotecaConLibrosCalibre();
 
-    Pagina<LibroCalibre> pagina = bibliotecaService
-        .paginaLibrosCalibre(new BusquedaLibroCalibre(1, 10, LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, null, null, null, false, true, false));
+    Pagina<LibroCalibre> pagina = bibliotecaService.paginaLibrosCalibre(
+        new BusquedaLibroCalibre(1, 10, LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, null, null, null, false, true, false, false));
 
     assertThat(idsCalibre(pagina)).as("Solo deben quedar los libros de autores favoritos")
         .containsExactly(1);
@@ -769,5 +769,21 @@ class BibliotecaServiceTest {
 
     verify(datosLibroService, never()).obtenerTodos();
     verify(datosLibroService).obtener(anyCollection());
+  }
+
+  @Test
+  void paginaLibrosCalibre_soloPuntuados_devuelveSoloLosLibrosPuntuados() {
+    DatosLibro datos = new DatosLibro(4, null);
+    when(datosLibroService.obtenerTodos()).thenReturn(Map.of(UUID_GOOD_OMENS, datos));
+    cargaBibliotecaConLibrosCalibre();
+
+    Pagina<LibroCalibre> pagina = bibliotecaService.paginaLibrosCalibre(
+        new BusquedaLibroCalibre(1, 10, LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, null, null, null, false, false, false, true));
+
+    assertThat(pagina.getResults()).extracting(LibroCalibre::getIdCalibre, LibroCalibre::getDatosPropios)
+        .as("Solo el libro puntuado, con sus datos")
+        .containsExactly(tuple(1, datos));
+    assertThat(pagina.getTotal()).as("El total cuenta solo los puntuados")
+        .isEqualTo(1);
   }
 }

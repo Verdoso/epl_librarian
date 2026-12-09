@@ -337,11 +337,13 @@ public class BibliotecaService {
     } finally {
       readLock.unlock();
     }
-    // Para ordenar por datos propios, todos los libros han de llevarlos; si no,
-    // basta con añadirlos a los de la página
+    // Para filtrar u ordenar por datos propios, todos los libros han de llevarlos;
+    // si no, basta con añadirlos a los de la página
     boolean conTodosLosDatos = busqueda.requiereDatosPropios();
     if (conTodosLosDatos) {
-      filtrados = conDatosPropios(filtrados, datosLibroService.obtenerTodos());
+      filtrados = conDatosPropios(filtrados, datosLibroService.obtenerTodos()).stream()
+          .filter(busqueda.getFiltroDatosPropios())
+          .toList();
     }
     List<LibroCalibre> pagina = filtrados.stream()
         .sorted(busqueda.getComparador())

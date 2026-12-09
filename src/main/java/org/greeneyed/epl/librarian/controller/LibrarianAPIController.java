@@ -157,6 +157,8 @@ public class LibrarianAPIController {
    *                             favorito
    * @param soloIdiomasFavoritos si solo se devuelven los libros en un idioma
    *                             favorito
+   * @param soloPuntuados        si solo se devuelven los libros con puntuación
+   *                             propia
    * @return página de libros de Calibre
    */
   @GetMapping(value = "/calibre/libros")
@@ -171,10 +173,11 @@ public class LibrarianAPIController {
       @RequestParam(name = "filtro_idioma", required = false) String filtroIdioma,
       @RequestParam(name = "solo_no_en_biblioteca", required = false) boolean soloNoEnBiblioteca,
       @RequestParam(name = "favoritos_autores", required = false) boolean soloAutoresFavoritos,
-      @RequestParam(name = "favoritos_idiomas", required = false) boolean soloIdiomasFavoritos) {
+      @RequestParam(name = "favoritos_idiomas", required = false) boolean soloIdiomasFavoritos,
+      @RequestParam(name = "solo_puntuados", required = false) boolean soloPuntuados) {
     validaPaginacion(numeroPagina, porPagina);
     BusquedaLibroCalibre busqueda = new BusquedaLibroCalibre(numeroPagina, porPagina, ordering, reversed, filtroTitulo, filtroColeccion, filtroAutor,
-        filtroIdioma, soloNoEnBiblioteca, soloAutoresFavoritos, soloIdiomasFavoritos);
+        filtroIdioma, soloNoEnBiblioteca, soloAutoresFavoritos, soloIdiomasFavoritos, soloPuntuados);
     log.trace("BusquedaLibroCalibre: {}", busqueda);
     return ResponseEntity.ok(bibliotecaService.paginaLibrosCalibre(busqueda));
   }

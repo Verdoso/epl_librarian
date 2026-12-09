@@ -275,6 +275,21 @@ class LibrosCalibreE2EIT extends BaseE2E {
     esperaUrl(urls, "orden=POR_PUNTUACION");
   }
 
+  @Test
+  void filtro_marcarSoloPuntuados_pideSoloLosPuntuadosDesdeLaPrimeraPagina() {
+    modificaSumario(Map.of("integracionCalibreHabilitada", true));
+    List<String> urls = simulaLibrosCalibre();
+    SeccionLibrosCalibre calibre = abreCalibre();
+
+    calibre.conmutaSoloPuntuados();
+
+    assertThat(calibre.casillaSoloPuntuados()).isChecked();
+    esperaUrl(urls, "solo_puntuados=true");
+    Assertions.assertThat(urls.get(urls.size() - 1))
+        .as("Al filtrar se vuelve a la primera página")
+        .contains("numero_pagina=1");
+  }
+
   private Locator principalNotificaciones() {
     return pagina().locator(".notices .notification");
   }

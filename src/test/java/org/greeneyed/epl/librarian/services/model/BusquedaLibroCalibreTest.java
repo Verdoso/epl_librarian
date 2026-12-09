@@ -28,7 +28,7 @@ class BusquedaLibroCalibreTest {
       boolean reversed,
       String filtroAutor,
       String filtroIdioma) {
-    return new BusquedaLibroCalibre(1, 10, orden, reversed, null, null, filtroAutor, filtroIdioma, false, false, false);
+    return new BusquedaLibroCalibre(1, 10, orden, reversed, null, null, filtroAutor, filtroIdioma, false, false, false, false);
   }
 
   private static List<Integer> aplica(BusquedaLibroCalibre busqueda) {
@@ -67,7 +67,7 @@ class BusquedaLibroCalibreTest {
   @Test
   void getFiltro_soloNoEnBiblioteca_excluyeLibrosDeLaBiblioteca() {
     BusquedaLibroCalibre busqueda = new BusquedaLibroCalibre(1, 10, LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, null, null, null, true, false,
-        false);
+        false, false);
 
     assertThat(aplica(busqueda)).as("Los libros presentes en la biblioteca no deben aparecer")
         .containsExactly(3, 4, 2);
@@ -82,7 +82,7 @@ class BusquedaLibroCalibreTest {
   @Test
   void getFiltro_filtroColeccionSinAcentos_devuelveLibrosDeLaColeccion() {
     BusquedaLibroCalibre busqueda = new BusquedaLibroCalibre(1, 10, LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, "narrativa catalana", null, null,
-        false, false, false);
+        false, false, false, false);
 
     assertThat(aplica(busqueda)).as("Solo deben quedar los libros de la colección")
         .containsExactly(4, 2);
@@ -106,7 +106,7 @@ class BusquedaLibroCalibreTest {
   private static BusquedaLibroCalibre busquedaFavoritos(boolean soloAutoresFavoritos,
       boolean soloIdiomasFavoritos) {
     return new BusquedaLibroCalibre(1, 10, LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, null, null, null, false, soloAutoresFavoritos,
-        soloIdiomasFavoritos);
+        soloIdiomasFavoritos, false);
   }
 
   @Test
@@ -154,5 +154,31 @@ class BusquedaLibroCalibreTest {
         .isTrue();
     assertThat(busqueda(LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, null).requiereDatosPropios()).as("Ordenar por título")
         .isFalse();
+  }
+
+  private static BusquedaLibroCalibre busquedaSoloPuntuados(boolean soloPuntuados) {
+    return new BusquedaLibroCalibre(1, 10, LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, null, null, null, false, false, false, soloPuntuados);
+  }
+
+  @Test
+  void getFiltroDatosPropios_soloPuntuados_excluyeLosQueNoTienenPuntuacionPropia() {
+    List<LibroCalibre> libros = List.of(GOOD_OMENS.withDatosPropios(new DatosLibro(3, null)), MIRALL.withDatosPropios(new DatosLibro(null, "nota")),
+        SIN_DATOS);
+
+    assertThat(libros.stream()
+        .filter(busquedaSoloPuntuados(true).getFiltroDatosPropios())
+        .map(LibroCalibre::getIdCalibre)
+        .toList()).as("Solo quedan los libros con puntuación propia; tener solo notas no basta")
+        .containsExactly(1);
+    assertThat(libros.stream()
+        .filter(busquedaSoloPuntuados(false).getFiltroDatosPropios())
+        .count()).as("Sin la casilla no se filtra nada")
+        .isEqualTo(3);
+  }
+
+  @Test
+  void requiereDatosPropios_soloPuntuados_necesitaDatosPropios() {
+    assertThat(busquedaSoloPuntuados(true).requiereDatosPropios()).as("Para filtrar por puntuación hacen falta los datos propios")
+        .isTrue();
   }
 }

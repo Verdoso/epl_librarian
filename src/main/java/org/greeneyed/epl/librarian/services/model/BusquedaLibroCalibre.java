@@ -62,6 +62,7 @@ public class BusquedaLibroCalibre {
   private final boolean soloNoEnBiblioteca;
   private final boolean soloAutoresFavoritos;
   private final boolean soloIdiomasFavoritos;
+  private final boolean soloPuntuados;
 
   /**
    * Devuelve el filtro que han de cumplir los libros según los criterios de la
@@ -109,13 +110,23 @@ public class BusquedaLibroCalibre {
   }
 
   /**
-   * Indica si para ordenar hacen falta los datos propios de todos los libros,
-   * guardados fuera de la lista de Calibre.
+   * Indica si para filtrar u ordenar hacen falta los datos propios de todos los
+   * libros, guardados fuera de la lista de Calibre.
    *
-   * @return verdadero si se ordena por la puntuación propia
+   * @return verdadero si se filtra u ordena por la puntuación propia
    */
   public boolean requiereDatosPropios() {
-    return ordering == LIBRO_CALIBRE_ORDERING.POR_PUNTUACION;
+    return soloPuntuados || ordering == LIBRO_CALIBRE_ORDERING.POR_PUNTUACION;
+  }
+
+  /**
+   * Devuelve el filtro sobre los datos propios, que solo se puede aplicar a
+   * libros que ya los llevan (ver {@link #requiereDatosPropios()}).
+   *
+   * @return predicado sobre los libros de Calibre con sus datos propios
+   */
+  public Predicate<LibroCalibre> getFiltroDatosPropios() {
+    return soloPuntuados ? libro -> libro.getPuntuacionPropia() > 0 : libro -> true;
   }
 
   /**
