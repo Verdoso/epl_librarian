@@ -59,6 +59,7 @@ public class PreferencesService implements EnvironmentAware {
 
   static final String CALIBRE_HOME_KEY = "calibre_home";
   static final String CALIBRE_UPDATING_KEY = "calibre_update";
+  static final String CALIBRE_ETIQUETAS_IGNORADAS_KEY = "calibre_etiquetas_ignoradas";
   static final String SKIP_VERSION_CHECK_KEY = "skip_version_check";
   static final String THUMBNAILS_IN_MAIN_KEY = "thumbnails_in_main";
   static final String CAN_RELOAD_FROM_EPL = "can_reload_epl";
@@ -269,6 +270,29 @@ public class PreferencesService implements EnvironmentAware {
     try {
       final String property = preferences.getProperty(CALIBRE_UPDATING_KEY);
       return Boolean.parseBoolean(property);
+    } finally {
+      readLock.unlock();
+    }
+  }
+
+  /**
+   * Devuelve las etiquetas de Calibre que no se han de tratar como géneros,
+   * indicadas separadas por comas en la propiedad
+   * {@value #CALIBRE_ETIQUETAS_IGNORADAS_KEY}.
+   *
+   * @return etiquetas ignoradas, sin espacios sobrantes; vacío si no hay ninguna
+   */
+  public Set<String> getEtiquetasCalibreIgnoradas() {
+    readLock.lock();
+    try {
+      final String property = preferences.getProperty(CALIBRE_ETIQUETAS_IGNORADAS_KEY);
+      if (StringUtils.isBlank(property)) {
+        return Set.of();
+      }
+      return Stream.of(property.split(","))
+          .map(String::trim)
+          .filter(StringUtils::isNotBlank)
+          .collect(Collectors.toUnmodifiableSet());
     } finally {
       readLock.unlock();
     }

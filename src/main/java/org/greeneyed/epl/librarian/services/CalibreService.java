@@ -15,6 +15,8 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.greeneyed.epl.librarian.model.Libro;
 import org.greeneyed.epl.librarian.model.LibroCalibre;
@@ -228,6 +230,7 @@ public class CalibreService {
           ResultSet rs = ps.executeQuery()) {
         boolean needsToInsert = false;
         Set<String> idiomasDesconocidos = new HashSet<>();
+        Set<String> etiquetasIgnoradas = normalizadas(preferencesService.getEtiquetasCalibreIgnoradas());
         while (rs.next()) {
           String autores = rs.getString(1);
           String titulo = rs.getString(2);
@@ -248,7 +251,7 @@ public class CalibreService {
                   .withUuid(rs.getString(8))
                   .withPuntuacionCalibre(puntuacion(rs.getObject(9)))
                   .withNotasCalibre(textoPlano(rs.getString(10)))
-                  .withGeneros(rs.getString(11)));
+                  .withGeneros(sinEtiquetasIgnoradas(rs.getString(11), etiquetasIgnoradas)));
         }
         if (!idiomasDesconocidos.isEmpty()) {
           log.warn("Idiomas de Calibre no reconocidos, notifícalos y los añadiremos a la lista: {}", idiomasDesconocidos);
@@ -367,6 +370,32 @@ public class CalibreService {
         .replaceAll("\n{3,}", "\n\n")
         .trim();
     return texto.isEmpty() ? null : texto;
+  }
+
+  private static Set<String> normalizadas(Set<String> etiquetas) {
+    return etiquetas.stream()
+        .map(Libro::flattenToAscii)
+        .collect(Collectors.toSet());
+  }
+
+  /**
+   * Quita de las etiquetas de un libro las que no se han de tratar como géneros,
+   * comparándolas sin acentos ni mayúsculas.
+   *
+   * @param etiquetas             etiquetas del libro separadas por comas, o nulo
+   * @param ignoradasNormalizadas etiquetas ignoradas, ya normalizadas
+   * @return etiquetas restantes separadas por comas, o nulo si no queda ninguna
+   */
+  static String sinEtiquetasIgnoradas(String etiquetas,
+      Set<String> ignoradasNormalizadas) {
+    if (etiquetas == null || ignoradasNormalizadas.isEmpty()) {
+      return etiquetas;
+    }
+    String restantes = Stream.of(etiquetas.split(","))
+        .map(String::trim)
+        .filter(etiqueta -> !etiqueta.isEmpty() && !ignoradasNormalizadas.contains(Libro.flattenToAscii(etiqueta)))
+        .collect(Collectors.joining(","));
+    return restantes.isEmpty() ? null : restantes;
   }
 
   private static String nombreIdioma(CALIBRE_LANGUAGE calibreLanguage,

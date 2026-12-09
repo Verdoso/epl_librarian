@@ -223,6 +223,17 @@ class CalibreServiceIT {
   }
 
   @Test
+  void updateLibros_etiquetasIgnoradasEnPreferencias_noLasDevuelveComoGeneros() {
+    when(preferencesService.getEtiquetasCalibreIgnoradas()).thenReturn(Set.of("FANTASIA", "Novela"));
+
+    List<LibroCalibre> librosCalibre = creaServicioInicializado().updateLibros(busqueda);
+
+    assertThat(librosCalibre).extracting(LibroCalibre::getIdCalibre, LibroCalibre::getGeneros)
+        .as("Las etiquetas ignoradas no son géneros; si no queda ninguna, el libro no tiene géneros")
+        .containsExactlyInAnyOrder(tuple(1, "Humor"), tuple(2, null), tuple(3, null));
+  }
+
+  @Test
   void updateLibros_columnaPersonalizadaEpgConEtiquetas_devuelveLasEtiquetasComoGeneros() throws SQLException {
     ejecuta("INSERT INTO custom_columns VALUES (5, 'epg_id')", "CREATE TABLE custom_column_5 (id INTEGER PRIMARY KEY, book INTEGER, value TEXT)");
 

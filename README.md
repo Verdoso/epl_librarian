@@ -103,6 +103,13 @@ La comprobación mira el título exacto del libro y sus autores, por lo que pued
 Si queremos que el programa actualice la base de datos de Calibre con los identificadores de los libros de EPubLibre, podemos hacerlo configurando la propiedad ```calibre_update``` a true. De esta forma, cuando encuentre un libro en Calibre que se encuentre en la lista de libros de EPubLibre pero no tenga bien configurado su epl_id, actualizará la BDD del Calibre para ponérselo. Los libros que tienen configurado el epl_id correctamente se reconocen mucho más rápido durante la sincronización.
 
 
+### Etiquetas de Calibre que no son géneros
+Las etiquetas de Calibre se muestran como géneros de los libros de Calibre. Si usamos las etiquetas también para otras cosas (p.e. 'Leído' o 'Pendiente'), podemos indicar en la propiedad ```calibre_etiquetas_ignoradas``` las etiquetas que no se han de tratar como géneros, separadas por comas. No se tienen en cuenta los acentos ni las mayúsculas. Por ejemplo:
+```
+calibre_etiquetas_ignoradas=Leído,Pendiente
+```
+Si el fichero de preferencias se edita a mano, hay que guardarlo en ISO-8859-1 o escribir los caracteres acentuados como secuencias de escape \uXXXX (p.e. `Le\u00eddo`), como en cualquier fichero de propiedades de Java. Como no se tienen en cuenta los acentos, también vale escribir la etiqueta sin ellos (`Leido`).
+
 ### Sincronización con Calibre en ejecución
 El programa sincroniza automáticamente los datos de Calibre al arrancar, pero también es posible actualizar los datos mientras el programa está en marcha haciendo click con el ratón sobre el botón de "Integración con Calibre":
 
