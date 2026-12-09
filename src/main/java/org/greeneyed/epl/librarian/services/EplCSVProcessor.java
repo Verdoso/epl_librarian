@@ -32,7 +32,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -42,13 +42,10 @@ import java.util.zip.ZipInputStream;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.http.HttpEntity;
-import org.apache.http.client.config.RequestConfig;
-import org.apache.http.client.methods.CloseableHttpResponse;
-import org.apache.http.client.methods.HttpGet;
-import org.apache.http.entity.ContentType;
-import org.apache.http.impl.client.CloseableHttpClient;
-import org.apache.http.impl.client.HttpClients;
+import org.apache.hc.client5.http.classic.methods.HttpGet;
+import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
+import org.apache.hc.core5.http.ContentType;
+import org.apache.hc.core5.http.HttpEntity;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.EnvironmentAware;
 import org.springframework.context.annotation.Configuration;
@@ -87,7 +84,7 @@ public class EplCSVProcessor implements EnvironmentAware {
   static final ObjectInputFilter FILTRO_BACKUP = ObjectInputFilter.Config.createFilter(
       LibroCSV.class.getName() + ";java.lang.String;java.lang.Number;java.lang.Integer;java.math.BigDecimal;java.math.BigInteger;maxdepth=5;!*");
 
-  private static final int TIMEOUT_HTTP_MILLIS = (int) TimeUnit.SECONDS.toMillis(50);
+  private static final Duration TIEMPO_MAXIMO_HTTP = Duration.ofSeconds(50);
 
   @Data
   public static class LibroCSV implements Serializable {
@@ -339,14 +336,7 @@ public class EplCSVProcessor implements EnvironmentAware {
 
   public UpdateSpec updateFromEPL() {
     UpdateSpec updateSpec = UpdateSpec.NO_SPEC;
-    RequestConfig defaultRequestConfig = RequestConfig.custom()
-        .setConnectionRequestTimeout(TIMEOUT_HTTP_MILLIS)
-        .setConnectTimeout(TIMEOUT_HTTP_MILLIS)
-        .setSocketTimeout(TIMEOUT_HTTP_MILLIS)
-        .build();
-    try (CloseableHttpClient httpclient = HttpClients.custom()
-        .setDefaultRequestConfig(defaultRequestConfig)
-        .build();) {
+    try (CloseableHttpClient httpclient = ClientesHttp.conTiempoMaximo(TIEMPO_MAXIMO_HTTP)) {
       updateSpec = descargaFicheroDeEPL(httpclient);
     } catch (Exception e) {
       log.error("Error descargando actualización desde EPL", e);
@@ -355,32 +345,49 @@ public class EplCSVProcessor implements EnvironmentAware {
   }
 
   private UpdateSpec descargaFicheroDeEPL(CloseableHttpClient httpclient) throws IOException {
-    UpdateSpec updateSpec = UpdateSpec.NO_SPEC;
     HttpGet httpget = new HttpGet(EPUB_LIBRE_CSV);
     log.info("Descargando fichero desde EPL...");
     File librosEPL = Files.createTempFile(getTempDirectory(), BACKUP_FILES_PREFIX, ".csv.zip")
         .toFile();
-    try (CloseableHttpResponse response = httpclient.execute(httpget)) {
-      HttpEntity entity = response.getEntity();
-      ContentType contentType = ContentType.getOrDefault(entity);
-      log.debug("El fichero descargado es del tipo {}", contentType.getMimeType());
-      if (!"text/html".equalsIgnoreCase(contentType.getMimeType())) {
-        FileUtils.copyInputStreamToFile(entity.getContent(), librosEPL);
-        log.info("Descargado el fichero en {}", librosEPL.getAbsolutePath());
-        try (FileInputStream theFIS = new FileInputStream(librosEPL)) {
-          updateSpec = procesarEplCSV(theFIS);
-        } catch (IOException e) {
-          log.error("Error procesando fichero descargado: {}", librosEPL.getAbsoluteFile(), e);
-        }
-      } else {
-        showErrorServidorSobrecargado();
-      }
+    try {
+      return httpclient.execute(httpget, response -> procesaDescarga(response.getEntity(), librosEPL));
     } finally {
       try {
         Files.delete(librosEPL.toPath());
       } catch (Exception e) {
         log.error("No se ha podido borrar el fichero {} : {}", librosEPL.getAbsolutePath(), e.getMessage());
       }
+    }
+  }
+
+  /**
+   * Guarda en un fichero el contenido descargado de EPL y lo procesa. Si EPL
+   * devuelve una página HTML en vez del fichero, es que el servidor está
+   * sobrecargado.
+   *
+   * @param entity    contenido de la respuesta
+   * @param librosEPL fichero donde se guarda la descarga
+   * @return datos de la actualización, o {@link UpdateSpec#NO_SPEC} si no se ha
+   *         podido procesar
+   * @throws IOException si no se puede guardar la descarga
+   */
+  private UpdateSpec procesaDescarga(HttpEntity entity,
+      File librosEPL) throws IOException {
+    UpdateSpec updateSpec = UpdateSpec.NO_SPEC;
+    String tipo = Optional.ofNullable(ContentType.parseLenient(entity.getContentType()))
+        .orElse(ContentType.DEFAULT_TEXT)
+        .getMimeType();
+    log.debug("El fichero descargado es del tipo {}", tipo);
+    if (!"text/html".equalsIgnoreCase(tipo)) {
+      FileUtils.copyInputStreamToFile(entity.getContent(), librosEPL);
+      log.info("Descargado el fichero en {}", librosEPL.getAbsolutePath());
+      try (FileInputStream theFIS = new FileInputStream(librosEPL)) {
+        updateSpec = procesarEplCSV(theFIS);
+      } catch (IOException e) {
+        log.error("Error procesando fichero descargado: {}", librosEPL.getAbsoluteFile(), e);
+      }
+    } else {
+      showErrorServidorSobrecargado();
     }
     return updateSpec;
   }

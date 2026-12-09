@@ -1,10 +1,12 @@
 # Trucos para el desarrollo de la versión nativa
 
 ## Para actualizar los descriptores necesarios para generar la imagen
-Para actualizar los descriptores hace falta ejecutar la aplicación con Graal VM y configurar el agente para que escriba los descritores en el sitio donde el plugin de la generación del nativo los encontrará.
+Para actualizar los descriptores hace falta ejecutar la aplicación con Graal VM 25 (o posterior) y configurar el agente para que escriba los descritores en el sitio donde el plugin de la generación del nativo los encontrará.
 Así pues, lo primero es generar un .jar del nativo ejecutable y una vez hecho, acceder al directorio target y, suponiendo que GRAAL_HOME contiene el path a la versión de Graal instalada, ejecutar algo asi como (cambiando la versión correspondiente al jar):
 
 `$epl-librarian\target>%GRAAL_HOME%\bin\java -agentlib:native-image-agent=config-output-dir=../src/main/resources/META-INF/native-image/ -jar epl_librarian-1.17.10-SNAPSHOT.jar`
+
+El agente de GraalVM 25 genera un único fichero, `reachability-metadata.json`, que sustituye a los antiguos `reflect-config.json`, `resource-config.json`, etc. Para añadir lo que se registre en una segunda ejecución sin perder lo anterior, se usa `config-merge-dir` en lugar de `config-output-dir`.
 
 
 ## Para generar la versión nativa

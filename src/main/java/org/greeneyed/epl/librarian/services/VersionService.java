@@ -1,16 +1,12 @@
 package org.greeneyed.epl.librarian.services;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
 
-import org.apache.http.HttpEntity;
-import org.apache.http.client.config.RequestConfig;
-import org.apache.http.client.methods.CloseableHttpResponse;
-import org.apache.http.client.methods.HttpGet;
-import org.apache.http.impl.client.CloseableHttpClient;
-import org.apache.http.impl.client.HttpClients;
-import org.apache.http.util.EntityUtils;
+import org.apache.hc.client5.http.classic.methods.HttpGet;
+import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
+import org.apache.hc.core5.http.io.entity.EntityUtils;
 import org.springframework.stereotype.Service;
 
 import jakarta.annotation.PostConstruct;
@@ -35,7 +31,7 @@ public class VersionService {
 
   private static final int RELEASE_INIT_TAG_LENGTH = RELEASE_INIT_TAG.length();
 
-  private static final int TIMEOUT_HTTP_MILLIS = (int) TimeUnit.SECONDS.toMillis(50);
+  private static final Duration TIEMPO_MAXIMO_HTTP = Duration.ofSeconds(50);
 
   @PostConstruct
   public void postConstruct() {
@@ -47,22 +43,11 @@ public class VersionService {
   }
 
   private void findOutLatestVersion() {
-    HttpGet httpget = new HttpGet(README_URL);
-    RequestConfig defaultRequestConfig = RequestConfig.custom()
-        .setConnectionRequestTimeout(TIMEOUT_HTTP_MILLIS)
-        .setConnectTimeout(TIMEOUT_HTTP_MILLIS)
-        .setSocketTimeout(TIMEOUT_HTTP_MILLIS)
-        .build();
-    try (CloseableHttpClient httpclient = HttpClients.custom()
-        .setDefaultRequestConfig(defaultRequestConfig)
-        .build();) {
-      try (CloseableHttpResponse response = httpclient.execute(httpget)) {
-        HttpEntity entity = response.getEntity();
-        this.latestVersion = extraeVersion(EntityUtils.toString(entity));
-        if (this.latestVersion != null) {
-          log.info("Última versión de EPL Librarian publicada: {}", this.latestVersion);
-        }
-        EntityUtils.consume(entity);
+    try (CloseableHttpClient httpclient = ClientesHttp.conTiempoMaximo(TIEMPO_MAXIMO_HTTP)) {
+      String readme = httpclient.execute(new HttpGet(README_URL), response -> EntityUtils.toString(response.getEntity()));
+      this.latestVersion = extraeVersion(readme);
+      if (this.latestVersion != null) {
+        log.info("Última versión de EPL Librarian publicada: {}", this.latestVersion);
       }
     } catch (IOException e) {
       log.error("Error obteniendo versión: {}", e.getMessage());

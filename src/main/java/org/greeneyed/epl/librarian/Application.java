@@ -2,7 +2,7 @@ package org.greeneyed.epl.librarian;
 
 import java.io.File;
 
-import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.greeneyed.epl.librarian.services.PreferencesService;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.builder.SpringApplicationBuilder;
@@ -49,6 +49,6 @@ public class Application {
   }
 
   private static boolean inDocker() {
-    return StringUtils.contains(System.getProperty("spring.profiles.active"), "docker");
+    return Strings.CS.contains(System.getProperty("spring.profiles.active"), "docker");
   }
 }

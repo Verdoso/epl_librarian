@@ -3,7 +3,7 @@ package org.greeneyed.epl.librarian.config;
 import java.util.Set;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.lang.NonNull;
+import org.jspecify.annotations.NonNull;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 import jakarta.servlet.http.HttpServletRequest;

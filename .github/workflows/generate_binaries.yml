@@ -19,8 +19,7 @@ jobs:
       matrix:
 #        os: [ubuntu-latest, macos-latest, windows-2025]
         os: [windows-2025]
-        graalvm-version: ['22.3.1']
-        java-version: ['17']
+        java-version: ['25']
         include:
 #          - os: ubuntu-latest
 #            executable-suffix: ''
@@ -92,9 +91,8 @@ jobs:
       - name: Set up GraalVM (Java ${{ matrix.java-version }})
         uses: graalvm/setup-graalvm@v1
         with:
-          version: '${{ matrix.graalvm-version }}'
+          distribution: 'graalvm-community'
           java-version: '${{ matrix.java-version }}'
-          components: 'native-image'
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build ${{ steps.executable.outputs.name }} native image
