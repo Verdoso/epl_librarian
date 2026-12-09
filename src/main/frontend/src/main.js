@@ -18,7 +18,7 @@ import Buefy from 'buefy'
 import { createStore } from 'vuex'
 import axios from "axios";
 
-// El backend rebutja les peticions que modifiquen l'estat sense aquesta capÃ§alera (protecciÃ³ CSRF)
+// El backend rechaza las peticiones que modifican el estado sin esta cabecera (protección CSRF)
 axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest'
 
 import sumarioBiblioteca from './vue/sumario-biblioteca.vue';

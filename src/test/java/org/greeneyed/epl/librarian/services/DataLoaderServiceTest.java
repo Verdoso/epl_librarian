@@ -26,7 +26,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 
 /**
- * Tests unitaris de la lògica de càrrega de dades de {@link DataLoaderService}.
+ * Tests unitarios de la lógica de carga de datos de {@link DataLoaderService}.
  */
 @ExtendWith(MockitoExtension.class)
 class DataLoaderServiceTest {
@@ -47,43 +47,43 @@ class DataLoaderServiceTest {
     dataLoaderService.setAntiguedadMaxima(24);
   }
 
-  private static UpdateSpec especificacio(LocalDateTime fecha,
+  private static UpdateSpec especificacion(LocalDateTime fecha,
       boolean newData) {
     return new UpdateSpec(fecha, List.of(new LibroCSV()), newData);
   }
 
   @Test
-  void loadData_backupRecent_usaBackupSenseDescarregar() throws IOException {
-    UpdateSpec backup = especificacio(LocalDateTime.now()
+  void loadData_backupReciente_usaBackupSinDescargar() throws IOException {
+    UpdateSpec backup = especificacion(LocalDateTime.now()
         .minusHours(1), false);
     when(eplCSVProcessor.processBackup()).thenReturn(backup);
 
     boolean newData = dataLoaderService.loadData();
 
-    assertThat(newData).as("Les dades del backup no són noves")
+    assertThat(newData).as("Los datos del backup no son nuevos")
         .isFalse();
     verify(bibliotecaService).update(backup);
     verify(eplCSVProcessor, never()).updateFromEPL();
   }
 
   @Test
-  void loadData_backupAntic_descarregaVersioNova() throws IOException {
-    UpdateSpec backup = especificacio(LocalDateTime.now()
+  void loadData_backupAntiguo_descargaVersionNueva() throws IOException {
+    UpdateSpec backup = especificacion(LocalDateTime.now()
         .minusHours(48), false);
-    UpdateSpec descarrega = especificacio(LocalDateTime.now(), true);
+    UpdateSpec descarga = especificacion(LocalDateTime.now(), true);
     when(eplCSVProcessor.processBackup()).thenReturn(backup);
-    when(eplCSVProcessor.updateFromEPL()).thenReturn(descarrega);
+    when(eplCSVProcessor.updateFromEPL()).thenReturn(descarga);
 
     boolean newData = dataLoaderService.loadData();
 
-    assertThat(newData).as("Les dades descarregades són noves")
+    assertThat(newData).as("Los datos descargados son nuevos")
         .isTrue();
-    verify(bibliotecaService).update(descarrega);
+    verify(bibliotecaService).update(descarga);
   }
 
   @Test
-  void loadData_backupAnticIDescarregaFallida_usaBackup() throws IOException {
-    UpdateSpec backup = especificacio(LocalDateTime.now()
+  void loadData_backupAntiguoYDescargaFallida_usaBackup() throws IOException {
+    UpdateSpec backup = especificacion(LocalDateTime.now()
         .minusHours(48), false);
     when(eplCSVProcessor.processBackup()).thenReturn(backup);
     when(eplCSVProcessor.updateFromEPL()).thenReturn(UpdateSpec.NO_SPEC);
@@ -94,9 +94,9 @@ class DataLoaderServiceTest {
   }
 
   @Test
-  void loadData_backupAnticSenseActualitzacioAutomatica_noDescarrega() throws IOException {
+  void loadData_backupAntiguoSinActualizacionAutomatica_noDescarga() throws IOException {
     dataLoaderService.setActualizacionAutomatica(false);
-    UpdateSpec backup = especificacio(LocalDateTime.now()
+    UpdateSpec backup = especificacion(LocalDateTime.now()
         .minusHours(48), false);
     when(eplCSVProcessor.processBackup()).thenReturn(backup);
 
@@ -107,21 +107,21 @@ class DataLoaderServiceTest {
   }
 
   @Test
-  void loadData_senseBackup_descarregaDEPL() throws IOException {
-    UpdateSpec descarrega = especificacio(LocalDateTime.now(), true);
+  void loadData_sinBackup_descargaDeEPL() throws IOException {
+    UpdateSpec descarga = especificacion(LocalDateTime.now(), true);
     when(eplCSVProcessor.processBackup()).thenReturn(UpdateSpec.NO_SPEC);
-    when(eplCSVProcessor.updateFromEPL()).thenReturn(descarrega);
+    when(eplCSVProcessor.updateFromEPL()).thenReturn(descarga);
 
-    assertThat(dataLoaderService.loadData()).as("Les dades descarregades són noves")
+    assertThat(dataLoaderService.loadData()).as("Los datos descargados son nuevos")
         .isTrue();
-    verify(bibliotecaService).update(descarrega);
+    verify(bibliotecaService).update(descarga);
     verify(eplCSVProcessor, never()).updateFromEPLManual();
   }
 
   @Test
-  void loadData_senseBackupIDescarregaDeshabilitada_usaDescarregaManual() throws IOException {
+  void loadData_sinBackupYDescargaDeshabilitada_usaDescargaManual() throws IOException {
     dataLoaderService.setDescargarDeEPL(false);
-    UpdateSpec manual = especificacio(LocalDateTime.now(), true);
+    UpdateSpec manual = especificacion(LocalDateTime.now(), true);
     when(eplCSVProcessor.processBackup()).thenReturn(UpdateSpec.NO_SPEC);
     when(eplCSVProcessor.updateFromEPLManual()).thenReturn(manual);
 
@@ -132,28 +132,28 @@ class DataLoaderServiceTest {
   }
 
   @Test
-  void loadData_senseCapFontDeDades_llancaIOExceptionSenseTocarBiblioteca() {
+  void loadData_sinNingunaFuenteDeDatos_lanzaIOExceptionSinTocarBiblioteca() {
     when(eplCSVProcessor.processBackup()).thenReturn(UpdateSpec.NO_SPEC);
     when(eplCSVProcessor.updateFromEPL()).thenReturn(UpdateSpec.NO_SPEC);
     when(eplCSVProcessor.updateFromEPLManual()).thenReturn(UpdateSpec.NO_SPEC);
 
-    assertThatThrownBy(dataLoaderService::loadData).as("Sense dades no s'ha d'arrencar")
+    assertThatThrownBy(dataLoaderService::loadData).as("Sin datos no se debe arrancar")
         .isInstanceOf(IOException.class);
     verifyNoInteractions(bibliotecaService);
   }
 
   @Test
-  void run_errorInesperat_registraErrorSensePropagar() {
+  void run_errorInesperado_registraErrorSinPropagar() {
     Environment environment = mock(Environment.class);
     dataLoaderService.setEnvironment(environment);
-    when(eplCSVProcessor.processBackup()).thenThrow(new IllegalStateException("Error inesperat"));
+    when(eplCSVProcessor.processBackup()).thenThrow(new IllegalStateException("Error inesperado"));
 
-    assertThatCode(() -> dataLoaderService.run(mock(ApplicationArguments.class))).as("Un error inesperat no ha d'aturar l'aplicació")
+    assertThatCode(() -> dataLoaderService.run(mock(ApplicationArguments.class))).as("Un error inesperado no debe detener la aplicación")
         .doesNotThrowAnyException();
   }
 
   @Test
-  void run_perfilTest_noCarregaDades() throws Exception {
+  void run_perfilTest_noCargaDatos() throws Exception {
     Environment environment = mock(Environment.class);
     when(environment.acceptsProfiles(any(Profiles.class))).thenReturn(true);
     dataLoaderService.setEnvironment(environment);

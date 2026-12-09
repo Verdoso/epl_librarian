@@ -1,6 +1,6 @@
-# Configuració de Dependabot: només actualitzacions de seguretat, agrupades en un sol PR per ecosistema.
-# open-pull-requests-limit: 0 desactiva les actualitzacions de versió; les de seguretat continuen actives
-# i el grup fa que totes les dependències vulnerables arribin juntes en lloc d'un PR per paquet.
+# Configuración de Dependabot: solo actualizaciones de seguridad, agrupadas en un único PR por ecosistema.
+# open-pull-requests-limit: 0 desactiva las actualizaciones de versión; las de seguridad siguen activas
+# y el grupo hace que todas las dependencias vulnerables lleguen juntas en lugar de un PR por paquete.
 version: 2
 updates:
   - package-ecosystem: "npm"
@@ -9,7 +9,7 @@ updates:
       interval: "weekly"
     open-pull-requests-limit: 0
     groups:
-      seguretat-frontend:
+      seguridad-frontend:
         applies-to: security-updates
         patterns:
           - "*"
@@ -20,7 +20,7 @@ updates:
       interval: "weekly"
     open-pull-requests-limit: 0
     groups:
-      seguretat-maven:
+      seguridad-maven:
         applies-to: security-updates
         patterns:
           - "*"

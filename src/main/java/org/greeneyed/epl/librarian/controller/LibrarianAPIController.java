@@ -192,7 +192,7 @@ public class LibrarianAPIController {
   private static void validaPaginacion(int numeroPagina,
       int porPagina) {
     if (numeroPagina < 1 || porPagina < 1) {
-      throw new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "numero_pagina i por_pagina han de ser més grans que zero");
+      throw new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "numero_pagina y por_pagina deben ser mayores que cero");
     }
   }
 }

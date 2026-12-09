@@ -1,24 +1,24 @@
-// Bus d'esdeveniments entre components. Vue 3 ja no permet fer servir una instància de Vue com a bus,
-// així que es manté la mateixa interfície ($on, $off, $emit) amb una implementació pròpia.
-const subscriptors = new Map()
+// Bus de eventos entre componentes. Vue 3 ya no permite usar una instancia de Vue como bus,
+// así que se mantiene la misma interfaz ($on, $off, $emit) con una implementación propia.
+const suscriptores = new Map()
 
 export const EventBus = {
-  $on(esdeveniment, funcio) {
-    if (!subscriptors.has(esdeveniment)) {
-      subscriptors.set(esdeveniment, new Set())
+  $on(evento, funcion) {
+    if (!suscriptores.has(evento)) {
+      suscriptores.set(evento, new Set())
     }
-    subscriptors.get(esdeveniment).add(funcio)
+    suscriptores.get(evento).add(funcion)
   },
-  $off(esdeveniment, funcio) {
-    const funcions = subscriptors.get(esdeveniment)
-    if (funcions) {
-      funcions.delete(funcio)
+  $off(evento, funcion) {
+    const funciones = suscriptores.get(evento)
+    if (funciones) {
+      funciones.delete(funcion)
     }
   },
-  $emit(esdeveniment, dades) {
-    const funcions = subscriptors.get(esdeveniment)
-    if (funcions) {
-      [...funcions].forEach(funcio => funcio(dades))
+  $emit(evento, datos) {
+    const funciones = suscriptores.get(evento)
+    if (funciones) {
+      [...funciones].forEach(funcion => funcion(datos))
     }
   }
 }

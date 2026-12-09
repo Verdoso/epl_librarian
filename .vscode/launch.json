@@ -8,7 +8,7 @@
       "mainClass": "org.greeneyed.epl.librarian.Application",
       "projectName": "epl_librarian",
       "cwd": "${workspaceFolder}",
-      // Consola de depuració: no depèn del terminal per defecte (p. ex. WSL)
+      // Consola de depuración: no depende del terminal por defecto (p. ej. WSL)
       "console": "internalConsole",
       "vmArgs": [
         "-Dspring.profiles.active=devel",

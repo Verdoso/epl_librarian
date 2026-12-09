@@ -39,14 +39,14 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 /**
- * Tests unitaris de {@link BibliotecaService} amb una biblioteca petita en
- * memòria.
+ * Tests unitarios de {@link BibliotecaService} con una biblioteca pequeña en
+ * memoria.
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class BibliotecaServiceTest {
 
-  private static final LocalDateTime DATA_ACTUALITZACIO = LocalDateTime.of(2024, 1, 15, 10, 30);
+  private static final LocalDateTime FECHA_ACTUALIZACION = LocalDateTime.of(2024, 1, 15, 10, 30);
 
   @Mock
   private PreferencesService preferencesService;
@@ -79,20 +79,20 @@ class BibliotecaServiceTest {
     return libroCSV;
   }
 
-  private static List<LibroCSV> llibresDeProva() {
+  private static List<LibroCSV> librosDePrueba() {
     return List.of(creaLibroCSV(1, "El nombre del viento", "Patrick Rothfuss", "Fantasía,Novela", "Español"),
         creaLibroCSV(2, "El temor de un hombre sabio", "Patrick Rothfuss", "Fantasía", "Español"),
         creaLibroCSV(3, "Good Omens", "Terry Pratchett & Neil Gaiman", "Humor", "Inglés"),
         creaLibroCSV(4, "Mirall trencat", "Mercè Rodoreda", "Novela", "Catalán"));
   }
 
-  private void carregaBiblioteca() {
-    bibliotecaService.update(new UpdateSpec(DATA_ACTUALITZACIO, llibresDeProva(), true));
+  private void cargaBiblioteca() {
+    bibliotecaService.update(new UpdateSpec(FECHA_ACTUALIZACION, librosDePrueba(), true));
   }
 
-  private void carregaBibliotecaAmbCalibre(Set<Integer> idsEnCalibre) {
+  private void cargaBibliotecaConCalibre(Set<Integer> idsEnCalibre) {
     when(calibreService.updateLibros(any())).thenReturn(idsEnCalibre);
-    carregaBiblioteca();
+    cargaBiblioteca();
   }
 
   private BusquedaLibro busqueda(int numeroPagina,
@@ -104,14 +104,14 @@ class BibliotecaServiceTest {
         null, null, false, false, false, null, null);
   }
 
-  private BusquedaLibro busquedaAmbFlags(boolean soloAutoresFavoritos,
+  private BusquedaLibro busquedaConFlags(boolean soloAutoresFavoritos,
       Boolean soloNoEnPropiedad,
       Boolean ocultarDescartados) {
     return new BusquedaLibro(bibliotecaService, 1, 10, BOOK_ORDERING.POR_TITULO, false, null, null, null, null, null, null, soloAutoresFavoritos,
         false, false, soloNoEnPropiedad, ocultarDescartados);
   }
 
-  private BusquedaLibro busquedaPerGenere(String filtroGenero) {
+  private BusquedaLibro busquedaPorGenero(String filtroGenero) {
     return new BusquedaLibro(bibliotecaService, 1, 10, BOOK_ORDERING.POR_TITULO, false, null, null, null, filtroGenero, null, null, false, false,
         false, null, null);
   }
@@ -124,108 +124,108 @@ class BibliotecaServiceTest {
   }
 
   @Test
-  void update_llibresValids_carregaLlibresAutorsGeneresIIdiomes() {
-    carregaBiblioteca();
+  void update_librosValidos_cargaLibrosAutoresGenerosEIdiomas() {
+    cargaBiblioteca();
 
-    assertThat(bibliotecaService.getLibreria()).as("S'haurien de carregar tots els llibres")
+    assertThat(bibliotecaService.getLibreria()).as("Se deberían cargar todos los libros")
         .hasSize(4);
-    assertThat(bibliotecaService.getAutores()).as("Els autors s'han de separar i deduplicar")
+    assertThat(bibliotecaService.getAutores()).as("Los autores se deben separar y deduplicar")
         .extracting(Autor::getNombre, Autor::getLibros)
         .containsExactlyInAnyOrder(tuple("Patrick Rothfuss", 2), tuple("Terry Pratchett", 1), tuple("Neil Gaiman", 1), tuple("Mercè Rodoreda", 1));
-    assertThat(bibliotecaService.getGeneros()).as("Els gèneres s'han de separar i comptar")
+    assertThat(bibliotecaService.getGeneros()).as("Los géneros se deben separar y contar")
         .extracting(Genero::getNombre, Genero::getLibros)
         .containsExactlyInAnyOrder(tuple("Fantasía", 2), tuple("Novela", 2), tuple("Humor", 1));
-    assertThat(bibliotecaService.getIdiomas()).as("Els idiomes s'han de comptar")
+    assertThat(bibliotecaService.getIdiomas()).as("Los idiomas se deben contar")
         .extracting(Idioma::getNombre, Idioma::getLibros)
         .containsExactlyInAnyOrder(tuple("Español", 2), tuple("Inglés", 1), tuple("Catalán", 1));
   }
 
   @Test
-  void update_ambPreferencies_marcaFavoritsIDescartats() {
+  void update_conPreferencias_marcaFavoritosYDescartados() {
     when(preferencesService.getAutoresPreferidos()).thenReturn(Set.of("Patrick Rothfuss"));
     when(preferencesService.getGenerosPreferidos()).thenReturn(Set.of("Humor"));
     when(preferencesService.getIdiomasPreferidos()).thenReturn(Set.of("Catalán"));
     when(preferencesService.getDescartadosOcultos()).thenReturn(Set.of(3));
 
-    carregaBiblioteca();
+    cargaBiblioteca();
 
-    assertThat(bibliotecaService.getAutores()).as("Només l'autor preferit ha de ser favorit")
+    assertThat(bibliotecaService.getAutores()).as("Solo el autor preferido debe ser favorito")
         .filteredOn(Autor::getFavorito)
         .extracting(Autor::getNombre)
         .containsExactly("Patrick Rothfuss");
-    assertThat(bibliotecaService.getGeneros()).as("Només el gènere preferit ha de ser favorit")
+    assertThat(bibliotecaService.getGeneros()).as("Solo el género preferido debe ser favorito")
         .filteredOn(Genero::getFavorito)
         .extracting(Genero::getNombre)
         .containsExactly("Humor");
-    assertThat(bibliotecaService.getIdiomas()).as("Només l'idioma preferit ha de ser favorit")
+    assertThat(bibliotecaService.getIdiomas()).as("Solo el idioma preferido debe ser favorito")
         .filteredOn(Idioma::getFavorito)
         .extracting(Idioma::getNombre)
         .containsExactly("Catalán");
-    assertThat(bibliotecaService.getLibreria()).as("Només el llibre descartat ha d'estar descartat")
+    assertThat(bibliotecaService.getLibreria()).as("Solo el libro descartado debe estar descartado")
         .filteredOn(Libro::getDescartado)
         .extracting(Libro::getId)
         .containsExactly(3);
   }
 
   @Test
-  void paginaLibros_senseFiltres_retornaPrimeraPaginaOrdenadaPerTitol() {
-    carregaBiblioteca();
+  void paginaLibros_sinFiltros_devuelvePrimeraPaginaOrdenadaPorTitulo() {
+    cargaBiblioteca();
 
     Pagina<Libro> pagina = bibliotecaService.paginaLibros(busqueda(1, 3, false, null, null));
 
-    assertThat(pagina.getTotal()).as("El total ha d'incloure tots els llibres")
+    assertThat(pagina.getTotal()).as("El total debe incluir todos los libros")
         .isEqualTo(4);
-    assertThat(ids(pagina)).as("La primera pàgina ha de contenir els tres primers títols")
+    assertThat(ids(pagina)).as("La primera página debe contener los tres primeros títulos")
         .containsExactly(1, 2, 3);
   }
 
   @Test
-  void paginaLibros_segonaPagina_retornaLlibresRestants() {
-    carregaBiblioteca();
+  void paginaLibros_segundaPagina_devuelveLibrosRestantes() {
+    cargaBiblioteca();
 
     Pagina<Libro> pagina = bibliotecaService.paginaLibros(busqueda(2, 3, false, null, null));
 
-    assertThat(pagina.getTotal()).as("El total no depèn de la pàgina")
+    assertThat(pagina.getTotal()).as("El total no depende de la página")
         .isEqualTo(4);
-    assertThat(ids(pagina)).as("La segona pàgina ha de contenir el llibre restant")
+    assertThat(ids(pagina)).as("La segunda página debe contener el libro restante")
         .containsExactly(4);
   }
 
   @Test
-  void paginaLibros_ordreInvers_retornaTitolsDescendents() {
-    carregaBiblioteca();
+  void paginaLibros_ordenInverso_devuelveTitulosDescendentes() {
+    cargaBiblioteca();
 
     Pagina<Libro> pagina = bibliotecaService.paginaLibros(busqueda(1, 10, true, null, null));
 
-    assertThat(ids(pagina)).as("L'ordre invers ha de retornar els títols de manera descendent")
+    assertThat(ids(pagina)).as("El orden inverso debe devolver los títulos de forma descendente")
         .containsExactly(4, 3, 2, 1);
   }
 
   @Test
-  void paginaLibros_filtreTitolSenseAccents_retornaCoincidencies() {
-    carregaBiblioteca();
+  void paginaLibros_filtroTituloSinAcentos_devuelveCoincidencias() {
+    cargaBiblioteca();
 
     Pagina<Libro> pagina = bibliotecaService.paginaLibros(busqueda(1, 10, false, "VIENTO", null));
 
-    assertThat(ids(pagina)).as("El filtre de títol no ha de distingir majúscules")
+    assertThat(ids(pagina)).as("El filtro de título no debe distinguir mayúsculas")
         .containsExactly(1);
   }
 
   @Test
-  void paginaLibros_filtreAutorAmbAccents_retornaCoincidencies() {
-    carregaBiblioteca();
+  void paginaLibros_filtroAutorConAcentos_devuelveCoincidencias() {
+    cargaBiblioteca();
 
     Pagina<Libro> pagina = bibliotecaService.paginaLibros(busqueda(1, 10, false, null, "mercè"));
 
-    assertThat(ids(pagina)).as("El filtre d'autor no ha de distingir accents")
+    assertThat(ids(pagina)).as("El filtro de autor no debe distinguir acentos")
         .containsExactly(4);
   }
 
   @Test
-  void paginaLibros_qualsevolBusqueda_desaMarcatsALesPreferencies() {
-    carregaBiblioteca();
+  void paginaLibros_cualquierBusqueda_guardaMarcadosEnLasPreferencias() {
+    cargaBiblioteca();
 
-    bibliotecaService.paginaLibros(busquedaAmbFlags(true, Boolean.TRUE, Boolean.FALSE));
+    bibliotecaService.paginaLibros(busquedaConFlags(true, Boolean.TRUE, Boolean.FALSE));
 
     verify(preferencesService).actualizarAutoresPreferidosMarcado(true);
     verify(preferencesService).actualizarGenerosPreferidosMarcado(false);
@@ -235,359 +235,359 @@ class BibliotecaServiceTest {
   }
 
   @Test
-  void paginaLibros_ocultarDescartats_excloouLlibresDescartats() {
-    carregaBiblioteca();
+  void paginaLibros_ocultarDescartados_excluyeLibrosDescartados() {
+    cargaBiblioteca();
     bibliotecaService.setDescarte(1, true);
 
-    Pagina<Libro> pagina = bibliotecaService.paginaLibros(busquedaAmbFlags(false, null, Boolean.TRUE));
+    Pagina<Libro> pagina = bibliotecaService.paginaLibros(busquedaConFlags(false, null, Boolean.TRUE));
 
-    assertThat(ids(pagina)).as("Els llibres descartats no s'han de mostrar")
+    assertThat(ids(pagina)).as("Los libros descartados no se deben mostrar")
         .containsExactly(2, 3, 4);
   }
 
   @Test
-  void setDescarte_descartarIRecuperar_actualitzaEstatDelLlibre() {
-    carregaBiblioteca();
+  void setDescarte_descartarYRecuperar_actualizaEstadoDelLibro() {
+    cargaBiblioteca();
 
     bibliotecaService.setDescarte(2, true);
     bibliotecaService.setDescarte(2, false);
 
-    Pagina<Libro> pagina = bibliotecaService.paginaLibros(busquedaAmbFlags(false, null, Boolean.TRUE));
-    assertThat(ids(pagina)).as("Un llibre recuperat s'ha de tornar a mostrar")
+    Pagina<Libro> pagina = bibliotecaService.paginaLibros(busquedaConFlags(false, null, Boolean.TRUE));
+    assertThat(ids(pagina)).as("Un libro recuperado se debe volver a mostrar")
         .containsExactly(1, 2, 3, 4);
   }
 
   @Test
-  void paginaLibros_soloNoEnPropiedad_excloouLlibresDeCalibre() {
-    carregaBibliotecaAmbCalibre(Set.of(1));
+  void paginaLibros_soloNoEnPropiedad_excluyeLibrosDeCalibre() {
+    cargaBibliotecaConCalibre(Set.of(1));
 
-    Pagina<Libro> pagina = bibliotecaService.paginaLibros(busquedaAmbFlags(false, Boolean.TRUE, null));
+    Pagina<Libro> pagina = bibliotecaService.paginaLibros(busquedaConFlags(false, Boolean.TRUE, null));
 
-    assertThat(ids(pagina)).as("Els llibres de Calibre no s'han de mostrar")
+    assertThat(ids(pagina)).as("Los libros de Calibre no se deben mostrar")
         .containsExactly(2, 3, 4);
   }
 
   @Test
-  void paginaLibros_soloAutoresFavoritos_retornaNomesLlibresDAutorsFavorits() {
+  void paginaLibros_soloAutoresFavoritos_devuelveSoloLibrosDeAutoresFavoritos() {
     when(preferencesService.getAutoresPreferidos()).thenReturn(Set.of("Patrick Rothfuss"));
     when(preferencesService.canAplyAutoresFavoritos()).thenReturn(true);
-    carregaBiblioteca();
+    cargaBiblioteca();
 
-    Pagina<Libro> pagina = bibliotecaService.paginaLibros(busquedaAmbFlags(true, null, null));
+    Pagina<Libro> pagina = bibliotecaService.paginaLibros(busquedaConFlags(true, null, null));
 
-    assertThat(ids(pagina)).as("Només s'han de mostrar llibres d'autors favorits")
+    assertThat(ids(pagina)).as("Solo se deben mostrar libros de autores favoritos")
         .containsExactly(1, 2);
   }
 
   @Test
-  void paginaLibros_soloAutoresFavoritosSensePreferits_ignoraFiltre() {
+  void paginaLibros_soloAutoresFavoritosSinPreferidos_ignoraFiltro() {
     when(preferencesService.canAplyAutoresFavoritos()).thenReturn(false);
-    carregaBiblioteca();
+    cargaBiblioteca();
 
-    Pagina<Libro> pagina = bibliotecaService.paginaLibros(busquedaAmbFlags(true, null, null));
+    Pagina<Libro> pagina = bibliotecaService.paginaLibros(busquedaConFlags(true, null, null));
 
-    assertThat(pagina.getTotal()).as("Sense autors preferits, el filtre no s'ha d'aplicar")
+    assertThat(pagina.getTotal()).as("Sin autores preferidos, el filtro no se debe aplicar")
         .isEqualTo(4);
   }
 
   @Test
-  void paginaAutor_filtreNom_retornaAutorsCoincidentsAmbFavorit() {
+  void paginaAutor_filtroNombre_devuelveAutoresCoincidentesConFavorito() {
     when(preferencesService.getAutoresPreferidos()).thenReturn(Set.of("Terry Pratchett"));
-    carregaBiblioteca();
+    cargaBiblioteca();
 
     Pagina<Autor> pagina = bibliotecaService.paginaAutor(new BusquedaElemento<>(1, 10, AUTOR_ORDERING.POR_AUTOR, false, false, "PRATCH"));
 
-    assertThat(pagina.getTotal()).as("Només un autor coincideix amb el filtre")
+    assertThat(pagina.getTotal()).as("Solo un autor coincide con el filtro")
         .isEqualTo(1);
     assertThat(pagina.getResults()
         .get(0)
-        .getFavorito()).as("L'autor s'ha de marcar com a favorit segons les preferències")
+        .getFavorito()).as("El autor se debe marcar como favorito según las preferencias")
         .isTrue();
   }
 
   @Test
-  void paginaAutor_nomesFavorits_retornaNomesFavorits() {
+  void paginaAutor_soloFavoritos_devuelveSoloFavoritos() {
     when(preferencesService.getAutoresPreferidos()).thenReturn(Set.of("Mercè Rodoreda"));
-    carregaBiblioteca();
+    cargaBiblioteca();
 
     Pagina<Autor> pagina = bibliotecaService.paginaAutor(new BusquedaElemento<>(1, 10, AUTOR_ORDERING.POR_AUTOR, false, true, null));
 
-    assertThat(pagina.getTotal()).as("Només hi ha un autor favorit")
+    assertThat(pagina.getTotal()).as("Solo hay un autor favorito")
         .isEqualTo(1);
     assertThat(pagina.getResults()).extracting(Autor::getNombre)
-        .as("L'únic resultat ha de ser l'autor favorit")
+        .as("El único resultado debe ser el autor favorito")
         .containsExactly("Mercè Rodoreda");
   }
 
   @Test
-  void actualizaAutoresPreferidos_favoritEliminat_desmarcaAutor() {
+  void actualizaAutoresPreferidos_favoritoEliminado_desmarcaAutor() {
     when(preferencesService.getAutoresPreferidos()).thenReturn(Set.of("Patrick Rothfuss", "Mercè Rodoreda"));
-    carregaBiblioteca();
+    cargaBiblioteca();
 
     bibliotecaService.actualizaAutoresPreferidos(Set.of("Mercè Rodoreda"));
 
     assertThat(bibliotecaService.getAutores()).filteredOn(Autor::getFavorito)
         .extracting(Autor::getNombre)
-        .as("Un autor eliminat de favorits s'ha de desmarcar")
+        .as("Un autor eliminado de favoritos se debe desmarcar")
         .containsExactly("Mercè Rodoreda");
   }
 
   @Test
-  void actualizaIdiomasYGenerosFavoritos_favoritsEliminats_desmarcaElements() {
+  void actualizaIdiomasYGenerosFavoritos_favoritosEliminados_desmarcaElementos() {
     when(preferencesService.getIdiomasPreferidos()).thenReturn(Set.of("Catalán"));
     when(preferencesService.getGenerosPreferidos()).thenReturn(Set.of("Humor"));
-    carregaBiblioteca();
+    cargaBiblioteca();
 
     bibliotecaService.actualizaIdiomasFavoritos(Set.of());
     bibliotecaService.actualizaGenerosFavoritos(Set.of("Novela"));
 
     assertThat(bibliotecaService.getIdiomas()).filteredOn(Idioma::getFavorito)
-        .as("Cap idioma ha de quedar com a favorit")
+        .as("Ningún idioma debe quedar como favorito")
         .isEmpty();
     assertThat(bibliotecaService.getGeneros()).filteredOn(Genero::getFavorito)
         .extracting(Genero::getNombre)
-        .as("Només el nou gènere favorit ha d'estar marcat")
+        .as("Solo el nuevo género favorito debe estar marcado")
         .containsExactly("Novela");
   }
 
   @Test
-  void paginaLibros_soloAutoresFavoritosDespresDEliminarFavorit_noRetornaLlibresDeLAutorEliminat() {
+  void paginaLibros_soloAutoresFavoritosTrasEliminarFavorito_noDevuelveLibrosDelAutorEliminado() {
     when(preferencesService.getAutoresPreferidos()).thenReturn(Set.of("Patrick Rothfuss"));
     when(preferencesService.canAplyAutoresFavoritos()).thenReturn(true);
-    carregaBiblioteca();
+    cargaBiblioteca();
     bibliotecaService.actualizaAutoresPreferidos(Set.of("Mercè Rodoreda"));
 
-    Pagina<Libro> pagina = bibliotecaService.paginaLibros(busquedaAmbFlags(true, null, null));
+    Pagina<Libro> pagina = bibliotecaService.paginaLibros(busquedaConFlags(true, null, null));
 
-    assertThat(ids(pagina)).as("L'índex de favorits ha de reflectir l'autor eliminat")
+    assertThat(ids(pagina)).as("El índice de favoritos debe reflejar el autor eliminado")
         .containsExactly(4);
   }
 
   @Test
-  void paginaAutor_consulta_noModificaEstatDeFavorit() {
+  void paginaAutor_consulta_noModificaEstadoDeFavorito() {
     when(preferencesService.getAutoresPreferidos()).thenReturn(Set.of("Mercè Rodoreda"));
-    carregaBiblioteca();
+    cargaBiblioteca();
 
     bibliotecaService.paginaAutor(new BusquedaElemento<>(1, 10, AUTOR_ORDERING.POR_AUTOR, false, false, null));
 
     assertThat(bibliotecaService.getAutores()).filteredOn(Autor::getFavorito)
         .extracting(Autor::getNombre)
-        .as("Consultar autors no ha de canviar quins són favorits")
+        .as("Consultar autores no debe cambiar cuáles son favoritos")
         .containsExactly("Mercè Rodoreda");
   }
 
   @Test
-  void update_llibresSenseAutorNiIdioma_carregaBibliotecaSencera() {
-    LibroCSV senseAutorNiIdioma = creaLibroCSV(5, "Anònim", null, null, null);
-    List<LibroCSV> llibres = new ArrayList<>(llibresDeProva());
-    llibres.add(senseAutorNiIdioma);
+  void update_librosSinAutorNiIdioma_cargaBibliotecaEntera() {
+    LibroCSV sinAutorNiIdioma = creaLibroCSV(5, "Anónimo", null, null, null);
+    List<LibroCSV> libros = new ArrayList<>(librosDePrueba());
+    libros.add(sinAutorNiIdioma);
 
-    bibliotecaService.update(new UpdateSpec(DATA_ACTUALITZACIO, llibres, true));
+    bibliotecaService.update(new UpdateSpec(FECHA_ACTUALIZACION, libros, true));
 
-    assertThat(bibliotecaService.getLibreria()).as("Tots els llibres s'han de carregar")
+    assertThat(bibliotecaService.getLibreria()).as("Todos los libros se deben cargar")
         .hasSize(5);
-    assertThat(bibliotecaService.getAutores()).as("Els llibres sense autor no han d'afegir autors")
+    assertThat(bibliotecaService.getAutores()).as("Los libros sin autor no deben añadir autores")
         .hasSize(4);
-    assertThat(bibliotecaService.getIdiomas()).as("Els llibres sense idioma no han d'afegir idiomes")
+    assertThat(bibliotecaService.getIdiomas()).as("Los libros sin idioma no deben añadir idiomas")
         .hasSize(3);
-    assertThat(bibliotecaService.getGeneros()).as("Els llibres sense gènere no han d'afegir gèneres")
+    assertThat(bibliotecaService.getGeneros()).as("Los libros sin género no deben añadir géneros")
         .hasSize(3);
   }
 
   @Test
-  void paginaGenero_ordenatPerLlibresDescendent_retornaMesPopularsPrimer() {
-    carregaBiblioteca();
+  void paginaGenero_ordenadoPorLibrosDescendente_devuelveMasPopularesPrimero() {
+    cargaBiblioteca();
 
     Pagina<Genero> pagina = bibliotecaService.paginaGenero(new BusquedaElemento<>(1, 1, GENERO_ORDERING.POR_LIBROS, true, false, null));
 
-    assertThat(pagina.getTotal()).as("El total ha d'incloure tots els gèneres")
+    assertThat(pagina.getTotal()).as("El total debe incluir todos los géneros")
         .isEqualTo(3);
     assertThat(pagina.getResults()
         .get(0)
-        .getLibros()).as("El primer gènere ha de ser un dels que tenen més llibres")
+        .getLibros()).as("El primer género debe ser uno de los que tienen más libros")
         .isEqualTo(2);
   }
 
   @Test
-  void paginaIdioma_ordenatPerNom_retornaIdiomesAlfabetics() {
-    carregaBiblioteca();
+  void paginaIdioma_ordenadoPorNombre_devuelveIdiomasAlfabeticos() {
+    cargaBiblioteca();
 
     Pagina<Idioma> pagina = bibliotecaService.paginaIdioma(new BusquedaElemento<>(1, 10, IDIOMA_ORDERING.POR_IDIOMA, false, false, null));
 
     assertThat(pagina.getResults()).extracting(Idioma::getNombre)
-        .as("Els idiomes s'han d'ordenar pel nom normalitzat")
+        .as("Los idiomas se deben ordenar por el nombre normalizado")
         .containsExactly("Catalán", "Español", "Inglés");
   }
 
   @Test
-  void getSumario_bibliotecaCarregada_retornaComptadorsIConfiguracio() {
+  void getSumario_bibliotecaCargada_devuelveContadoresYConfiguracion() {
     when(versionService.getLatestVersion()).thenReturn("9.9.9");
     when(calibreService.isEnabled()).thenReturn(true);
     when(preferencesService.eplReloadEnabled()).thenReturn(true);
     when(preferencesService.thumbnailsInMain()).thenReturn(false);
-    carregaBiblioteca();
+    cargaBiblioteca();
 
     Sumario sumario = bibliotecaService.getSumario();
 
-    assertThat(sumario.getLibros()).as("Nombre de llibres")
+    assertThat(sumario.getLibros()).as("Número de libros")
         .isEqualTo(4);
-    assertThat(sumario.getIdiomas()).as("Nombre d'idiomes")
+    assertThat(sumario.getIdiomas()).as("Número de idiomas")
         .isEqualTo(3);
-    assertThat(sumario.getAutores()).as("El sumari ha de comptar els autors individuals, separant les coautories")
+    assertThat(sumario.getAutores()).as("El sumario debe contar los autores individuales, separando las coautorías")
         .isEqualTo(4);
-    assertThat(sumario.getGeneros()).as("Nombre de gèneres")
+    assertThat(sumario.getGeneros()).as("Número de géneros")
         .isEqualTo(3);
-    assertThat(sumario.getLatestVersion()).as("Última versió publicada")
+    assertThat(sumario.getLatestVersion()).as("Última versión publicada")
         .isEqualTo("9.9.9");
-    assertThat(sumario.isIntegracionCalibreHabilitada()).as("Integració amb Calibre")
+    assertThat(sumario.isIntegracionCalibreHabilitada()).as("Integración con Calibre")
         .isTrue();
-    assertThat(sumario.isRecargaEPLHabilitada()).as("Recàrrega d'EPL")
+    assertThat(sumario.isRecargaEPLHabilitada()).as("Recarga de EPL")
         .isTrue();
-    assertThat(sumario.isMiniaturasEnTabla()).as("Miniatures a la taula")
+    assertThat(sumario.isMiniaturasEnTabla()).as("Miniaturas en la tabla")
         .isFalse();
   }
 
   @Test
-  void paginaLibros_filtreGenereParcial_retornaLlibresAmbGenereCoincident() {
-    carregaBiblioteca();
+  void paginaLibros_filtroGeneroParcial_devuelveLibrosConGeneroCoincidente() {
+    cargaBiblioteca();
 
-    assertThat(ids(bibliotecaService.paginaLibros(busquedaPerGenere("NOVEL")))).as("El filtre ha de trobar el gènere per subcadena")
+    assertThat(ids(bibliotecaService.paginaLibros(busquedaPorGenero("NOVEL")))).as("El filtro debe encontrar el género por subcadena")
         .containsExactly(1, 4);
   }
 
   @Test
-  void paginaLibros_filtreGenereEntreDosGeneres_noRetornaResultats() {
-    carregaBiblioteca();
+  void paginaLibros_filtroGeneroEntreDosGeneros_noDevuelveResultados() {
+    cargaBiblioteca();
 
-    assertThat(ids(bibliotecaService.paginaLibros(busquedaPerGenere("ianov")))).as("El filtre no ha de coincidir a cavall de dos gèneres")
+    assertThat(ids(bibliotecaService.paginaLibros(busquedaPorGenero("ianov")))).as("El filtro no debe coincidir a caballo entre dos géneros")
         .isEmpty();
   }
 
   @Test
-  void getSumario_generesAmbEspais_comptaGeneresSenseDuplicats() {
-    bibliotecaService.update(new UpdateSpec(DATA_ACTUALITZACIO,
+  void getSumario_generosConEspacios_cuentaGenerosSinDuplicados() {
+    bibliotecaService.update(new UpdateSpec(FECHA_ACTUALIZACION,
         List.of(creaLibroCSV(1, "A", "Autor", "Fantasía, Novela", "Español"), creaLibroCSV(2, "B", "Autor", "Novela", "Español ")), true));
 
     Sumario sumario = bibliotecaService.getSumario();
 
-    assertThat(sumario.getGeneros()).as("Els gèneres amb espais no s'han de comptar dues vegades")
+    assertThat(sumario.getGeneros()).as("Los géneros con espacios no se deben contar dos veces")
         .isEqualTo(2);
-    assertThat(sumario.getIdiomas()).as("Els idiomes amb espais no s'han de comptar dues vegades")
+    assertThat(sumario.getIdiomas()).as("Los idiomas con espacios no se deben contar dos veces")
         .isEqualTo(1);
   }
 
   @Test
-  void getSumario_versioDisponibleMesTard_recalculaSumari() {
-    carregaBiblioteca();
+  void getSumario_versionDisponibleMasTarde_recalculaSumario() {
+    cargaBiblioteca();
     assertThat(bibliotecaService.getSumario()
-        .getLatestVersion()).as("Abans de comprovar la versió no n'hi ha cap")
+        .getLatestVersion()).as("Antes de comprobar la versión no hay ninguna")
         .isNull();
 
     when(versionService.getLatestVersion()).thenReturn("2.0.0");
 
     assertThat(bibliotecaService.getSumario()
-        .getLatestVersion()).as("Quan arriba la versió, el sumari s'ha d'actualitzar")
+        .getLatestVersion()).as("Cuando llega la versión, el sumario se debe actualizar")
         .isEqualTo("2.0.0");
   }
 
   @Test
-  void getSumario_cridesRepetides_retornaMateixaInstanciaFinsActualitzar() {
-    carregaBiblioteca();
+  void getSumario_llamadasRepetidas_devuelveMismaInstanciaHastaActualizar() {
+    cargaBiblioteca();
 
-    Sumario primer = bibliotecaService.getSumario();
+    Sumario primero = bibliotecaService.getSumario();
 
-    assertThat(bibliotecaService.getSumario()).as("El sumari s'ha de reutilitzar mentre no hi hagi canvis")
-        .isSameAs(primer);
-    carregaBiblioteca();
-    assertThat(bibliotecaService.getSumario()).as("Després d'actualitzar, el sumari s'ha de recalcular")
-        .isNotSameAs(primer);
+    assertThat(bibliotecaService.getSumario()).as("El sumario se debe reutilizar mientras no haya cambios")
+        .isSameAs(primero);
+    cargaBiblioteca();
+    assertThat(bibliotecaService.getSumario()).as("Después de actualizar, el sumario se debe recalcular")
+        .isNotSameAs(primero);
   }
 
   @Test
-  void getTopAutores_llibresACalibre_retornaAutorsOrdenatsPerLlibres() {
-    carregaBibliotecaAmbCalibre(Set.of(1, 2, 3));
+  void getTopAutores_librosEnCalibre_devuelveAutoresOrdenadosPorLibros() {
+    cargaBibliotecaConCalibre(Set.of(1, 2, 3));
 
     Pagina<Autor> top = bibliotecaService.getTopAutores(2);
 
     assertThat(top.getResults()).extracting(Autor::getNombre, Autor::getLibros)
-        .as("S'han de retornar els autors amb més llibres a Calibre")
+        .as("Se deben devolver los autores con más libros en Calibre")
         .containsExactly(tuple("Patrick Rothfuss", 2), tuple("Terry Pratchett", 1));
-    assertThat(top.getTotal()).as("El total coincideix amb els resultats retornats")
+    assertThat(top.getTotal()).as("El total coincide con los resultados devueltos")
         .isEqualTo(2);
   }
 
   @Test
-  void getTopAutores_autorIndeterminat_excloouAutorIndeterminat() {
+  void getTopAutores_autorIndeterminado_excluyeAutorIndeterminado() {
     when(calibreService.updateLibros(any())).thenReturn(Set.of(10));
-    bibliotecaService.update(new UpdateSpec(DATA_ACTUALITZACIO, List.of(creaLibroCSV(10, "Antologia", "AA. VV.", "Relatos", "Español")), true));
+    bibliotecaService.update(new UpdateSpec(FECHA_ACTUALIZACION, List.of(creaLibroCSV(10, "Antología", "AA. VV.", "Relatos", "Español")), true));
 
     assertThat(bibliotecaService.getTopAutores(10)
-        .getResults()).as("L'autor 'AA. VV.' no ha d'aparèixer al rànquing")
+        .getResults()).as("El autor 'AA. VV.' no debe aparecer en el ranking")
         .isEmpty();
   }
 
   @Test
-  void getTopIdiomas_llibresACalibre_excloouIdiomesSenseLlibres() {
-    carregaBibliotecaAmbCalibre(Set.of(1, 2, 3));
+  void getTopIdiomas_librosEnCalibre_excluyeIdiomasSinLibros() {
+    cargaBibliotecaConCalibre(Set.of(1, 2, 3));
 
     assertThat(bibliotecaService.getTopIdiomas(10)
         .getResults()).extracting(Idioma::getNombre, Idioma::getLibros)
-        .as("Només s'han de retornar idiomes amb llibres a Calibre")
+        .as("Solo se deben devolver idiomas con libros en Calibre")
         .containsExactly(tuple("Español", 2), tuple("Inglés", 1));
   }
 
   @Test
-  void getTopGeneros_llibresACalibre_retornaGeneresOrdenats() {
-    carregaBibliotecaAmbCalibre(Set.of(1, 2, 3));
+  void getTopGeneros_librosEnCalibre_devuelveGenerosOrdenados() {
+    cargaBibliotecaConCalibre(Set.of(1, 2, 3));
 
     assertThat(bibliotecaService.getTopGeneros(10)
         .getResults()).extracting(Genero::getNombre, Genero::getLibros)
-        .as("Els gèneres s'ordenen per llibres i nom de manera descendent")
+        .as("Los géneros se ordenan por libros y nombre de forma descendente")
         .containsExactly(tuple("Fantasía", 2), tuple("Novela", 1), tuple("Humor", 1));
   }
 
   @Test
-  void updateCalibre_llibreJaNoEsACalibre_desmarcaLlibre() {
-    carregaBibliotecaAmbCalibre(Set.of(1));
+  void updateCalibre_libroYaNoEstaEnCalibre_desmarcaLibro() {
+    cargaBibliotecaConCalibre(Set.of(1));
     when(calibreService.updateLibros(any())).thenReturn(Set.of(2));
 
     bibliotecaService.updateCalibre(true);
 
     assertThat(bibliotecaService.getLibreria()).filteredOn(Libro::getInCalibre)
         .extracting(Libro::getId)
-        .as("Només el llibre present ara a Calibre ha d'estar marcat")
+        .as("Solo el libro presente ahora en Calibre debe estar marcado")
         .containsExactly(2);
   }
 
   @Test
-  void updateCalibre_cercaPerTitolIAutors_trobaLlibreIgnorantPuntuacioIOrdre() {
-    carregaBiblioteca();
-    AtomicReference<List<Integer>> trobats = new AtomicReference<>();
+  void updateCalibre_busquedaPorTituloYAutores_encuentraLibroIgnorandoPuntuacionYOrden() {
+    cargaBiblioteca();
+    AtomicReference<List<Integer>> encontrados = new AtomicReference<>();
     when(calibreService.updateLibros(any())).thenAnswer(invocation -> {
-      TriFunction<String, String, CALIBRE_LANGUAGE, List<Integer>> cerca = invocation.getArgument(0);
-      trobats.set(cerca.apply("Good-Omens.", "Neil Gaiman & Terry Pratchett", CALIBRE_LANGUAGE.eng));
-      return new HashSet<>(trobats.get());
+      TriFunction<String, String, CALIBRE_LANGUAGE, List<Integer>> busqueda = invocation.getArgument(0);
+      encontrados.set(busqueda.apply("Good-Omens.", "Neil Gaiman & Terry Pratchett", CALIBRE_LANGUAGE.eng));
+      return new HashSet<>(encontrados.get());
     });
 
     bibliotecaService.updateCalibre(false);
 
-    assertThat(trobats.get()).as("La cerca ha d'ignorar puntuació del títol i ordre dels autors")
+    assertThat(encontrados.get()).as("La búsqueda debe ignorar la puntuación del título y el orden de los autores")
         .containsExactly(3);
   }
 
   @Test
-  void updateCalibre_idiomaDiferent_noTrobaLlibre() {
-    carregaBiblioteca();
-    AtomicReference<List<Integer>> trobats = new AtomicReference<>(List.of(-1));
+  void updateCalibre_idiomaDiferente_noEncuentraLibro() {
+    cargaBiblioteca();
+    AtomicReference<List<Integer>> encontrados = new AtomicReference<>(List.of(-1));
     when(calibreService.updateLibros(any())).thenAnswer(invocation -> {
-      TriFunction<String, String, CALIBRE_LANGUAGE, List<Integer>> cerca = invocation.getArgument(0);
-      trobats.set(cerca.apply("Good Omens", "Terry Pratchett & Neil Gaiman", CALIBRE_LANGUAGE.spa));
+      TriFunction<String, String, CALIBRE_LANGUAGE, List<Integer>> busqueda = invocation.getArgument(0);
+      encontrados.set(busqueda.apply("Good Omens", "Terry Pratchett & Neil Gaiman", CALIBRE_LANGUAGE.spa));
       return new HashSet<Integer>();
     });
 
     bibliotecaService.updateCalibre(false);
 
-    assertThat(trobats.get()).as("Si l'idioma no coincideix, la cerca no ha de trobar res")
+    assertThat(encontrados.get()).as("Si el idioma no coincide, la búsqueda no debe encontrar nada")
         .isNull();
   }
 }

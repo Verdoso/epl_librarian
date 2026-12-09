@@ -101,8 +101,8 @@ public class PreferencesService implements EnvironmentAware {
   private void leerYCargarPreferencias() {
     writeLock.lock();
     try (FileInputStream theFIS = new FileInputStream(preferencesFile)) {
-      // Properties.store(OutputStream) escriu en ISO-8859-1: es llegeix amb la
-      // mateixa codificació
+      // Properties.store(OutputStream) escribe en ISO-8859-1: se lee con la misma
+      // codificación
       preferences.load(theFIS);
       cargarPreferencias();
     } catch (Exception e) {
@@ -208,9 +208,9 @@ public class PreferencesService implements EnvironmentAware {
   }
 
   /**
-   * Retorna una còpia immutable dels idiomes preferits.
+   * Devuelve una copia inmutable de los idiomas preferidos.
    *
-   * @return conjunt dels idiomes preferits
+   * @return conjunto de los idiomas preferidos
    */
   public Set<String> getIdiomasPreferidos() {
     readLock.lock();
@@ -222,9 +222,9 @@ public class PreferencesService implements EnvironmentAware {
   }
 
   /**
-   * Retorna una còpia immutable dels autors preferits.
+   * Devuelve una copia inmutable de los autores preferidos.
    *
-   * @return conjunt dels autors preferits
+   * @return conjunto de los autores preferidos
    */
   public Set<String> getAutoresPreferidos() {
     readLock.lock();
@@ -236,9 +236,9 @@ public class PreferencesService implements EnvironmentAware {
   }
 
   /**
-   * Retorna una còpia immutable dels gèneres preferits.
+   * Devuelve una copia inmutable de los géneros preferidos.
    *
-   * @return conjunt dels gèneres preferits
+   * @return conjunto de los géneros preferidos
    */
   public Set<String> getGenerosPreferidos() {
     readLock.lock();
@@ -250,9 +250,10 @@ public class PreferencesService implements EnvironmentAware {
   }
 
   /**
-   * Retorna una còpia immutable dels identificadors dels llibres descartats.
+   * Devuelve una copia inmutable de los identificadores de los libros
+   * descartados.
    *
-   * @return conjunt dels identificadors dels llibres descartats
+   * @return conjunto de los identificadores de los libros descartados
    */
   public Set<Integer> getDescartadosOcultos() {
     readLock.lock();
@@ -337,50 +338,50 @@ public class PreferencesService implements EnvironmentAware {
   }
 
   /**
-   * Actualitza i desa el valor per defecte del marcat corresponent; només escriu
-   * al fitxer si el valor canvia.
+   * Actualiza y guarda el valor por defecto del marcado correspondiente; solo
+   * escribe en el fichero si el valor cambia.
    *
-   * @param newIdiomasPreferidosMarcado nou valor, o nul per eliminar-lo
+   * @param newIdiomasPreferidosMarcado nuevo valor, o nulo para eliminarlo
    */
   public void actualizarIdiomasPreferidosMarcado(Boolean newIdiomasPreferidosMarcado) {
     actualizarMarcado(IDIOMAS_PREFERIDOS_MARCADO_KEY, newIdiomasPreferidosMarcado, this::setIdiomasPreferidosMarcado);
   }
 
   /**
-   * Actualitza i desa el valor per defecte del marcat corresponent; només escriu
-   * al fitxer si el valor canvia.
+   * Actualiza y guarda el valor por defecto del marcado correspondiente; solo
+   * escribe en el fichero si el valor cambia.
    *
-   * @param newAutoresPreferidosMarcado nou valor, o nul per eliminar-lo
+   * @param newAutoresPreferidosMarcado nuevo valor, o nulo para eliminarlo
    */
   public void actualizarAutoresPreferidosMarcado(Boolean newAutoresPreferidosMarcado) {
     actualizarMarcado(AUTORES_PREFERIDOS_MARCADO_KEY, newAutoresPreferidosMarcado, this::setAutoresPreferidosMarcado);
   }
 
   /**
-   * Actualitza i desa el valor per defecte del marcat corresponent; només escriu
-   * al fitxer si el valor canvia.
+   * Actualiza y guarda el valor por defecto del marcado correspondiente; solo
+   * escribe en el fichero si el valor cambia.
    *
-   * @param newGenerosPreferidosMarcado nou valor, o nul per eliminar-lo
+   * @param newGenerosPreferidosMarcado nuevo valor, o nulo para eliminarlo
    */
   public void actualizarGenerosPreferidosMarcado(Boolean newGenerosPreferidosMarcado) {
     actualizarMarcado(GENEROS_PREFERIDOS_MARCADO_KEY, newGenerosPreferidosMarcado, this::setGenerosPreferidosMarcado);
   }
 
   /**
-   * Actualitza i desa el valor per defecte del marcat corresponent; només escriu
-   * al fitxer si el valor canvia.
+   * Actualiza y guarda el valor por defecto del marcado correspondiente; solo
+   * escribe en el fichero si el valor cambia.
    *
-   * @param newDescartadosOcultosMarcado nou valor, o nul per eliminar-lo
+   * @param newDescartadosOcultosMarcado nuevo valor, o nulo para eliminarlo
    */
   public void actualizarDescartadosOcultosMarcado(Boolean newDescartadosOcultosMarcado) {
     actualizarMarcado(DESCARTADOS_OCULTOS_MARCADO_KEY, newDescartadosOcultosMarcado, this::setDescartadosOcultosMarcado);
   }
 
   /**
-   * Actualitza i desa el valor per defecte del marcat corresponent; només escriu
-   * al fitxer si el valor canvia.
+   * Actualiza y guarda el valor por defecto del marcado correspondiente; solo
+   * escribe en el fichero si el valor cambia.
    *
-   * @param newSoloNoEnPropiedadMarcado nou valor, o nul per eliminar-lo
+   * @param newSoloNoEnPropiedadMarcado nuevo valor, o nulo para eliminarlo
    */
   public void actualizarSoloNoEnPropiedadMarcado(Boolean newSoloNoEnPropiedadMarcado) {
     actualizarMarcado(SOLO_NO_EN_PROPIEDAD_MARCADO_KEY, newSoloNoEnPropiedadMarcado, this::setSoloNoEnPropiedadMarcado);

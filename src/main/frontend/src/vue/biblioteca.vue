@@ -22,7 +22,7 @@
     </div>
     <div id="numero_por_pagina">
         <b-field
-            label="Por pàgina"
+            label="Por página"
             horizontal
         >
             <b-select v-model="perPage" @update:model-value="cambioPorPagina">
@@ -119,7 +119,7 @@
         <template v-slot:header="{ column }">
           {{ column.label }}
           <br/>
-          <!-- .stop: el clic als interruptors de les capçaleres no ha d'ordenar la columna -->
+          <!-- .stop: el clic en los interruptores de las cabeceras no debe ordenar la columna -->
           <b-tooltip class="onlyFilter" @click.stop :label="soloAutoresFavoritos?'Click para todos los autores':'Click para solo autores favoritos'" position="is-left" dashed>
             <b-switch v-model="soloAutoresFavoritos" @update:model-value="cambioAutoresFavoritos()" />          
           </b-tooltip>
@@ -282,7 +282,7 @@
             <div class="content">
               <strong>{{ props.row.titulo }}</strong>
               -
-              <small>v.{{ props.row.revision }} - {{ props.row.paginas }} pàginas ( {{props.row.autor}} ) - Publicado en {{ props.row.anyoPublicacion }}</small>
+              <small>v.{{ props.row.revision }} - {{ props.row.paginas }} páginas ( {{props.row.autor}} ) - Publicado en {{ props.row.anyoPublicacion }}</small>
               <hr />
               <br />
               {{props.row.sinopsis}}
@@ -520,7 +520,7 @@ export default {
       this.guardarFechaBase();
     },
     cambioPorPagina() {
-      // Amb una altra mida de pàgina, la pàgina actual pot quedar fora de rang
+      // Con otro tamaño de página, la página actual puede quedar fuera de rango
       this.page = 1;
       this.loadAsyncData();
     },

@@ -29,10 +29,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.ActiveProfiles;
 
 /**
- * Tests d'integració de l'API REST amb el servidor real arrencat. Amb el perfil
- * {@code test} no es carreguen dades d'EPL, i el mode superportable fa que les
- * preferències es desin al directori de treball (ignorat per git) en lloc del
- * de l'usuari.
+ * Tests de integración de la API REST con el servidor real arrancado. Con el
+ * perfil {@code test} no se cargan datos de EPL, y el modo superportable hace
+ * que las preferencias se guarden en el directorio de trabajo (ignorado por
+ * git) en lugar del del usuario.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = { "superportable=true" })
 @ActiveProfiles("test")
@@ -42,27 +42,27 @@ class LibrarianAPIControllerIT {
   private TestRestTemplate restTemplate;
 
   @Value("${server.address}")
-  private String adrecaServidor;
+  private String direccionServidor;
 
   @LocalServerPort
   private int port;
 
-  private String liniaEstatAmbHost(String host,
+  private String lineaEstadoConHost(String host,
       String ruta) throws IOException {
     try (Socket socket = new Socket(InetAddress.getLoopbackAddress(), port);
-        Writer sortida = new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.US_ASCII);
+        Writer salida = new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.US_ASCII);
         BufferedReader entrada = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.US_ASCII))) {
       socket.setSoTimeout(10_000);
-      sortida.write("GET " + ruta + " HTTP/1.1\r\nHost: " + host + "\r\nConnection: close\r\n\r\n");
-      sortida.flush();
+      salida.write("GET " + ruta + " HTTP/1.1\r\nHost: " + host + "\r\nConnection: close\r\n\r\n");
+      salida.flush();
       return entrada.readLine();
     }
   }
 
-  private static HttpEntity<Void> ambCapcaleraAjax() {
-    HttpHeaders capcaleres = new HttpHeaders();
-    capcaleres.set("X-Requested-With", "XMLHttpRequest");
-    return new HttpEntity<>(capcaleres);
+  private static HttpEntity<Void> conCabeceraAjax() {
+    HttpHeaders cabeceras = new HttpHeaders();
+    cabeceras.set("X-Requested-With", "XMLHttpRequest");
+    return new HttpEntity<>(cabeceras);
   }
 
   private ResponseEntity<Map<String, Object>> getJson(String url) {
@@ -71,169 +71,169 @@ class LibrarianAPIControllerIT {
   }
 
   @Test
-  void sumario_bibliotecaBuida_retornaSumariAmbZeroLlibres() {
-    ResponseEntity<Map<String, Object>> resposta = getJson("/librarian/sumario");
+  void sumario_bibliotecaVacia_devuelveSumarioConCeroLibros() {
+    ResponseEntity<Map<String, Object>> respuesta = getJson("/librarian/sumario");
 
-    assertThat(resposta.getStatusCode()).as("Codi de resposta del sumari")
+    assertThat(respuesta.getStatusCode()).as("Código de respuesta del sumario")
         .isEqualTo(HttpStatus.OK);
-    assertThat(resposta.getBody()).as("El sumari d'una biblioteca buida ha de tenir zero llibres")
+    assertThat(respuesta.getBody()).as("El sumario de una biblioteca vacía debe tener cero libros")
         .containsEntry("libros", 0)
         .containsKey("fechaActualizacion");
   }
 
   @Test
-  void libros_bibliotecaBuida_retornaPaginaBuida() {
-    ResponseEntity<Map<String, Object>> resposta = getJson("/librarian/libros?numero_pagina=1&por_pagina=10&orden=POR_AUTOR&filtro_titulo=x");
+  void libros_bibliotecaVacia_devuelvePaginaVacia() {
+    ResponseEntity<Map<String, Object>> respuesta = getJson("/librarian/libros?numero_pagina=1&por_pagina=10&orden=POR_AUTOR&filtro_titulo=x");
 
-    assertThat(resposta.getStatusCode()).as("Codi de resposta de llibres")
+    assertThat(respuesta.getStatusCode()).as("Código de respuesta de libros")
         .isEqualTo(HttpStatus.OK);
-    assertThat(resposta.getBody()).as("La pàgina d'una biblioteca buida no ha de tenir resultats")
+    assertThat(respuesta.getBody()).as("La página de una biblioteca vacía no debe tener resultados")
         .containsEntry("total", 0);
   }
 
   @Test
-  void paginacio_senseNumeroPagina_usaPrimeraPagina() {
+  void paginacion_sinNumeroPagina_usaPrimeraPagina() {
     for (String url : new String[] { "/librarian/libros", "/librarian/autores", "/librarian/generos", "/librarian/idiomas" }) {
-      ResponseEntity<Map<String, Object>> resposta = getJson(url);
+      ResponseEntity<Map<String, Object>> respuesta = getJson(url);
 
-      assertThat(resposta.getStatusCode()).as("Sense numero_pagina, %s ha de retornar la primera pàgina", url)
+      assertThat(respuesta.getStatusCode()).as("Sin numero_pagina, %s debe devolver la primera página", url)
           .isEqualTo(HttpStatus.OK);
-      assertThat(resposta.getBody()).as("Pàgina buida per a %s", url)
+      assertThat(respuesta.getBody()).as("Página vacía para %s", url)
           .containsEntry("total", 0);
     }
   }
 
   @Test
-  void paginacio_valorsInvalids_retornaPeticioIncorrecta() {
+  void paginacion_valoresInvalidos_devuelvePeticionIncorrecta() {
     for (String url : new String[] { "/librarian/libros?numero_pagina=0", "/librarian/autores?por_pagina=-1", "/librarian/generos?numero_pagina=-2",
         "/librarian/idiomas?por_pagina=0", "/librarian/top_autores_propios?por_pagina=0" }) {
-      ResponseEntity<String> resposta = restTemplate.getForEntity(url, String.class);
+      ResponseEntity<String> respuesta = restTemplate.getForEntity(url, String.class);
 
-      assertThat(resposta.getStatusCode()).as("Paginació invàlida a %s", url)
+      assertThat(respuesta.getStatusCode()).as("Paginación inválida en %s", url)
           .isEqualTo(HttpStatus.BAD_REQUEST);
     }
   }
 
   @Test
-  void peticio_hostExtern_esRebutjaPerDnsRebinding() throws IOException {
+  void peticion_hostExterno_seRechazaPorDnsRebinding() throws IOException {
     for (String ruta : new String[] { "/librarian/sumario", "/librarian/", "/manage/health" }) {
-      assertThat(liniaEstatAmbHost("atacant.example.com:" + port, ruta)).as("Una petició a %s amb host extern s'ha de rebutjar", ruta)
+      assertThat(lineaEstadoConHost("atacante.example.com:" + port, ruta)).as("Una petición a %s con host externo se debe rechazar", ruta)
           .contains(" 403 ");
     }
   }
 
   @Test
-  void peticio_hostLocal_esAccepta() throws IOException {
+  void peticion_hostLocal_seAcepta() throws IOException {
     for (String host : new String[] { "localhost:" + port, "127.0.0.1:" + port }) {
-      assertThat(liniaEstatAmbHost(host, "/librarian/sumario")).as("Una petició amb host %s s'ha d'acceptar", host)
+      assertThat(lineaEstadoConHost(host, "/librarian/sumario")).as("Una petición con host %s se debe aceptar", host)
           .contains(" 200 ");
     }
   }
 
   @Test
-  void servidor_configuracioPerDefecte_escoltaNomesEnLoopback() {
-    assertThat(adrecaServidor).as("El servidor només ha d'escoltar a la interfície local")
+  void servidor_configuracionPorDefecto_escuchaSoloEnLoopback() {
+    assertThat(direccionServidor).as("El servidor solo debe escuchar en la interfaz local")
         .isEqualTo("127.0.0.1");
   }
 
   @Test
-  void peticioPost_senseCapcaleraAjax_esRebutja() {
+  void peticionPost_sinCabeceraAjax_seRechaza() {
     for (String url : new String[] { "/librarian/exit", "/librarian/updateData", "/librarian/updateCalibre",
         "/librarian/preferences/fecha_base?fechaBase=0", "/librarian/preferences/descarte?id=1&descartado=true" }) {
-      ResponseEntity<String> resposta = restTemplate.postForEntity(url, null, String.class);
+      ResponseEntity<String> respuesta = restTemplate.postForEntity(url, null, String.class);
 
-      assertThat(resposta.getStatusCode()).as("Un POST sense capçalera a %s s'ha de rebutjar", url)
+      assertThat(respuesta.getStatusCode()).as("Un POST sin cabecera a %s se debe rechazar", url)
           .isEqualTo(HttpStatus.FORBIDDEN);
     }
   }
 
   @Test
-  void accionsQueModifiquenEstat_peticioGet_noEstanPermeses() {
+  void accionesQueModificanEstado_peticionGet_noEstanPermitidas() {
     for (String url : new String[] { "/librarian/exit", "/librarian/updateData", "/librarian/updateCalibre" }) {
-      ResponseEntity<String> resposta = restTemplate.getForEntity(url, String.class);
+      ResponseEntity<String> respuesta = restTemplate.getForEntity(url, String.class);
 
-      assertThat(resposta.getStatusCode()).as("Un GET a %s no ha d'executar l'acció", url)
+      assertThat(respuesta.getStatusCode()).as("Un GET a %s no debe ejecutar la acción", url)
           .isEqualTo(HttpStatus.METHOD_NOT_ALLOWED);
     }
   }
 
   @Test
-  void updateCalibre_postAmbCapcaleraAjax_retornaOk() {
-    ResponseEntity<String> resposta = restTemplate.exchange("/librarian/updateCalibre", HttpMethod.POST, ambCapcaleraAjax(), String.class);
+  void updateCalibre_postConCabeceraAjax_devuelveOk() {
+    ResponseEntity<String> respuesta = restTemplate.exchange("/librarian/updateCalibre", HttpMethod.POST, conCabeceraAjax(), String.class);
 
-    assertThat(resposta.getStatusCode()).as("Un POST amb la capçalera s'ha d'acceptar")
+    assertThat(respuesta.getStatusCode()).as("Un POST con la cabecera se debe aceptar")
         .isEqualTo(HttpStatus.OK);
   }
 
   @Test
-  void actuator_perfilPerDefecte_exposaNomesHealthIInfo() {
+  void actuator_perfilPorDefecto_exponeSoloHealthEInfo() {
     assertThat(restTemplate.getForEntity("/manage/health", String.class)
-        .getStatusCode()).as("El endpoint health ha d'estar exposat")
+        .getStatusCode()).as("El endpoint health debe estar expuesto")
         .isEqualTo(HttpStatus.OK);
     for (String url : new String[] { "/manage/env", "/manage/configprops", "/manage/loggers", "/manage/mappings" }) {
       assertThat(restTemplate.getForEntity(url, String.class)
-          .getStatusCode()).as("%s no ha d'estar exposat", url)
+          .getStatusCode()).as("%s no debe estar expuesto", url)
           .isEqualTo(HttpStatus.NOT_FOUND);
     }
   }
 
   @Test
-  void libros_ordreInexistent_retornaPeticioIncorrecta() {
-    ResponseEntity<String> resposta = restTemplate.getForEntity("/librarian/libros?numero_pagina=1&orden=INEXISTENT", String.class);
+  void libros_ordenInexistente_devuelvePeticionIncorrecta() {
+    ResponseEntity<String> respuesta = restTemplate.getForEntity("/librarian/libros?numero_pagina=1&orden=INEXISTENTE", String.class);
 
-    assertThat(resposta.getStatusCode()).as("Una ordenació inexistent ha de ser rebutjada")
+    assertThat(respuesta.getStatusCode()).as("Una ordenación inexistente debe ser rechazada")
         .isEqualTo(HttpStatus.BAD_REQUEST);
   }
 
   @Test
-  void elements_bibliotecaBuida_retornenPaginesBuides() {
+  void elementos_bibliotecaVacia_devuelvenPaginasVacias() {
     for (String url : new String[] { "/librarian/autores?numero_pagina=1", "/librarian/generos?numero_pagina=1&orden=POR_LIBROS",
         "/librarian/idiomas?numero_pagina=1&desc=true", "/librarian/top_autores_propios", "/librarian/top_idiomas_propios",
         "/librarian/top_generos_propios" }) {
-      ResponseEntity<Map<String, Object>> resposta = getJson(url);
+      ResponseEntity<Map<String, Object>> respuesta = getJson(url);
 
-      assertThat(resposta.getStatusCode()).as("Codi de resposta de %s", url)
+      assertThat(respuesta.getStatusCode()).as("Código de respuesta de %s", url)
           .isEqualTo(HttpStatus.OK);
-      assertThat(resposta.getBody()).as("Pàgina buida per a %s", url)
+      assertThat(respuesta.getBody()).as("Página vacía para %s", url)
           .containsEntry("total", 0);
     }
   }
 
   @Test
-  void fechaBase_desarILlegir_retornaDataDesada() {
-    long dataMillis = LocalDate.of(2023, 5, 17)
+  void fechaBase_guardarYLeer_devuelveFechaGuardada() {
+    long fechaMillis = LocalDate.of(2023, 5, 17)
         .atStartOfDay(ZoneId.systemDefault())
         .toInstant()
         .toEpochMilli();
 
-    ResponseEntity<String> desat = restTemplate.exchange("/librarian/preferences/fecha_base?fechaBase={data}", HttpMethod.POST, ambCapcaleraAjax(),
-        String.class, dataMillis);
-    ResponseEntity<Long> llegit = restTemplate.getForEntity("/librarian/preferences/fecha_base", Long.class);
+    ResponseEntity<String> guardado = restTemplate.exchange("/librarian/preferences/fecha_base?fechaBase={fecha}", HttpMethod.POST, conCabeceraAjax(),
+        String.class, fechaMillis);
+    ResponseEntity<Long> leido = restTemplate.getForEntity("/librarian/preferences/fecha_base", Long.class);
 
-    assertThat(desat.getStatusCode()).as("Codi de resposta en desar la data base")
+    assertThat(guardado.getStatusCode()).as("Código de respuesta al guardar la fecha base")
         .isEqualTo(HttpStatus.OK);
-    assertThat(llegit.getBody()).as("La data base llegida ha de coincidir amb la desada")
-        .isEqualTo(dataMillis);
+    assertThat(leido.getBody()).as("La fecha base leída debe coincidir con la guardada")
+        .isEqualTo(fechaMillis);
   }
 
   @Test
-  void valoresPorDefecto_qualsevolEstat_retornaOk() {
-    ResponseEntity<Map<String, Object>> resposta = getJson("/librarian/preferences/valores_por_defecto");
+  void valoresPorDefecto_cualquierEstado_devuelveOk() {
+    ResponseEntity<Map<String, Object>> respuesta = getJson("/librarian/preferences/valores_por_defecto");
 
-    assertThat(resposta.getStatusCode()).as("Codi de resposta dels valors per defecte")
+    assertThat(respuesta.getStatusCode()).as("Código de respuesta de los valores por defecto")
         .isEqualTo(HttpStatus.OK);
-    assertThat(resposta.getBody()).as("Els valors per defecte han d'incloure tots els marcats")
+    assertThat(respuesta.getBody()).as("Los valores por defecto deben incluir todos los marcados")
         .containsKeys("idiomasPreferidosMarcado", "autoresPreferidosMarcado", "generosPreferidosMarcado", "descartadosOcultosMarcado",
             "soloNoEnPropiedadMarcado");
   }
 
   @Test
-  void paginaPrincipal_peticioGet_retornaHtml() {
-    ResponseEntity<String> resposta = restTemplate.getForEntity("/librarian/", String.class);
+  void paginaPrincipal_peticionGet_devuelveHtml() {
+    ResponseEntity<String> respuesta = restTemplate.getForEntity("/librarian/", String.class);
 
-    assertThat(resposta.getStatusCode()).as("Codi de resposta de la pàgina principal")
+    assertThat(respuesta.getStatusCode()).as("Código de respuesta de la página principal")
         .isEqualTo(HttpStatus.OK);
-    assertThat(resposta.getBody()).as("La pàgina principal ha de ser HTML")
+    assertThat(respuesta.getBody()).as("La página principal debe ser HTML")
         .containsIgnoringCase("<html");
   }
 }

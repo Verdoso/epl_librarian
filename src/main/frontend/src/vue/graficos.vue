@@ -1,6 +1,6 @@
 <template>
   <section>
-    <!-- Valors de text: Buefy interpreta un v-model numèric com a índex de pestanya -->
+    <!-- Valores de texto: Buefy interpreta un v-model numérico como índice de pestaña -->
     <b-tabs v-model="activeTab" position="is-centered" expanded size="is-medium" type="is-boxed">
         <b-tab-item value="autores" label="Autores" icon="address-card-o" icon-pack="fa">
           <autores-chart />

@@ -1,6 +1,6 @@
 server:
   port: 7070
-  # Aplicació d'ús local: només escolta a la interfície de loopback
+  # Aplicación de uso local: solo escucha en la interfaz de loopback
   address: 127.0.0.1
 spring:
   application:
@@ -9,8 +9,8 @@ spring:
     cache: false
     mode: HTML
 librarian:
-  # Hosts admesos a la capçalera Host (protecció contra DNS rebinding); "*" desactiva la validació
-  hosts-permesos: localhost,127.0.0.1,[::1]
+  # Hosts admitidos en la cabecera Host (protección contra DNS rebinding); "*" desactiva la validación
+  hosts-permitidos: localhost,127.0.0.1,[::1]
 management:
    endpoints:
       web:
@@ -23,8 +23,8 @@ spring.config.activate.on-profile: devel
 logging.config: classpath:logback-spring-devel.xml
 management.endpoints.web.exposure.include: health,info,env,mappings,refresh,loggers,configInspector,configprops,actuators
 ---
-# Dins del contenidor cal escoltar a totes les interfícies perquè es pugui publicar el port
+# Dentro del contenedor hay que escuchar en todas las interfaces para que se pueda publicar el puerto
 spring.config.activate.on-profile: docker
 server.address: 0.0.0.0
-# S'hi accedeix amb el nom o la IP de la màquina amfitriona, que no es coneix per endavant
-librarian.hosts-permesos: "*"
+# Se accede con el nombre o la IP de la máquina anfitriona, que no se conoce de antemano
+librarian.hosts-permitidos: "*"

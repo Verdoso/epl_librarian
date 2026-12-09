@@ -11,9 +11,9 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import org.assertj.core.api.Assertions;
-import org.greeneyed.epl.librarian.e2e.pagines.ColumnaLlibres;
-import org.greeneyed.epl.librarian.e2e.pagines.PaginaPrincipal;
-import org.greeneyed.epl.librarian.e2e.pagines.SeccioBiblioteca;
+import org.greeneyed.epl.librarian.e2e.paginas.ColumnaLibros;
+import org.greeneyed.epl.librarian.e2e.paginas.PaginaPrincipal;
+import org.greeneyed.epl.librarian.e2e.paginas.SeccionBiblioteca;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -27,74 +27,74 @@ import com.microsoft.playwright.assertions.LocatorAssertions;
 import com.microsoft.playwright.options.AriaRole;
 
 /**
- * Tests e2e de la secció de biblioteca: llistat, paginació, ordenació, filtres,
- * interruptors, data base, detall i descarts.
+ * Tests e2e de la sección de biblioteca: listado, paginación, ordenación,
+ * filtros, interruptores, fecha base, detalle y descartes.
  */
 class BibliotecaE2EIT extends BaseE2E {
 
   /**
-   * Primera pàgina per defecte: novetats posteriors a la data base ordenades per
-   * títol.
+   * Primera página por defecto: novedades posteriores a la fecha base ordenadas
+   * por título.
    */
-  private static final String[] NOVETATS_PRIMERA_PAGINA = { "Antología de relatos 1", "Antología de relatos 2", "Antología de relatos 3",
+  private static final String[] NOVEDADES_PRIMERA_PAGINA = { "Antología de relatos 1", "Antología de relatos 2", "Antología de relatos 3",
       "Antología de relatos 4", "Antología de relatos 5", "Antología de relatos 6", "Antología de relatos 7", "Antología de relatos 8",
       "Cien años de soledad", "Dune", "El mesías de Dune", "El nombre del viento", "El temor de un hombre sabio", "Fundación",
       "La plaça del Diamant" };
 
   private static final String[] DUNE = { "Dune", "El mesías de Dune" };
 
-  private static final String PATRO_LLIBRES = "**/librarian/libros?**";
+  private static final String PATRON_LIBROS = "**/librarian/libros?**";
 
-  private static final Map<String, Object> AMB_CALIBRE = Map.of("integracionCalibreHabilitada", true);
+  private static final Map<String, Object> CON_CALIBRE = Map.of("integracionCalibreHabilitada", true);
 
-  static Stream<Arguments> filtres() {
-    return Stream.of(Arguments.of(ColumnaLlibres.TITOL, "dune", DUNE),
-        Arguments.of(ColumnaLlibres.COLLECCIO, "asesino", new String[] { "El nombre del viento", "El temor de un hombre sabio" }),
-        Arguments.of(ColumnaLlibres.AUTOR, "rodoreda", new String[] { "La plaça del Diamant" }),
-        Arguments.of(ColumnaLlibres.IDIOMA, "catal", new String[] { "La plaça del Diamant" }),
-        Arguments.of(ColumnaLlibres.GENERES, "ciencia", new String[] { "Dune", "El mesías de Dune", "Fundación", "Yo, robot" }));
+  static Stream<Arguments> filtros() {
+    return Stream.of(Arguments.of(ColumnaLibros.TITULO, "dune", DUNE),
+        Arguments.of(ColumnaLibros.COLECCION, "asesino", new String[] { "El nombre del viento", "El temor de un hombre sabio" }),
+        Arguments.of(ColumnaLibros.AUTOR, "rodoreda", new String[] { "La plaça del Diamant" }),
+        Arguments.of(ColumnaLibros.IDIOMA, "catal", new String[] { "La plaça del Diamant" }),
+        Arguments.of(ColumnaLibros.GENEROS, "ciencia", new String[] { "Dune", "El mesías de Dune", "Fundación", "Yo, robot" }));
   }
 
-  static Stream<Arguments> favorits() {
-    return Stream.of(Arguments.of(ColumnaLlibres.AUTOR, (Consumer<EstatAplicacioE2E>) estat -> estat.marcaAutorsFavorits("Frank Herbert"), DUNE),
-        Arguments.of(ColumnaLlibres.IDIOMA, (Consumer<EstatAplicacioE2E>) estat -> estat.marcaIdiomesFavorits("Catalán"),
+  static Stream<Arguments> favoritos() {
+    return Stream.of(Arguments.of(ColumnaLibros.AUTOR, (Consumer<EstadoAplicacionE2E>) estado -> estado.marcaAutoresFavoritos("Frank Herbert"), DUNE),
+        Arguments.of(ColumnaLibros.IDIOMA, (Consumer<EstadoAplicacionE2E>) estado -> estado.marcaIdiomasFavoritos("Catalán"),
             new String[] { "La plaça del Diamant" }),
-        Arguments.of(ColumnaLlibres.GENERES, (Consumer<EstatAplicacioE2E>) estat -> estat.marcaGeneresFavorits("Fantasía"),
+        Arguments.of(ColumnaLibros.GENEROS, (Consumer<EstadoAplicacionE2E>) estado -> estado.marcaGenerosFavoritos("Fantasía"),
             new String[] { "El nombre del viento", "El temor de un hombre sabio" }));
   }
 
-  static Stream<Arguments> interruptorsCapcalera() {
-    return Stream.of(Arguments.of(ColumnaLlibres.AUTOR, "favoritos_autores=true"), Arguments.of(ColumnaLlibres.IDIOMA, "favoritos_idiomas=true"),
-        Arguments.of(ColumnaLlibres.GENERES, "favoritos_generos=true"), Arguments.of(ColumnaLlibres.PUBLICACIO, "filtro_fecha=&"),
-        Arguments.of(ColumnaLlibres.CALIBRE, "solo_no_en_propiedad=true"), Arguments.of(ColumnaLlibres.DESCART, "ocultar_descartados=true"));
+  static Stream<Arguments> interruptoresCabecera() {
+    return Stream.of(Arguments.of(ColumnaLibros.AUTOR, "favoritos_autores=true"), Arguments.of(ColumnaLibros.IDIOMA, "favoritos_idiomas=true"),
+        Arguments.of(ColumnaLibros.GENEROS, "favoritos_generos=true"), Arguments.of(ColumnaLibros.PUBLICACION, "filtro_fecha=&"),
+        Arguments.of(ColumnaLibros.CALIBRE, "solo_no_en_propiedad=true"), Arguments.of(ColumnaLibros.DESCARTE, "ocultar_descartados=true"));
   }
 
-  static Stream<Arguments> ordenacions() {
-    return Stream.of(Arguments.of(ColumnaLlibres.AUTOR, ColumnaLlibres.AUTOR, DadesProvaE2E.AUTOR_COLLECTIU),
-        Arguments.of(ColumnaLlibres.COLLECCIO, ColumnaLlibres.COLLECCIO, ""), Arguments.of(ColumnaLlibres.IDIOMA, ColumnaLlibres.IDIOMA, "Catalán"),
-        Arguments.of(ColumnaLlibres.PUBLICACIO, ColumnaLlibres.TITOL, "Dune"));
+  static Stream<Arguments> ordenaciones() {
+    return Stream.of(Arguments.of(ColumnaLibros.AUTOR, ColumnaLibros.AUTOR, DatosPruebaE2E.AUTOR_COLECTIVO),
+        Arguments.of(ColumnaLibros.COLECCION, ColumnaLibros.COLECCION, ""), Arguments.of(ColumnaLibros.IDIOMA, ColumnaLibros.IDIOMA, "Catalán"),
+        Arguments.of(ColumnaLibros.PUBLICACION, ColumnaLibros.TITULO, "Dune"));
   }
 
-  private SeccioBiblioteca obreBiblioteca() {
-    return obreAplicacio().biblioteca();
-  }
-
-  @Test
-  void llistat_carregaInicial_mostraPrimeraPaginaDeNovetatsOrdenadesPerTitol() {
-    SeccioBiblioteca biblioteca = obreBiblioteca();
-
-    assertThat(biblioteca.titols()).hasText(NOVETATS_PRIMERA_PAGINA);
-    assertThat(biblioteca.taula()
-        .enllacosPagina()).hasText(new String[] { "1", "2" });
-    assertThat(biblioteca.dataBase()).hasValue("1/1/2020");
-    assertThat(biblioteca.interruptor(ColumnaLlibres.PUBLICACIO)).isChecked();
-    assertThat(biblioteca.selectorPerPagina()).hasValue("15");
+  private SeccionBiblioteca abreBiblioteca() {
+    return abreAplicacion().biblioteca();
   }
 
   @Test
-  void llistat_filaDeLlibre_mostraTotesLesColumnes() {
-    SeccioBiblioteca biblioteca = obreBiblioteca();
-    Locator fila = biblioteca.taula()
+  void listado_cargaInicial_muestraPrimeraPaginaDeNovedadesOrdenadasPorTitulo() {
+    SeccionBiblioteca biblioteca = abreBiblioteca();
+
+    assertThat(biblioteca.titulos()).hasText(NOVEDADES_PRIMERA_PAGINA);
+    assertThat(biblioteca.tabla()
+        .enlacesPagina()).hasText(new String[] { "1", "2" });
+    assertThat(biblioteca.fechaBase()).hasValue("1/1/2020");
+    assertThat(biblioteca.interruptor(ColumnaLibros.PUBLICACION)).isChecked();
+    assertThat(biblioteca.selectorPorPagina()).hasValue("15");
+  }
+
+  @Test
+  void listado_filaDeLibro_muestraTodasLasColumnas() {
+    SeccionBiblioteca biblioteca = abreBiblioteca();
+    Locator fila = biblioteca.tabla()
         .fila("El nombre del viento");
 
     assertThat(fila.locator("td[data-label]")).hasText(
@@ -103,342 +103,342 @@ class BibliotecaE2EIT extends BaseE2E {
   }
 
   @Test
-  void llistat_senseIntegracioCalibre_amagaColumnesCalibreIDescartIMiniatures() {
-    SeccioBiblioteca biblioteca = obreBiblioteca();
+  void listado_sinIntegracionCalibre_ocultaColumnasCalibreYDescarteYMiniaturas() {
+    SeccionBiblioteca biblioteca = abreBiblioteca();
 
-    assertThat(biblioteca.titols()).hasCount(15);
-    assertThat(biblioteca.capcalera(ColumnaLlibres.CALIBRE)).hasCount(0);
-    assertThat(biblioteca.capcalera(ColumnaLlibres.DESCART)).hasCount(0);
-    assertThat(biblioteca.miniatures()).hasCount(0);
+    assertThat(biblioteca.titulos()).hasCount(15);
+    assertThat(biblioteca.cabecera(ColumnaLibros.CALIBRE)).hasCount(0);
+    assertThat(biblioteca.cabecera(ColumnaLibros.DESCARTE)).hasCount(0);
+    assertThat(biblioteca.miniaturas()).hasCount(0);
   }
 
   @Test
-  void paginacio_seguentPagina_mostraLlibresRestants() {
-    SeccioBiblioteca biblioteca = obreBiblioteca();
-    assertThat(biblioteca.titols()).hasCount(15);
+  void paginacion_paginaSiguiente_muestraLibrosRestantes() {
+    SeccionBiblioteca biblioteca = abreBiblioteca();
+    assertThat(biblioteca.titulos()).hasCount(15);
 
-    biblioteca.taula()
-        .seguentPagina();
+    biblioteca.tabla()
+        .paginaSiguiente();
 
-    assertThat(biblioteca.titols()).hasText(new String[] { "Yo, robot" });
-    assertThat(biblioteca.taula()
+    assertThat(biblioteca.titulos()).hasText(new String[] { "Yo, robot" });
+    assertThat(biblioteca.tabla()
         .paginaActual()).hasText("2");
   }
 
   @Test
-  void paginacio_menysLlibresPerPagina_demanaIMostraMenysFiles() {
-    SeccioBiblioteca biblioteca = obreBiblioteca();
-    assertThat(biblioteca.titols()).hasCount(15);
-    List<Request> peticions = registraPeticions(PATRO_LLIBRES);
+  void paginacion_menosLibrosPorPagina_pideYMuestraMenosFilas() {
+    SeccionBiblioteca biblioteca = abreBiblioteca();
+    assertThat(biblioteca.titulos()).hasCount(15);
+    List<Request> peticiones = registraPeticiones(PATRON_LIBROS);
 
-    biblioteca.mostraPerPagina(10);
+    biblioteca.muestraPorPagina(10);
 
-    assertThat(biblioteca.titols()).hasCount(10);
-    assertThat(biblioteca.taula()
-        .enllacosPagina()).hasText(new String[] { "1", "2" });
-    esperaPeticio(peticions, "por_pagina=10");
+    assertThat(biblioteca.titulos()).hasCount(10);
+    assertThat(biblioteca.tabla()
+        .enlacesPagina()).hasText(new String[] { "1", "2" });
+    esperaPeticion(peticiones, "por_pagina=10");
   }
 
   @Test
-  void paginacio_mesLlibresPerPagina_demanaIMostraMesFiles() {
-    SeccioBiblioteca biblioteca = obreBiblioteca();
-    assertThat(biblioteca.titols()).hasCount(15);
+  void paginacion_masLibrosPorPagina_pideYMuestraMasFilas() {
+    SeccionBiblioteca biblioteca = abreBiblioteca();
+    assertThat(biblioteca.titulos()).hasCount(15);
 
-    biblioteca.mostraPerPagina(25);
+    biblioteca.muestraPorPagina(25);
 
-    assertThat(biblioteca.titols()).hasCount(16);
-    assertThat(biblioteca.taula()
-        .enllacosPagina()).hasText(new String[] { "1" });
+    assertThat(biblioteca.titulos()).hasCount(16);
+    assertThat(biblioteca.tabla()
+        .enlacesPagina()).hasText(new String[] { "1" });
   }
 
   @Test
-  void paginacio_canviLlibresPerPaginaDesDeSegonaPagina_tornaAPrimeraPagina() {
-    SeccioBiblioteca biblioteca = obreBiblioteca();
-    biblioteca.taula()
-        .seguentPagina();
-    assertThat(biblioteca.titols()).hasText(new String[] { "Yo, robot" });
+  void paginacion_cambioLibrosPorPaginaDesdeSegundaPagina_vuelveAPrimeraPagina() {
+    SeccionBiblioteca biblioteca = abreBiblioteca();
+    biblioteca.tabla()
+        .paginaSiguiente();
+    assertThat(biblioteca.titulos()).hasText(new String[] { "Yo, robot" });
 
-    biblioteca.mostraPerPagina(25);
+    biblioteca.muestraPorPagina(25);
 
-    assertThat(biblioteca.taula()
+    assertThat(biblioteca.tabla()
         .paginaActual()).hasText("1");
-    assertThat(biblioteca.titols()).hasCount(16);
+    assertThat(biblioteca.titulos()).hasCount(16);
   }
 
   @Test
-  void novetats_desactivarInterruptor_mostraTotsElsLlibresSenseCanviarOrdre() {
-    SeccioBiblioteca biblioteca = obreBiblioteca();
-    assertThat(biblioteca.titols()).hasCount(15);
+  void novedades_desactivarInterruptor_muestraTodosLosLibrosSinCambiarOrden() {
+    SeccionBiblioteca biblioteca = abreBiblioteca();
+    assertThat(biblioteca.titulos()).hasCount(15);
 
-    biblioteca.commuta(ColumnaLlibres.PUBLICACIO);
+    biblioteca.conmuta(ColumnaLibros.PUBLICACION);
 
-    assertThat(biblioteca.interruptor(ColumnaLlibres.PUBLICACIO)).not()
+    assertThat(biblioteca.interruptor(ColumnaLibros.PUBLICACION)).not()
         .isChecked();
-    assertThat(biblioteca.titols()
+    assertThat(biblioteca.titulos()
         .last()).hasText("Good Omens");
-    biblioteca.taula()
-        .seguentPagina();
-    assertThat(biblioteca.titols())
+    biblioteca.tabla()
+        .paginaSiguiente();
+    assertThat(biblioteca.titulos())
         .hasText(new String[] { "La plaça del Diamant", "Le Petit Prince", "Mirall trencat", "The Colour of Magic", "Yo, robot" });
   }
 
   @ParameterizedTest
-  @MethodSource("interruptorsCapcalera")
-  void interruptorCapcalera_commutar_filtraSenseCanviarOrdenacio(ColumnaLlibres columna,
-      String parametreFiltre) {
-    modificaSumari(AMB_CALIBRE);
-    SeccioBiblioteca biblioteca = obreBiblioteca();
-    assertThat(biblioteca.titols()).hasCount(15);
-    List<Request> peticions = registraPeticions(PATRO_LLIBRES);
+  @MethodSource("interruptoresCabecera")
+  void interruptorCabecera_conmutar_filtraSinCambiarOrdenacion(ColumnaLibros columna,
+      String parametroFiltro) {
+    modificaSumario(CON_CALIBRE);
+    SeccionBiblioteca biblioteca = abreBiblioteca();
+    assertThat(biblioteca.titulos()).hasCount(15);
+    List<Request> peticiones = registraPeticiones(PATRON_LIBROS);
 
-    biblioteca.commuta(columna);
+    biblioteca.conmuta(columna);
 
-    esperaPeticio(peticions, parametreFiltre);
-    Assertions.assertThat(peticions)
-        .as("Commutar l'interruptor de %s no ha de canviar l'ordenació per títol", columna.getEtiqueta())
-        .allSatisfy(peticio -> Assertions.assertThat(peticio.url())
+    esperaPeticion(peticiones, parametroFiltro);
+    Assertions.assertThat(peticiones)
+        .as("Conmutar el interruptor de %s no debe cambiar la ordenación por título", columna.getEtiqueta())
+        .allSatisfy(peticion -> Assertions.assertThat(peticion.url())
             .contains("orden=POR_TITULO"));
   }
 
   @ParameterizedTest
   @ValueSource(booleans = { false, true })
-  void ordenacio_clicTitol_inverteixOrdreAmbOSenseMiniatures(boolean miniatures) {
-    modificaSumari(Map.of("miniaturasEnTabla", miniatures));
-    SeccioBiblioteca biblioteca = obreBiblioteca();
-    assertThat(biblioteca.titols()
+  void ordenacion_clicTitulo_invierteOrdenConOSinMiniaturas(boolean miniaturas) {
+    modificaSumario(Map.of("miniaturasEnTabla", miniaturas));
+    SeccionBiblioteca biblioteca = abreBiblioteca();
+    assertThat(biblioteca.titulos()
         .first()).hasText("Antología de relatos 1");
 
-    biblioteca.ordenaPer(ColumnaLlibres.TITOL);
+    biblioteca.ordenaPor(ColumnaLibros.TITULO);
 
-    assertThat(biblioteca.titols()
+    assertThat(biblioteca.titulos()
         .first()).hasText("Yo, robot");
 
-    biblioteca.ordenaPer(ColumnaLlibres.TITOL);
+    biblioteca.ordenaPor(ColumnaLibros.TITULO);
 
-    assertThat(biblioteca.titols()
+    assertThat(biblioteca.titulos()
         .first()).hasText("Antología de relatos 1");
   }
 
   @ParameterizedTest
-  @MethodSource("ordenacions")
-  void ordenacio_clicColumna_ordenaAscendentPerAquellaColumna(ColumnaLlibres columnaOrdenacio,
-      ColumnaLlibres columnaComprovada,
+  @MethodSource("ordenaciones")
+  void ordenacion_clicColumna_ordenaAscendentePorEsaColumna(ColumnaLibros columnaOrdenacion,
+      ColumnaLibros columnaComprobada,
       String primerValor) {
-    SeccioBiblioteca biblioteca = obreBiblioteca();
-    assertThat(biblioteca.titols()).hasCount(15);
+    SeccionBiblioteca biblioteca = abreBiblioteca();
+    assertThat(biblioteca.titulos()).hasCount(15);
 
-    biblioteca.ordenaPer(columnaOrdenacio);
+    biblioteca.ordenaPor(columnaOrdenacion);
 
-    assertThat(biblioteca.celles(columnaComprovada)
+    assertThat(biblioteca.celdas(columnaComprobada)
         .first()).hasText(primerValor);
   }
 
   @ParameterizedTest
-  @MethodSource("filtres")
-  void filtre_textAColumna_mostraNomesCoincidencies(ColumnaLlibres columna,
-      String text,
-      String[] titolsEsperats) {
-    SeccioBiblioteca biblioteca = obreBiblioteca();
-    assertThat(biblioteca.titols()).hasCount(15);
+  @MethodSource("filtros")
+  void filtro_textoEnColumna_muestraSoloCoincidencias(ColumnaLibros columna,
+      String texto,
+      String[] titulosEsperados) {
+    SeccionBiblioteca biblioteca = abreBiblioteca();
+    assertThat(biblioteca.titulos()).hasCount(15);
 
-    biblioteca.filtra(columna, text);
+    biblioteca.filtra(columna, texto);
 
-    assertThat(biblioteca.titols()).hasText(titolsEsperats);
+    assertThat(biblioteca.titulos()).hasText(titulosEsperados);
   }
 
   @Test
-  void filtre_esborrarAmbIcona_tornaAMostrarTotsElsLlibres() {
-    SeccioBiblioteca biblioteca = obreBiblioteca();
-    biblioteca.filtra(ColumnaLlibres.TITOL, "dune");
-    assertThat(biblioteca.titols()).hasText(DUNE);
+  void filtro_borrarConIcono_vuelveAMostrarTodosLosLibros() {
+    SeccionBiblioteca biblioteca = abreBiblioteca();
+    biblioteca.filtra(ColumnaLibros.TITULO, "dune");
+    assertThat(biblioteca.titulos()).hasText(DUNE);
 
-    biblioteca.esborraFiltre(ColumnaLlibres.TITOL);
+    biblioteca.borraFiltro(ColumnaLibros.TITULO);
 
-    assertThat(biblioteca.filtre(ColumnaLlibres.TITOL)).hasValue("");
-    assertThat(biblioteca.titols()).hasText(NOVETATS_PRIMERA_PAGINA);
+    assertThat(biblioteca.filtro(ColumnaLibros.TITULO)).hasValue("");
+    assertThat(biblioteca.titulos()).hasText(NOVEDADES_PRIMERA_PAGINA);
   }
 
   @Test
-  void filtre_variosFiltres_combinaCriteris() {
-    SeccioBiblioteca biblioteca = obreBiblioteca();
-    biblioteca.filtra(ColumnaLlibres.GENERES, "ciencia");
-    assertThat(biblioteca.titols()).hasCount(4);
+  void filtro_variosFiltros_combinaCriterios() {
+    SeccionBiblioteca biblioteca = abreBiblioteca();
+    biblioteca.filtra(ColumnaLibros.GENEROS, "ciencia");
+    assertThat(biblioteca.titulos()).hasCount(4);
 
-    biblioteca.filtra(ColumnaLlibres.AUTOR, "asimov");
+    biblioteca.filtra(ColumnaLibros.AUTOR, "asimov");
 
-    assertThat(biblioteca.titols()).hasText(new String[] { "Fundación", "Yo, robot" });
+    assertThat(biblioteca.titulos()).hasText(new String[] { "Fundación", "Yo, robot" });
   }
 
   @ParameterizedTest
-  @MethodSource("favorits")
-  void favorits_activarInterruptor_filtraIPersisteixEnRecarregar(ColumnaLlibres columna,
-      Consumer<EstatAplicacioE2E> marcaFavorits,
-      String[] titolsEsperats) {
-    marcaFavorits.accept(estat());
-    PaginaPrincipal principal = obreAplicacio();
-    SeccioBiblioteca biblioteca = principal.biblioteca();
+  @MethodSource("favoritos")
+  void favoritos_activarInterruptor_filtraYPersisteAlRecargar(ColumnaLibros columna,
+      Consumer<EstadoAplicacionE2E> marcaFavoritos,
+      String[] titulosEsperados) {
+    marcaFavoritos.accept(estado());
+    PaginaPrincipal principal = abreAplicacion();
+    SeccionBiblioteca biblioteca = principal.biblioteca();
     assertThat(biblioteca.interruptor(columna)).not()
         .isChecked();
-    assertThat(biblioteca.titols()).hasCount(15);
+    assertThat(biblioteca.titulos()).hasCount(15);
 
-    biblioteca.commuta(columna);
+    biblioteca.conmuta(columna);
 
-    assertThat(biblioteca.titols()).hasText(titolsEsperats);
-    principal.recarrega();
+    assertThat(biblioteca.titulos()).hasText(titulosEsperados);
+    principal.recarga();
     assertThat(principal.biblioteca()
         .interruptor(columna)).isChecked();
     assertThat(principal.biblioteca()
-        .titols()).hasText(titolsEsperats);
+        .titulos()).hasText(titulosEsperados);
   }
 
   @Test
-  void dataBase_clicHoy_desaPreferenciaIOcultaLlibresAnteriors() {
-    PaginaPrincipal principal = obreAplicacio();
-    SeccioBiblioteca biblioteca = principal.biblioteca();
-    assertThat(biblioteca.titols()).hasCount(15);
-    LocalDate avui = LocalDate.now();
+  void fechaBase_clicHoy_guardaPreferenciaYOcultaLibrosAnteriores() {
+    PaginaPrincipal principal = abreAplicacion();
+    SeccionBiblioteca biblioteca = principal.biblioteca();
+    assertThat(biblioteca.titulos()).hasCount(15);
+    LocalDate hoy = LocalDate.now();
 
-    biblioteca.fixaDataBaseAvui();
+    biblioteca.fijaFechaBaseHoy();
 
-    assertThat(principal.notificacions())
-        .containsText("Fecha base " + avui.format(DateTimeFormatter.ofPattern("d/M/yyyy")) + " almacenada en las preferencias");
-    Assertions.assertThat(preferencies().getFechaBase())
-        .as("La data base s'ha de desar a les preferències")
-        .contains(avui);
-    assertThat(biblioteca.titols()).hasCount(0);
+    assertThat(principal.notificaciones())
+        .containsText("Fecha base " + hoy.format(DateTimeFormatter.ofPattern("d/M/yyyy")) + " almacenada en las preferencias");
+    Assertions.assertThat(preferencias().getFechaBase())
+        .as("La fecha base se debe guardar en las preferencias")
+        .contains(hoy);
+    assertThat(biblioteca.titulos()).hasCount(0);
   }
 
   @Test
-  void detall_llibreAmbDosMagnets_mostraSinopsiDadesIEnllacos() {
-    SeccioBiblioteca biblioteca = obreBiblioteca();
+  void detalle_libroConDosMagnets_muestraSinopsisDatosYEnlaces() {
+    SeccionBiblioteca biblioteca = abreBiblioteca();
 
-    biblioteca.obreDetall(DadesProvaE2E.TITOL_AMB_DOS_MAGNETS);
+    biblioteca.abreDetalle(DatosPruebaE2E.TITULO_CON_DOS_MAGNETS);
 
-    Locator detall = biblioteca.detall();
-    assertThat(detall).containsText(DadesProvaE2E.SINOPSI_AMB_DOS_MAGNETS);
-    assertThat(detall).containsText("v.1 - 101 pàginas ( Patrick Rothfuss ) - Publicado en 1951");
-    assertThat(enllac(detall, "En ePubLibre")).hasAttribute("href", "https://www.epublibre.org/libro/detalle/" + DadesProvaE2E.ID_AMB_DOS_MAGNETS);
-    assertThat(enllac(detall, "Descarga 1")).hasAttribute("href",
+    Locator detalle = biblioteca.detalle();
+    assertThat(detalle).containsText(DatosPruebaE2E.SINOPSIS_CON_DOS_MAGNETS);
+    assertThat(detalle).containsText("v.1 - 101 páginas ( Patrick Rothfuss ) - Publicado en 1951");
+    assertThat(enlace(detalle, "En ePubLibre")).hasAttribute("href", "https://www.epublibre.org/libro/detalle/" + DatosPruebaE2E.ID_CON_DOS_MAGNETS);
+    assertThat(enlace(detalle, "Descarga 1")).hasAttribute("href",
         Pattern.compile("^magnet:\\?xt=urn:btih:0123456789ABCDEF0123456789ABCDEF01234567&dn=EPL_1_El%20nombre%20del%20viento&tr=.+"));
-    assertThat(enllac(detall, "Descarga 2")).hasAttribute("href",
+    assertThat(enlace(detalle, "Descarga 2")).hasAttribute("href",
         Pattern.compile("^magnet:\\?xt=urn:btih:89ABCDEF0123456789ABCDEF0123456789ABCDEF&.+"));
   }
 
   @Test
-  void detall_llibreAmbUnMagnet_mostraUnSolBotoDeDescarrega() {
-    SeccioBiblioteca biblioteca = obreBiblioteca();
+  void detalle_libroConUnMagnet_muestraUnSoloBotonDeDescarga() {
+    SeccionBiblioteca biblioteca = abreBiblioteca();
 
-    biblioteca.obreDetall("Dune");
+    biblioteca.abreDetalle("Dune");
 
-    assertThat(enllac(biblioteca.detall(), "Descarga")).hasText(Pattern.compile("^\\s*Descarga\\s*$"));
+    assertThat(enlace(biblioteca.detalle(), "Descarga")).hasText(Pattern.compile("^\\s*Descarga\\s*$"));
   }
 
   @Test
-  void detall_segonClic_plegaElDetall() {
-    SeccioBiblioteca biblioteca = obreBiblioteca();
-    biblioteca.obreDetall("Dune");
-    assertThat(biblioteca.detall()).isVisible();
+  void detalle_segundoClic_pliegaElDetalle() {
+    SeccionBiblioteca biblioteca = abreBiblioteca();
+    biblioteca.abreDetalle("Dune");
+    assertThat(biblioteca.detalle()).isVisible();
 
-    biblioteca.obreDetall("Dune");
+    biblioteca.abreDetalle("Dune");
 
-    assertThat(biblioteca.detall()).hasCount(0);
+    assertThat(biblioteca.detalle()).hasCount(0);
   }
 
   @Test
-  void calibre_integracioHabilitada_mostraColumnesCalibreIDescart() {
-    modificaSumari(AMB_CALIBRE);
+  void calibre_integracionHabilitada_muestraColumnasCalibreYDescarte() {
+    modificaSumario(CON_CALIBRE);
 
-    SeccioBiblioteca biblioteca = obreBiblioteca();
+    SeccionBiblioteca biblioteca = abreBiblioteca();
 
-    assertThat(biblioteca.capcalera(ColumnaLlibres.CALIBRE)).isVisible();
-    assertThat(biblioteca.capcalera(ColumnaLlibres.DESCART)).isVisible();
-    assertThat(biblioteca.celles(ColumnaLlibres.CALIBRE)).hasCount(15);
+    assertThat(biblioteca.cabecera(ColumnaLibros.CALIBRE)).isVisible();
+    assertThat(biblioteca.cabecera(ColumnaLibros.DESCARTE)).isVisible();
+    assertThat(biblioteca.celdas(ColumnaLibros.CALIBRE)).hasCount(15);
   }
 
   @Test
-  void descart_clicBotoDescartar_desaPreferenciaIMostraMissatge() {
-    modificaSumari(AMB_CALIBRE);
-    PaginaPrincipal principal = obreAplicacio();
-    SeccioBiblioteca biblioteca = principal.biblioteca();
-    assertThat(biblioteca.celles(ColumnaLlibres.DESCART)).hasCount(15);
+  void descarte_clicBotonDescartar_guardaPreferenciaYMuestraMensaje() {
+    modificaSumario(CON_CALIBRE);
+    PaginaPrincipal principal = abreAplicacion();
+    SeccionBiblioteca biblioteca = principal.biblioteca();
+    assertThat(biblioteca.celdas(ColumnaLibros.DESCARTE)).hasCount(15);
 
-    biblioteca.commutaDescart("Dune");
+    biblioteca.conmutaDescarte("Dune");
 
-    assertThat(principal.notificacions()).containsText("Dune descartado");
-    Assertions.assertThat(preferencies().getDescartadosOcultos())
-        .as("El llibre descartat s'ha de desar a les preferències")
+    assertThat(principal.notificaciones()).containsText("Dune descartado");
+    Assertions.assertThat(preferencias().getDescartadosOcultos())
+        .as("El libro descartado se debe guardar en las preferencias")
         .containsExactly(6);
   }
 
   @Test
-  void descart_llibreDescartatIClicBoto_elTornaAMostrar() {
-    estat().descarta(6);
-    modificaSumari(AMB_CALIBRE);
-    PaginaPrincipal principal = obreAplicacio();
-    SeccioBiblioteca biblioteca = principal.biblioteca();
-    assertThat(biblioteca.celles(ColumnaLlibres.DESCART)).hasCount(15);
+  void descarte_libroDescartadoYClicBoton_loVuelveAMostrar() {
+    estado().descarta(6);
+    modificaSumario(CON_CALIBRE);
+    PaginaPrincipal principal = abreAplicacion();
+    SeccionBiblioteca biblioteca = principal.biblioteca();
+    assertThat(biblioteca.celdas(ColumnaLibros.DESCARTE)).hasCount(15);
 
-    biblioteca.commutaDescart("Dune");
+    biblioteca.conmutaDescarte("Dune");
 
-    assertThat(principal.notificacions()).containsText("Dune mostrado");
-    Assertions.assertThat(preferencies().getDescartadosOcultos())
-        .as("El llibre ja no ha de constar com a descartat")
+    assertThat(principal.notificaciones()).containsText("Dune mostrado");
+    Assertions.assertThat(preferencias().getDescartadosOcultos())
+        .as("El libro ya no debe constar como descartado")
         .isEmpty();
   }
 
   @Test
-  void descart_ocultarDescartats_amagaElsLlibresDescartats() {
-    estat().descarta(6);
-    modificaSumari(AMB_CALIBRE);
-    SeccioBiblioteca biblioteca = obreBiblioteca();
-    assertThat(biblioteca.taula()
+  void descarte_ocultarDescartados_ocultaLosLibrosDescartados() {
+    estado().descarta(6);
+    modificaSumario(CON_CALIBRE);
+    SeccionBiblioteca biblioteca = abreBiblioteca();
+    assertThat(biblioteca.tabla()
         .fila("Dune")).hasCount(1);
 
-    biblioteca.commuta(ColumnaLlibres.DESCART);
+    biblioteca.conmuta(ColumnaLibros.DESCARTE);
 
-    assertThat(biblioteca.taula()
+    assertThat(biblioteca.tabla()
         .fila("Dune")).hasCount(0);
-    assertThat(biblioteca.titols()).hasCount(15);
+    assertThat(biblioteca.titulos()).hasCount(15);
   }
 
   @Test
-  void calibre_nomesNoEnPropietat_demanaLlibresQueNoTinc() {
-    modificaSumari(AMB_CALIBRE);
-    List<Request> peticions = registraPeticions(PATRO_LLIBRES);
-    SeccioBiblioteca biblioteca = obreBiblioteca();
-    assertThat(biblioteca.titols()).hasCount(15);
+  void calibre_soloNoEnPropiedad_pideLibrosQueNoTengo() {
+    modificaSumario(CON_CALIBRE);
+    List<Request> peticiones = registraPeticiones(PATRON_LIBROS);
+    SeccionBiblioteca biblioteca = abreBiblioteca();
+    assertThat(biblioteca.titulos()).hasCount(15);
 
-    biblioteca.commuta(ColumnaLlibres.CALIBRE);
+    biblioteca.conmuta(ColumnaLibros.CALIBRE);
 
-    assertThat(biblioteca.interruptor(ColumnaLlibres.CALIBRE)).isChecked();
-    esperaPeticio(peticions, "solo_no_en_propiedad=true");
+    assertThat(biblioteca.interruptor(ColumnaLibros.CALIBRE)).isChecked();
+    esperaPeticion(peticiones, "solo_no_en_propiedad=true");
   }
 
   @Test
-  void miniatures_activades_mostraPortadaACadaFila() {
-    modificaSumari(Map.of("miniaturasEnTabla", true));
+  void miniaturas_activadas_muestraPortadaEnCadaFila() {
+    modificaSumario(Map.of("miniaturasEnTabla", true));
 
-    SeccioBiblioteca biblioteca = obreBiblioteca();
+    SeccionBiblioteca biblioteca = abreBiblioteca();
 
-    assertThat(biblioteca.miniatures()).hasCount(15);
-    assertThat(biblioteca.miniatures()
+    assertThat(biblioteca.miniaturas()).hasCount(15);
+    assertThat(biblioteca.miniaturas()
         .first()).hasAttribute("src", "https://i.imgur.com/portada13.jpg");
   }
 
-  private void esperaPeticio(List<Request> peticions,
-      String parametre) {
-    pagina().waitForCondition(() -> peticions.stream()
-        .anyMatch(peticio -> peticio.url()
-            .contains(parametre)),
+  private void esperaPeticion(List<Request> peticiones,
+      String parametro) {
+    pagina().waitForCondition(() -> peticiones.stream()
+        .anyMatch(peticion -> peticion.url()
+            .contains(parametro)),
         new Page.WaitForConditionOptions().setTimeout(5_000));
   }
 
   /**
-   * El nom accessible dels botons inclou el glif de la icona: es cerca per
+   * El nombre accesible de los botones incluye el glifo del icono: se busca por
    * subcadena.
    */
-  private static Locator enllac(Locator contenidor,
-      String nom) {
-    return contenidor.getByRole(AriaRole.LINK, new Locator.GetByRoleOptions().setName(nom));
+  private static Locator enlace(Locator contenedor,
+      String nombre) {
+    return contenedor.getByRole(AriaRole.LINK, new Locator.GetByRoleOptions().setName(nombre));
   }
 }

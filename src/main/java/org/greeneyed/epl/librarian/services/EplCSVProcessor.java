@@ -81,8 +81,8 @@ public class EplCSVProcessor implements EnvironmentAware {
   private static final String ERROR_DETALLADO = "Error detallado";
 
   /**
-   * Filtre de deserialització del backup: només admet {@link LibroCSV} i els
-   * tipus dels seus camps.
+   * Filtro de deserialización del backup: solo admite {@link LibroCSV} y los
+   * tipos de sus campos.
    */
   static final ObjectInputFilter FILTRO_BACKUP = ObjectInputFilter.Config.createFilter(
       LibroCSV.class.getName() + ";java.lang.String;java.lang.Number;java.lang.Integer;java.math.BigDecimal;java.math.BigInteger;maxdepth=5;!*");

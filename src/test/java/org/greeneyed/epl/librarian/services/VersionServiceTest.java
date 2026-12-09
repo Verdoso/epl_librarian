@@ -10,41 +10,41 @@ import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * Tests unitaris de {@link VersionService}.
+ * Tests unitarios de {@link VersionService}.
  */
 class VersionServiceTest {
 
   @Test
-  void extraeVersion_readmeAmbDiversesVersions_retornaLaPrimera() {
+  void extraeVersion_readmeConVariasVersiones_devuelveLaPrimera() {
     String readme = "# EPL Librarian\n\n## Versiones\n* Release 1.17.44: Correcciones\n* Release 1.17.43: Anterior\n";
 
-    assertThat(VersionService.extraeVersion(readme)).as("S'ha de retornar la primera versió publicada")
+    assertThat(VersionService.extraeVersion(readme)).as("Se debe devolver la primera versión publicada")
         .isEqualTo("1.17.44");
   }
 
   @Test
-  void extraeVersion_etiquetaAlPrincipi_retornaVersio() {
-    assertThat(VersionService.extraeVersion("* Release 2.0.0: Primera línia")).as("L'etiqueta al principi del text s'ha de detectar")
+  void extraeVersion_etiquetaAlPrincipio_devuelveVersion() {
+    assertThat(VersionService.extraeVersion("* Release 2.0.0: Primera línea")).as("La etiqueta al principio del texto se debe detectar")
         .isEqualTo("2.0.0");
   }
 
   @ParameterizedTest
   @NullAndEmptySource
-  @ValueSource(strings = { "Sense etiqueta de versió", "* Release 1.0.0 sense dos punts" })
-  void extraeVersion_formatIncorrecte_retornaNul(String readme) {
-    assertThat(VersionService.extraeVersion(readme)).as("Sense el format esperat no hi ha versió")
+  @ValueSource(strings = { "Sin etiqueta de versión", "* Release 1.0.0 sin dos puntos" })
+  void extraeVersion_formatoIncorrecto_devuelveNulo(String readme) {
+    assertThat(VersionService.extraeVersion(readme)).as("Sin el formato esperado no hay versión")
         .isNull();
   }
 
   @Test
-  void postConstruct_comprovacioDesactivada_noObteVersio() {
+  void postConstruct_comprobacionDesactivada_noObtieneVersion() {
     PreferencesService preferencesService = mock(PreferencesService.class);
     when(preferencesService.skipVersionCheck()).thenReturn(true);
     VersionService versionService = new VersionService(preferencesService);
 
     versionService.postConstruct();
 
-    assertThat(versionService.getLatestVersion()).as("Amb la comprovació desactivada no s'ha d'obtenir cap versió")
+    assertThat(versionService.getLatestVersion()).as("Con la comprobación desactivada no se debe obtener ninguna versión")
         .isNull();
   }
 }

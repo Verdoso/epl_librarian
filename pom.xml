@@ -193,7 +193,7 @@
       <scope>test</scope>
     </dependency>
 
-    <!-- Tests e2e de la interfície (perfil e2e) -->
+    <!-- Tests e2e de la interfaz (perfil e2e) -->
     <dependency>
       <groupId>com.microsoft.playwright</groupId>
       <artifactId>playwright</artifactId>
@@ -206,7 +206,7 @@
   <build>
     <pluginManagement>
       <plugins>
-        <!-- Compilació del frontend, compartida pels perfils deployment i e2e -->
+        <!-- Compilación del frontend, compartida por los perfiles deployment y e2e -->
         <plugin>
           <groupId>com.github.eirslett</groupId>
           <artifactId>frontend-maven-plugin</artifactId>
@@ -415,7 +415,7 @@
         <artifactId>maven-failsafe-plugin</artifactId>
         <configuration>
           <argLine>--add-opens java.base/java.lang=ALL-UNNAMED</argLine>
-          <!-- Els tests e2e necessiten el frontend compilat i un navegador: només s'executen amb el perfil e2e -->
+          <!-- Los tests e2e necesitan el frontend compilado y un navegador: solo se ejecutan con el perfil e2e -->
           <excludes>
             <exclude>**/e2e/**</exclude>
           </excludes>
@@ -601,7 +601,7 @@
       </build>
     </profile>
     <profile>
-      <!-- Tests e2e de la interfície amb Playwright: mvn -Pe2e verify -->
+      <!-- Tests e2e de la interfaz con Playwright: mvn -Pe2e verify -->
       <id>e2e</id>
       <properties>
         <e2e.headless>true</e2e.headless>
@@ -613,12 +613,12 @@
             <artifactId>frontend-maven-plugin</artifactId>
           </plugin>
           <plugin>
-            <!-- Failsafe acumula els resultats al resum existent: sense esborrar-lo, un error d'una execució anterior fa fallar la següent.
-                 Lligat a test-compile perquè també s'executi amb la invocació directa de failsafe:integration-test@e2e -->
+            <!-- Failsafe acumula los resultados en el resumen existente: sin borrarlo, un error de una ejecución anterior hace fallar la siguiente.
+                 Ligado a test-compile para que también se ejecute con la invocación directa de failsafe:integration-test@e2e -->
             <artifactId>maven-clean-plugin</artifactId>
             <executions>
               <execution>
-                <id>neteja-resultats-e2e</id>
+                <id>limpieza-resultados-e2e</id>
                 <phase>test-compile</phase>
                 <goals>
                   <goal>clean</goal>
@@ -651,13 +651,13 @@
                   <includes>
                     <include>**/e2e/**/*IT.java</include>
                   </includes>
-                  <!-- Directori de treball propi: les preferències i fitxers temporals no toquen els de l'usuari -->
+                  <!-- Directorio de trabajo propio: las preferencias y ficheros temporales no tocan los del usuario -->
                   <workingDirectory>${project.build.directory}/e2e</workingDirectory>
                   <reportsDirectory>${project.build.directory}/failsafe-reports-e2e</reportsDirectory>
                   <summaryFile>${project.build.directory}/failsafe-reports-e2e/failsafe-summary.xml</summaryFile>
                   <systemPropertyVariables>
                     <e2e.headless>${e2e.headless}</e2e.headless>
-                    <e2e.directori.traces>${project.build.directory}/e2e-traces</e2e.directori.traces>
+                    <e2e.directorio.trazas>${project.build.directory}/e2e-traces</e2e.directorio.trazas>
                   </systemPropertyVariables>
                 </configuration>
               </execution>

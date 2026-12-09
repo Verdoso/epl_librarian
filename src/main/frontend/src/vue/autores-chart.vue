@@ -112,14 +112,14 @@ export default {
       let url = this.calibre ? 'top_autores_propios' : '/librarian/autores';
       axios.get(`${url}?${params}`)
               .then(({ data }) => {
-                // vue-chartjs només redibuixa el gràfic si rep un objecte de dades nou
-                const resultats = data.results.filter(item => item.nombre !== 'AA. VV.');
+                // vue-chartjs solo redibuja el gráfico si recibe un objeto de datos nuevo
+                const resultados = data.results.filter(item => item.nombre !== 'AA. VV.');
                 this.chartData = {
-                  labels: resultats.map(item => item.nombre),
+                  labels: resultados.map(item => item.nombre),
                   datasets: [{
                     label: 'Libros',
-                    data: resultats.map(item => item.libros),
-                    backgroundColor: resultats.map(item => colorHash.hex(item.nombre))
+                    data: resultados.map(item => item.libros),
+                    backgroundColor: resultados.map(item => colorHash.hex(item.nombre))
                   }]
                 };
               })
