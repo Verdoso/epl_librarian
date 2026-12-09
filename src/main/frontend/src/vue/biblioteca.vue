@@ -320,6 +320,7 @@
 </template>
 
 <script>
+import filtroPorColumna from "../mixins/filtro-por-columna";
 import axios from "axios";
 import Bottleneck from "bottleneck";
 import { EventBus } from '../event-bus';
@@ -336,6 +337,7 @@ const limiter = new Bottleneck({
 });
 
 export default {
+  mixins: [filtroPorColumna],
   props: [
     "autorfilter",
     "generofilter",
@@ -500,11 +502,6 @@ export default {
     clearColeccionFilter(props) {
       props.filters[props.column.field] = '';
       this.$store.commit("changeColeccionFilter", "");
-    },
-    filtraPor(campo, valor) {
-      // Con el filtro, la página actual puede quedar fuera de rango
-      this.page = 1;
-      this.$refs.table.filters[campo] = valor;
     },
     clearIdiomaFilter(props) {
       props.filters[props.column.field] = '';
