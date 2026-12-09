@@ -46,6 +46,11 @@ public class LibroCalibre {
 
   private String notasCalibre;
 
+  /**
+   * Etiquetas del libro en Calibre, que hacen de géneros, separadas por comas.
+   */
+  private String generos;
+
   private DatosLibro datosPropios;
 
   /**
@@ -64,7 +69,7 @@ public class LibroCalibre {
    */
   public LibroCalibre(int idCalibre, String titulo, String autor, String idioma, String coleccion, BigDecimal volumen, List<Integer> idsEpl) {
     this(idCalibre, titulo, autor, idioma, coleccion, coleccion == null ? null : volumen, idsEpl == null ? List.of() : List.copyOf(idsEpl), false,
-        null, null, null, null);
+        null, null, null, null, null);
   }
 
   /**
@@ -143,6 +148,35 @@ public class LibroCalibre {
         .map(nombre -> nombre.trim()
             .replaceAll("\\s+", " "))
         .filter(nombre -> !nombre.isEmpty())
+        .toList();
+  }
+
+  /**
+   * Devuelve los géneros (etiquetas de Calibre) del libro, sin espacios sobrantes
+   * ni géneros vacíos.
+   *
+   * @return lista de géneros
+   */
+  @JsonIgnore
+  public List<String> getListaGeneros() {
+    if (generos == null) {
+      return List.of();
+    }
+    return Arrays.stream(generos.split(","))
+        .map(String::trim)
+        .filter(genero -> !genero.isEmpty())
+        .toList();
+  }
+
+  /**
+   * Devuelve los géneros normalizados para búsquedas.
+   *
+   * @return géneros en minúsculas y sin acentos
+   */
+  @JsonIgnore
+  public List<String> getListaGenerosNormalizados() {
+    return getListaGeneros().stream()
+        .map(Libro::flattenToAscii)
         .toList();
   }
 

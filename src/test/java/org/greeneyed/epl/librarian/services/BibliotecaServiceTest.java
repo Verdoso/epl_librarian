@@ -623,7 +623,7 @@ class BibliotecaServiceTest {
       boolean reversed,
       String filtroTitulo,
       boolean soloNoEnBiblioteca) {
-    return new BusquedaLibroCalibre(1, 10, orden, reversed, filtroTitulo, null, null, null, soloNoEnBiblioteca, false, false, false);
+    return new BusquedaLibroCalibre(1, 10, orden, reversed, filtroTitulo, null, null, null, null, soloNoEnBiblioteca, false, false, false, false);
   }
 
   private static List<Integer> idsCalibre(Pagina<LibroCalibre> pagina) {
@@ -681,7 +681,7 @@ class BibliotecaServiceTest {
     cargaBibliotecaConLibrosCalibre();
 
     Pagina<LibroCalibre> pagina = bibliotecaService.paginaLibrosCalibre(
-        new BusquedaLibroCalibre(2, 2, LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, null, null, null, false, false, false, false));
+        new BusquedaLibroCalibre(2, 2, LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, null, null, null, null, false, false, false, false, false));
 
     assertThat(idsCalibre(pagina)).as("La segunda página contiene el último libro")
         .containsExactly(1);
@@ -705,7 +705,7 @@ class BibliotecaServiceTest {
     cargaBibliotecaConLibrosCalibre();
 
     Pagina<LibroCalibre> pagina = bibliotecaService.paginaLibrosCalibre(
-        new BusquedaLibroCalibre(1, 10, LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, null, null, null, false, true, false, false));
+        new BusquedaLibroCalibre(1, 10, LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, null, null, null, null, false, true, false, false, false));
 
     assertThat(idsCalibre(pagina)).as("Solo deben quedar los libros de autores favoritos")
         .containsExactly(1);
@@ -778,7 +778,7 @@ class BibliotecaServiceTest {
     cargaBibliotecaConLibrosCalibre();
 
     Pagina<LibroCalibre> pagina = bibliotecaService.paginaLibrosCalibre(
-        new BusquedaLibroCalibre(1, 10, LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, null, null, null, false, false, false, true));
+        new BusquedaLibroCalibre(1, 10, LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, null, null, null, null, false, false, false, false, true));
 
     assertThat(pagina.getResults()).extracting(LibroCalibre::getIdCalibre, LibroCalibre::getDatosPropios)
         .as("Solo el libro puntuado, con sus datos")
@@ -901,5 +901,49 @@ class BibliotecaServiceTest {
     assertThat(pagina.getResults()).as("Primero el que tiene más libros en Calibre")
         .extracting(Idioma::getNombre, Idioma::getLibrosCalibre)
         .containsExactly(tuple("Español", 2), tuple("Inglés", 1));
+  }
+
+  @Test
+  void update_conLibrosCalibre_cuentaLosLibrosDeCalibrePorGenero() {
+    when(calibreService.updateLibros(any()))
+        .thenReturn(List.of(new LibroCalibre(1, "Good Omens", "Terry Pratchett", "Inglés", List.of(3)).withGeneros("Humor, Fantasía"),
+            new LibroCalibre(2, "Otro", "Alguien", "Español", List.of()).withGeneros("fantasia,Fantasía,Terror"),
+            new LibroCalibre(3, "Sin etiquetas", "Alguien", "Español", List.of())));
+    cargaBiblioteca();
+
+    assertThat(bibliotecaService.getGeneros()).as("Las etiquetas de Calibre cuentan en el género de EPL y se añaden las que solo están en Calibre")
+        .extracting(Genero::getNombre, Genero::getLibros, Genero::getLibrosCalibre)
+        .containsExactlyInAnyOrder(tuple("Fantasía", 2, 2), tuple("Novela", 2, 0), tuple("Humor", 1, 1), tuple("Terror", 0, 1));
+    assertThat(bibliotecaService.getSumario()
+        .getGeneros()).as("El sumario solo cuenta los géneros con libros en la biblioteca")
+        .isEqualTo(3);
+  }
+
+  @Test
+  void paginaLibrosCalibre_soloGenerosFavoritos_devuelveLosLibrosConAlgunGeneroFavorito() {
+    when(preferencesService.getGenerosPreferidos()).thenReturn(Set.of("Terror"));
+    when(calibreService.updateLibros(any())).thenReturn(List.of(new LibroCalibre(1, "Miedo", "Alguien", "Español", List.of()).withGeneros("Terror"),
+        new LibroCalibre(2, "Risa", "Alguien", "Español", List.of()).withGeneros("Humor")));
+    cargaBiblioteca();
+
+    Pagina<LibroCalibre> pagina = bibliotecaService.paginaLibrosCalibre(
+        new BusquedaLibroCalibre(1, 10, LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, null, null, null, null, false, false, false, true, false));
+
+    assertThat(pagina.getResults()).extracting(LibroCalibre::getIdCalibre)
+        .as("Solo los libros con algún género favorito")
+        .containsExactly(1);
+  }
+
+  @Test
+  void paginaGenero_porLibrosCalibre_ordenaPorLibrosEnCalibre() {
+    when(calibreService.updateLibros(any())).thenReturn(List.of(new LibroCalibre(1, "A", "Alguien", "Español", List.of()).withGeneros("Terror"),
+        new LibroCalibre(2, "B", "Alguien", "Español", List.of()).withGeneros("Terror,Humor")));
+    cargaBiblioteca();
+
+    Pagina<Genero> pagina = bibliotecaService.paginaGenero(new BusquedaElemento<>(1, 2, GENERO_ORDERING.POR_LIBROS_CALIBRE, true, false, null));
+
+    assertThat(pagina.getResults()).extracting(Genero::getNombre, Genero::getLibrosCalibre)
+        .as("Primero el que tiene más libros en Calibre")
+        .containsExactly(tuple("Terror", 2), tuple("Humor", 1));
   }
 }

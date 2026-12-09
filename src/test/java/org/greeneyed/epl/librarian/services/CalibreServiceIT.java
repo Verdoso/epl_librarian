@@ -43,7 +43,8 @@ class CalibreServiceIT {
       "CREATE TABLE languages (id INTEGER PRIMARY KEY, lang_code TEXT)",
       "CREATE TABLE books_languages_link (id INTEGER PRIMARY KEY, book INTEGER, lang_code INTEGER)",
       "CREATE TABLE identifiers (id INTEGER PRIMARY KEY, book INTEGER, type TEXT, val TEXT)",
-      "CREATE TABLE custom_columns (id INTEGER PRIMARY KEY, label TEXT)" };
+      "CREATE TABLE custom_columns (id INTEGER PRIMARY KEY, label TEXT)", "CREATE TABLE tags (id INTEGER PRIMARY KEY, name TEXT)",
+      "CREATE TABLE books_tags_link (id INTEGER PRIMARY KEY, book INTEGER, tag INTEGER)" };
 
   private static final String[] DATOS = {
       "INSERT INTO books VALUES (1, 'Good Omens', 1.0, '" + UUID_GOOD_OMENS + "'), (2, 'Otro libro', 2.5, NULL), (3, 'Libro desconocido', 1.0, NULL)",
@@ -53,7 +54,8 @@ class CalibreServiceIT {
       "INSERT INTO books_authors_link VALUES (1, 1, 1), (2, 1, 2), (3, 2, 3), (4, 3, 3)",
       "INSERT INTO languages VALUES (1, 'eng'), (2, 'spa'), (3, 'xxx')", "INSERT INTO books_languages_link VALUES (1, 1, 1), (2, 2, 2), (3, 3, 3)",
       "INSERT INTO identifiers VALUES (1, 2, 'epl', '777')", "INSERT INTO series VALUES (1, 'Serie de prueba')",
-      "INSERT INTO books_series_link VALUES (1, 2, 1)" };
+      "INSERT INTO books_series_link VALUES (1, 2, 1)", "INSERT INTO tags VALUES (1, 'Humor'), (2, 'Fantasía'), (3, 'Novela')",
+      "INSERT INTO books_tags_link VALUES (1, 1, 1), (2, 1, 2), (3, 2, 3)" };
 
   @TempDir
   File directorioTemporal;
@@ -208,6 +210,28 @@ class CalibreServiceIT {
         .as("Se deben devolver todos los libros de Calibre, con el nombre del idioma o su código si no se reconoce")
         .containsExactlyInAnyOrder(tuple(1, "Good Omens", "Terry Pratchett & Neil Gaiman", "Inglés", List.of(3)),
             tuple(2, "Otro libro", "Autor Dos", "Español", List.of(777)), tuple(3, "Libro desconocido", "Autor Dos", "xxx", List.of()));
+  }
+
+  @Test
+  void updateLibros_librosConEtiquetas_devuelveLasEtiquetasComoGeneros() {
+    List<LibroCalibre> librosCalibre = creaServicioInicializado().updateLibros(busqueda);
+
+    assertThat(librosCalibre).extracting(LibroCalibre::getIdCalibre, libro -> Set.copyOf(libro.getListaGeneros()), LibroCalibre::getAutor)
+        .as("Las etiquetas son los géneros, sin repetir los autores del libro")
+        .containsExactlyInAnyOrder(tuple(1, Set.of("Humor", "Fantasía"), "Terry Pratchett & Neil Gaiman"), tuple(2, Set.of("Novela"), "Autor Dos"),
+            tuple(3, Set.of(), "Autor Dos"));
+  }
+
+  @Test
+  void updateLibros_columnaPersonalizadaEpgConEtiquetas_devuelveLasEtiquetasComoGeneros() throws SQLException {
+    ejecuta("INSERT INTO custom_columns VALUES (5, 'epg_id')", "CREATE TABLE custom_column_5 (id INTEGER PRIMARY KEY, book INTEGER, value TEXT)");
+
+    List<LibroCalibre> librosCalibre = creaServicioInicializado().updateLibros(busqueda);
+
+    assertThat(librosCalibre).filteredOn(libro -> libro.getIdCalibre() == 2)
+        .extracting(LibroCalibre::getGeneros)
+        .as("La consulta con la columna EPG también lee las etiquetas")
+        .containsExactly("Novela");
   }
 
   @Test

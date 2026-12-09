@@ -75,7 +75,12 @@ public class CalibreService {
       	BOK.series_index,
       	BOK.uuid,
       	RAT.rating,
-      	COM.text
+      	COM.text,
+      	(SELECT group_concat(TAG.name, ',')
+      	   FROM books_tags_link TAGK
+      	   INNER JOIN tags TAG
+      	     ON TAG.id = TAGK.tag
+      	   WHERE TAGK.book = BOK.id) generos
        FROM books BOK
        INNER JOIN books_authors_link LNK
          ON LNK.book = BOK.id
@@ -116,7 +121,12 @@ public class CalibreService {
       	BOK.series_index,
       	BOK.uuid,
       	RAT.rating,
-      	COM.text
+      	COM.text,
+      	(SELECT group_concat(TAG.name, ',')
+      	   FROM books_tags_link TAGK
+      	   INNER JOIN tags TAG
+      	     ON TAG.id = TAGK.tag
+      	   WHERE TAGK.book = BOK.id) generos
        FROM books BOK
        INNER JOIN books_authors_link LNK
          ON LNK.book = BOK.id
@@ -237,7 +247,8 @@ public class CalibreService {
               new LibroCalibre(calibreId, titulo, autores, nombreIdioma(calibreLanguage, languageCode), coleccion, volumen(rs.getObject(7)), idsEpl)
                   .withUuid(rs.getString(8))
                   .withPuntuacionCalibre(puntuacion(rs.getObject(9)))
-                  .withNotasCalibre(textoPlano(rs.getString(10))));
+                  .withNotasCalibre(textoPlano(rs.getString(10)))
+                  .withGeneros(rs.getString(11)));
         }
         if (!idiomasDesconocidos.isEmpty()) {
           log.warn("Idiomas de Calibre no reconocidos, notifícalos y los añadiremos a la lista: {}", idiomasDesconocidos);

@@ -151,11 +151,14 @@ public class LibrarianAPIController {
    * @param filtroColeccion      texto que ha de contener la colección
    * @param filtroAutor          texto que han de contener los autores
    * @param filtroIdioma         texto que ha de contener el idioma
+   * @param filtroGenero         texto que han de contener los géneros
    * @param soloNoEnBiblioteca   si solo se devuelven los libros que no están en
    *                             la biblioteca de EPL
    * @param soloAutoresFavoritos si solo se devuelven los libros con algún autor
    *                             favorito
    * @param soloIdiomasFavoritos si solo se devuelven los libros en un idioma
+   *                             favorito
+   * @param soloGenerosFavoritos si solo se devuelven los libros con algún género
    *                             favorito
    * @param soloPuntuados        si solo se devuelven los libros con puntuación
    *                             propia
@@ -171,13 +174,15 @@ public class LibrarianAPIController {
       @RequestParam(name = "filtro_coleccion", required = false) String filtroColeccion,
       @RequestParam(name = "filtro_autor", required = false) String filtroAutor,
       @RequestParam(name = "filtro_idioma", required = false) String filtroIdioma,
+      @RequestParam(name = "filtro_genero", required = false) String filtroGenero,
       @RequestParam(name = "solo_no_en_biblioteca", required = false) boolean soloNoEnBiblioteca,
       @RequestParam(name = "favoritos_autores", required = false) boolean soloAutoresFavoritos,
       @RequestParam(name = "favoritos_idiomas", required = false) boolean soloIdiomasFavoritos,
+      @RequestParam(name = "favoritos_generos", required = false) boolean soloGenerosFavoritos,
       @RequestParam(name = "solo_puntuados", required = false) boolean soloPuntuados) {
     validaPaginacion(numeroPagina, porPagina);
     BusquedaLibroCalibre busqueda = new BusquedaLibroCalibre(numeroPagina, porPagina, ordering, reversed, filtroTitulo, filtroColeccion, filtroAutor,
-        filtroIdioma, soloNoEnBiblioteca, soloAutoresFavoritos, soloIdiomasFavoritos, soloPuntuados);
+        filtroIdioma, filtroGenero, soloNoEnBiblioteca, soloAutoresFavoritos, soloIdiomasFavoritos, soloGenerosFavoritos, soloPuntuados);
     log.trace("BusquedaLibroCalibre: {}", busqueda);
     return ResponseEntity.ok(bibliotecaService.paginaLibrosCalibre(busqueda));
   }

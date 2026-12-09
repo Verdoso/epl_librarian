@@ -59,9 +59,11 @@ public class BusquedaLibroCalibre {
   private final String filtroColeccion;
   private final String filtroAutor;
   private final String filtroIdioma;
+  private final String filtroGenero;
   private final boolean soloNoEnBiblioteca;
   private final boolean soloAutoresFavoritos;
   private final boolean soloIdiomasFavoritos;
+  private final boolean soloGenerosFavoritos;
   private final boolean soloPuntuados;
 
   /**
@@ -71,16 +73,20 @@ public class BusquedaLibroCalibre {
    *
    * @param autoresFavoritos nombres de los autores favoritos
    * @param idiomasFavoritos nombres de los idiomas favoritos
+   * @param generosFavoritos nombres de los géneros favoritos
    * @return predicado sobre los libros de Calibre
    */
   public Predicate<LibroCalibre> getFiltro(Set<String> autoresFavoritos,
-      Set<String> idiomasFavoritos) {
+      Set<String> idiomasFavoritos,
+      Set<String> generosFavoritos) {
     Predicate<LibroCalibre> filtro = contiene(LibroCalibre::getTituloNormalizado, filtroTitulo)
         .and(contiene(LibroCalibre::getColeccionNormalizada, filtroColeccion))
         .and(contiene(LibroCalibre::getAutorNormalizado, filtroAutor))
         .and(contiene(LibroCalibre::getIdiomaNormalizado, filtroIdioma))
+        .and(conGeneroQueContiene(filtroGenero))
         .and(deAutorFavorito(autoresFavoritos))
-        .and(enIdiomaFavorito(idiomasFavoritos));
+        .and(enIdiomaFavorito(idiomasFavoritos))
+        .and(deGeneroFavorito(generosFavoritos));
     return soloNoEnBiblioteca ? filtro.and(libro -> !libro.isEnBiblioteca()) : filtro;
   }
 
@@ -100,6 +106,30 @@ public class BusquedaLibroCalibre {
     }
     Set<String> favoritos = normaliza(idiomasFavoritos, Libro::flattenToAscii);
     return libro -> favoritos.contains(libro.getIdiomaNormalizado());
+  }
+
+  private Predicate<LibroCalibre> deGeneroFavorito(Set<String> generosFavoritos) {
+    if (!soloGenerosFavoritos || generosFavoritos.isEmpty()) {
+      return libro -> true;
+    }
+    Set<String> favoritos = normaliza(generosFavoritos, Libro::flattenToAscii);
+    return libro -> libro.getListaGenerosNormalizados()
+        .stream()
+        .anyMatch(favoritos::contains);
+  }
+
+  /**
+   * El criterio se busca en cada género por separado, para que no coincida a
+   * caballo entre dos géneros.
+   */
+  private static Predicate<LibroCalibre> conGeneroQueContiene(String criterio) {
+    if (StringUtils.isBlank(criterio)) {
+      return libro -> true;
+    }
+    String criterioNormalizado = Libro.flattenToAscii(criterio);
+    return libro -> libro.getListaGenerosNormalizados()
+        .stream()
+        .anyMatch(genero -> genero.contains(criterioNormalizado));
   }
 
   private static Set<String> normaliza(Set<String> nombres,

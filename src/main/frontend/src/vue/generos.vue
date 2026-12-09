@@ -47,6 +47,23 @@
         ></boton-filtro>
         {{ props.row.libros }}
       </b-table-column>
+
+      <b-table-column
+        v-if="$store.state.calibreIntegration"
+        field="POR_LIBROS_CALIBRE"
+        label="# en Calibre"
+        sortable
+        v-slot="props"
+      >
+        <boton-filtro
+          v-if="props.row.librosCalibre > 0"
+          :valor="props.row.nombre"
+          descripcion="el género"
+          titulo="Ver sus libros en Calibre"
+          @filtrar="abreLibrosEn('libros-calibre', $event)"
+        ></boton-filtro>
+        {{ props.row.librosCalibre }}
+      </b-table-column>
     </b-table>
   </section>
 </template>

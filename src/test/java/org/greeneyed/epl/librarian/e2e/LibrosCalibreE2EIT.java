@@ -33,7 +33,7 @@ class LibrosCalibreE2EIT extends BaseE2E {
 
   private static final String LIBROS_CALIBRE = """
       {"total":2,"results":[
-        {"idCalibre":1,"titulo":"Good Omens","autor":"Terry Pratchett & Neil Gaiman","idioma":"Inglés","coleccion":"Discworld","volumen":1,"coleccionCompleta":"Discworld [1]","idsEpl":[3],"enBiblioteca":true,
+        {"idCalibre":1,"titulo":"Good Omens","autor":"Terry Pratchett & Neil Gaiman","idioma":"Inglés","coleccion":"Discworld","volumen":1,"coleccionCompleta":"Discworld [1]","idsEpl":[3],"enBiblioteca":true,"generos":"Humor,Fantasía",
          "uuid":"0f8b7c2e-3d4a-4b5c-9d6e-7f8091a2b3c4","puntuacionCalibre":3.5,"notasCalibre":"Notas escritas en Calibre"},
         {"idCalibre":2,"titulo":"Libro propio","autor":"Autora Desconocida","idioma":"Español","idsEpl":[],"enBiblioteca":false,
          "uuid":"22222222-2222-2222-2222-222222222222","datosPropios":{"puntuacion":2}}
@@ -147,6 +147,20 @@ class LibrosCalibreE2EIT extends BaseE2E {
     pagina().waitForCondition(() -> urls.stream()
         .anyMatch(url -> url.contains("filtro_idioma=Espa%C3%B1ol") && url.contains("numero_pagina=1")),
         new Page.WaitForConditionOptions().setTimeout(5_000));
+  }
+
+  @Test
+  void filtro_clicBotonGenero_escribeGeneroEnFiltroYLoPide() {
+    modificaSumario(Map.of("integracionCalibreHabilitada", true));
+    List<String> urls = simulaLibrosCalibre();
+    SeccionLibrosCalibre calibre = abreCalibre();
+    assertThat(calibre.botonesFiltroGenero("Good Omens")).hasCount(2);
+    assertThat(calibre.botonesFiltroGenero("Libro propio")).hasCount(0);
+
+    calibre.filtraPorGenero("Good Omens", "Fantasía");
+
+    assertThat(calibre.filtroGenero()).hasValue("Fantasía");
+    esperaUrl(urls, "filtro_genero=Fantas%C3%ADa");
   }
 
   private SeccionLibrosCalibre abreCalibre() {

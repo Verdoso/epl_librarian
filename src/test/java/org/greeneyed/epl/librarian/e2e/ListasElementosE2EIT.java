@@ -50,7 +50,7 @@ class ListasElementosE2EIT extends BaseE2E {
     GENEROS(Seccion.GENEROS, "Solo géneros favoritos", "/librarian/preferences/generosFavoritos", DatosPruebaE2E.TOTAL_GENEROS, "Ciencia ficción",
         "Ciencia ficción", "4", "Relatos", "infan", "Infantil", ColumnaLibros.GENEROS,
         new String[] { "Dune", "El mesías de Dune", "Fundación", "Yo, robot" }, PreferencesService::getGenerosPreferidos,
-        EstadoAplicacionE2E::marcaGenerosFavoritos, null, null, null),
+        EstadoAplicacionE2E::marcaGenerosFavoritos, "**/librarian/generos?**", "filtro_genero", SeccionLibrosCalibre::filtroGenero),
 
     IDIOMAS(Seccion.IDIOMAS, "Solo idiomas favoritos", "/librarian/preferences/idiomasFavoritos", DatosPruebaE2E.TOTAL_IDIOMAS, "Catalán", "Catalán",
         "2", "Español", "fran", "Francés", ColumnaLibros.IDIOMA, new String[] { "La plaça del Diamant" }, PreferencesService::getIdiomasPreferidos,
@@ -70,7 +70,7 @@ class ListasElementosE2EIT extends BaseE2E {
     private final String[] novedadesElemento;
     private final Function<PreferencesService, Set<String>> favoritosGuardados;
     private final BiConsumer<EstadoAplicacionE2E, String[]> marcaFavoritos;
-    /** Patrón de la petición de la lista, o nulo si no enlaza con Calibre. */
+    /** Patrón de la petición de la lista. */
     private final String patronLista;
     private final String parametroFiltroCalibre;
     private final Function<SeccionLibrosCalibre, Locator> filtroCalibre;
@@ -194,7 +194,7 @@ class ListasElementosE2EIT extends BaseE2E {
   }
 
   @ParameterizedTest
-  @EnumSource(value = Lista.class, names = { "AUTORES", "IDIOMAS" })
+  @EnumSource(Lista.class)
   void botonFiltroCalibre_elementoConLibrosEnCalibre_abreCalibreFiltradaPorEseElemento(Lista lista) {
     modificaSumario(Map.of("integracionCalibreHabilitada", true));
     simulaLista(lista);

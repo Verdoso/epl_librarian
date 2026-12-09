@@ -28,7 +28,7 @@ class BusquedaLibroCalibreTest {
       boolean reversed,
       String filtroAutor,
       String filtroIdioma) {
-    return new BusquedaLibroCalibre(1, 10, orden, reversed, null, null, filtroAutor, filtroIdioma, false, false, false, false);
+    return new BusquedaLibroCalibre(1, 10, orden, reversed, null, null, filtroAutor, filtroIdioma, null, false, false, false, false, false);
   }
 
   private static List<Integer> aplica(BusquedaLibroCalibre busqueda) {
@@ -40,7 +40,7 @@ class BusquedaLibroCalibreTest {
       Set<String> idiomasFavoritos) {
     return List.of(GOOD_OMENS, MIRALL, MIRALL_2, SIN_DATOS)
         .stream()
-        .filter(busqueda.getFiltro(autoresFavoritos, idiomasFavoritos))
+        .filter(busqueda.getFiltro(autoresFavoritos, idiomasFavoritos, Set.of()))
         .sorted(busqueda.getComparador())
         .map(LibroCalibre::getIdCalibre)
         .toList();
@@ -66,8 +66,8 @@ class BusquedaLibroCalibreTest {
 
   @Test
   void getFiltro_soloNoEnBiblioteca_excluyeLibrosDeLaBiblioteca() {
-    BusquedaLibroCalibre busqueda = new BusquedaLibroCalibre(1, 10, LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, null, null, null, true, false,
-        false, false);
+    BusquedaLibroCalibre busqueda = new BusquedaLibroCalibre(1, 10, LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, null, null, null, null, true,
+        false, false, false, false);
 
     assertThat(aplica(busqueda)).as("Los libros presentes en la biblioteca no deben aparecer")
         .containsExactly(3, 4, 2);
@@ -82,7 +82,7 @@ class BusquedaLibroCalibreTest {
   @Test
   void getFiltro_filtroColeccionSinAcentos_devuelveLibrosDeLaColeccion() {
     BusquedaLibroCalibre busqueda = new BusquedaLibroCalibre(1, 10, LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, "narrativa catalana", null, null,
-        false, false, false, false);
+        null, false, false, false, false, false);
 
     assertThat(aplica(busqueda)).as("Solo deben quedar los libros de la colección")
         .containsExactly(4, 2);
@@ -105,8 +105,8 @@ class BusquedaLibroCalibreTest {
 
   private static BusquedaLibroCalibre busquedaFavoritos(boolean soloAutoresFavoritos,
       boolean soloIdiomasFavoritos) {
-    return new BusquedaLibroCalibre(1, 10, LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, null, null, null, false, soloAutoresFavoritos,
-        soloIdiomasFavoritos, false);
+    return new BusquedaLibroCalibre(1, 10, LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, null, null, null, null, false, soloAutoresFavoritos,
+        soloIdiomasFavoritos, false, false);
   }
 
   @Test
@@ -157,7 +157,8 @@ class BusquedaLibroCalibreTest {
   }
 
   private static BusquedaLibroCalibre busquedaSoloPuntuados(boolean soloPuntuados) {
-    return new BusquedaLibroCalibre(1, 10, LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, null, null, null, false, false, false, soloPuntuados);
+    return new BusquedaLibroCalibre(1, 10, LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, null, null, null, null, false, false, false, false,
+        soloPuntuados);
   }
 
   @Test
@@ -180,5 +181,44 @@ class BusquedaLibroCalibreTest {
   void requiereDatosPropios_soloPuntuados_necesitaDatosPropios() {
     assertThat(busquedaSoloPuntuados(true).requiereDatosPropios()).as("Para filtrar por puntuación hacen falta los datos propios")
         .isTrue();
+  }
+
+  private static final LibroCalibre CON_GENEROS = new LibroCalibre(7, "Con géneros", "Alguien", "Español", List.of())
+      .withGeneros("Ciencia ficción, Fantasía");
+
+  private static BusquedaLibroCalibre busquedaGeneros(String filtroGenero,
+      boolean soloGenerosFavoritos) {
+    return new BusquedaLibroCalibre(1, 10, LIBRO_CALIBRE_ORDERING.POR_TITULO, false, null, null, null, null, filtroGenero, false, false, false,
+        soloGenerosFavoritos, false);
+  }
+
+  @Test
+  void getFiltro_filtroGenero_devuelveLosLibrosConEseGeneroSinTenerEnCuentaAcentos() {
+    List<LibroCalibre> libros = List.of(CON_GENEROS, SIN_DATOS);
+
+    assertThat(libros.stream()
+        .filter(busquedaGeneros("FICCION", false).getFiltro(Set.of(), Set.of(), Set.of()))
+        .map(LibroCalibre::getIdCalibre)
+        .toList()).as("El filtro de género busca en todos los géneros del libro")
+        .containsExactly(7);
+    assertThat(libros.stream()
+        .filter(busquedaGeneros("ficcion,fan", false).getFiltro(Set.of(), Set.of(), Set.of()))
+        .count()).as("El filtro no debe coincidir a caballo entre dos géneros")
+        .isZero();
+  }
+
+  @Test
+  void getFiltro_soloGenerosFavoritos_devuelveLosLibrosConAlgunGeneroFavorito() {
+    List<LibroCalibre> libros = List.of(CON_GENEROS, SIN_DATOS);
+
+    assertThat(libros.stream()
+        .filter(busquedaGeneros(null, true).getFiltro(Set.of(), Set.of(), Set.of("Fantasia")))
+        .map(LibroCalibre::getIdCalibre)
+        .toList()).as("Basta con que uno de los géneros sea favorito")
+        .containsExactly(7);
+    assertThat(libros.stream()
+        .filter(busquedaGeneros(null, true).getFiltro(Set.of(), Set.of(), Set.of()))
+        .count()).as("Sin géneros favoritos no se filtra")
+        .isEqualTo(2);
   }
 }

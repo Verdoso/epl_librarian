@@ -24,8 +24,12 @@ import java.util.Set;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock.ReadLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock.WriteLock;
+import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.ToIntFunction;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.apache.commons.lang3.StringUtils;
 import org.greeneyed.epl.librarian.model.Autor;
@@ -94,7 +98,9 @@ public class BibliotecaService {
   @AllArgsConstructor
   public enum GENERO_ORDERING implements ElementOrdering<Genero> {
     POR_GENERO(queryOptions(orderBy(ascending(Genero.GENERO_NOMBRE))), queryOptions(orderBy(descending(Genero.GENERO_NOMBRE)))),
-    POR_LIBROS(queryOptions(orderBy(ascending(Genero.GENERO_LIBROS))), queryOptions(orderBy(descending(Genero.GENERO_LIBROS))));
+    POR_LIBROS(queryOptions(orderBy(ascending(Genero.GENERO_LIBROS))), queryOptions(orderBy(descending(Genero.GENERO_LIBROS)))),
+    POR_LIBROS_CALIBRE(queryOptions(orderBy(ascending(Genero.GENERO_LIBROS_CALIBRE), ascending(Genero.GENERO_NOMBRE))),
+        queryOptions(orderBy(descending(Genero.GENERO_LIBROS_CALIBRE), ascending(Genero.GENERO_NOMBRE))));
 
     private final QueryOptions queryOptionsAscending;
     private final QueryOptions queryOptionsDescending;
@@ -212,25 +218,8 @@ public class BibliotecaService {
       libreria.addAll(libros);
       log.info("Libros a\u00f1adidos.");
       updateCalibre(false);
-      log.info("Recopilando generos...");
-      generos.clear();
-      generos.addAll(libreria.stream()
-          .flatMap(libro -> libro.getListaGeneros()
-              .stream())
-          .map(String::trim)
-          .filter(StringUtils::isNotBlank)
-          .distinct()
-          .map(nombre -> {
-            try (final ResultSet<Libro> queryResult = libreria.retrieve(in(Libro.LIBRO_GENEROS, Libro.flattenToAscii(nombre)))) {
-              return new Genero(nombre, queryResult.size());
-            }
-          })
-          .collect(Collectors.toList()));
-      //
-      log.info("Géneros recopilados.");
       //
       actualizaDescartadosOcultos(preferencesService.getDescartadosOcultos());
-      actualizaGenerosFavoritos(preferencesService.getGenerosPreferidos());
       //
       this.fechaActualizacion = updateSpec.getFechaActualizacion();
       if (this.fechaActualizacion == null) {
@@ -261,7 +250,9 @@ public class BibliotecaService {
           .autores((int) autores.stream()
               .filter(Autor::tieneLibros)
               .count())
-          .generos(generos.size())
+          .generos((int) generos.stream()
+              .filter(Genero::tieneLibros)
+              .count())
           .idiomas((int) idiomas.stream()
               .filter(Idioma::tieneLibros)
               .count())
@@ -309,7 +300,8 @@ public class BibliotecaService {
     readLock.lock();
     try {
       filtrados = librosCalibre.stream()
-          .filter(busqueda.getFiltro(preferencesService.getAutoresPreferidos(), preferencesService.getIdiomasPreferidos()))
+          .filter(busqueda.getFiltro(preferencesService.getAutoresPreferidos(), preferencesService.getIdiomasPreferidos(),
+              preferencesService.getGenerosPreferidos()))
           .toList();
     } finally {
       readLock.unlock();
@@ -610,6 +602,8 @@ public class BibliotecaService {
       actualizaAutoresPreferidos(preferencesService.getAutoresPreferidos());
       recopilaIdiomas();
       actualizaIdiomasFavoritos(preferencesService.getIdiomasPreferidos());
+      recopilaGeneros();
+      actualizaGenerosFavoritos(preferencesService.getGenerosPreferidos());
       sumario = null;
     } finally {
       writeLock.unlock();
@@ -617,91 +611,116 @@ public class BibliotecaService {
   }
 
   /**
-   * Reconstruye la colección de autores con los de la biblioteca de EPL y los de
-   * Calibre, para poder marcar como favoritos también los que solo están en
-   * Calibre. Los autores de Calibre que coinciden con uno de EPL se cuentan en
-   * él; el resto se añaden con su nombre de Calibre.
+   * Crea un elemento agregado (autor, idioma, género) con su número de libros.
    */
-  private void recopilaAutores() {
-    log.info("Recopilando autores...");
-    Map<String, Integer> librosCalibrePorAutor = new HashMap<>();
-    Map<String, String> nombresCalibre = new LinkedHashMap<>();
-    librosCalibre.forEach(libro -> libro.getListaAutores()
-        .stream()
-        .collect(Collectors.toMap(Autor::getNombreComparable, nombre -> nombre, (primero,
-            segundo) -> primero, LinkedHashMap::new))
-        .forEach((comparable,
-            nombre) -> {
-          librosCalibrePorAutor.merge(comparable, 1, Integer::sum);
-          nombresCalibre.putIfAbsent(comparable, nombre);
-        }));
-    List<Autor> deEpl = libreria.stream()
-        .flatMap(libro -> libro.getListaAutores()
-            .stream())
-        .map(String::trim)
-        .filter(StringUtils::isNotBlank)
-        .distinct()
-        .map(nombre -> new Autor(nombre, cuentaLibrosEpl(nombre), librosCalibrePorAutor.getOrDefault(Autor.getNombreComparable(nombre), 0)))
-        .toList();
-    Set<String> comparablesEpl = deEpl.stream()
-        .map(autor -> Autor.getNombreComparable(autor.getNombre()))
-        .collect(Collectors.toSet());
-    autores.clear();
-    autores.addAll(deEpl);
-    nombresCalibre.entrySet()
-        .stream()
-        .filter(entrada -> !comparablesEpl.contains(entrada.getKey()))
-        .map(entrada -> new Autor(entrada.getValue(), 0, librosCalibrePorAutor.get(entrada.getKey())))
-        .forEach(autores::add);
-    log.info("Autores recopilados: {}", autores.size());
+  @FunctionalInterface
+  private interface CreadorElemento<E> {
+    E crea(String nombre,
+        int libros,
+        int librosCalibre);
   }
 
   /**
-   * Reconstruye la colección de idiomas con los de la biblioteca de EPL y los de
-   * Calibre, para poder marcar como favoritos también los que solo están en
-   * Calibre. Los idiomas se comparan sin acentos ni mayúsculas.
+   * Número de libros de Calibre por nombre normalizado, con el primer nombre
+   * original encontrado para cada uno.
    */
-  private void recopilaIdiomas() {
-    log.info("Recopilando idiomas...");
-    Map<String, Integer> librosCalibrePorIdioma = new HashMap<>();
-    Map<String, String> nombresCalibre = new LinkedHashMap<>();
-    librosCalibre.stream()
-        .map(LibroCalibre::getIdioma)
-        .filter(StringUtils::isNotBlank)
-        .map(String::trim)
-        .forEach(nombre -> {
-          String normalizado = Libro.flattenToAscii(nombre);
-          librosCalibrePorIdioma.merge(normalizado, 1, Integer::sum);
-          nombresCalibre.putIfAbsent(normalizado, nombre);
-        });
-    List<Idioma> deEpl = libreria.stream()
-        .map(Libro::getIdioma)
-        .filter(StringUtils::isNotBlank)
-        .map(String::trim)
-        .distinct()
-        .map(nombre -> new Idioma(nombre, cuentaLibrosEplEnIdioma(nombre), librosCalibrePorIdioma.getOrDefault(Libro.flattenToAscii(nombre), 0)))
-        .toList();
-    Set<String> normalizadosEpl = deEpl.stream()
-        .map(Idioma::getNombreNormalizado)
-        .collect(Collectors.toSet());
-    idiomas.clear();
-    idiomas.addAll(deEpl);
-    nombresCalibre.entrySet()
-        .stream()
-        .filter(entrada -> !normalizadosEpl.contains(entrada.getKey()))
-        .map(entrada -> new Idioma(entrada.getValue(), 0, librosCalibrePorIdioma.get(entrada.getKey())))
-        .forEach(idiomas::add);
-    log.info("Idiomas recopilados: {}", idiomas.size());
-  }
-
-  private int cuentaLibrosEplEnIdioma(String nombre) {
-    try (final ResultSet<Libro> queryResult = libreria.retrieve(contains(Libro.LIBRO_IDIOMA, Libro.flattenToAscii(nombre)))) {
-      return queryResult.size();
+  private record RecuentoCalibre(Map<String, Integer> libros, Map<String, String> nombres) {
+    int librosDe(String normalizado) {
+      return libros.getOrDefault(normalizado, 0);
     }
   }
 
-  private int cuentaLibrosEpl(String nombre) {
-    try (final ResultSet<Libro> queryResult = libreria.retrieve(in(Libro.LIBRO_AUTORES, Libro.flattenToAscii(nombre)))) {
+  private void recopilaAutores() {
+    recopila("autores", autores, libreria.stream()
+        .flatMap(libro -> libro.getListaAutores()
+            .stream()),
+        LibroCalibre::getListaAutores, Autor::getNombreComparable, nombre -> cuentaLibrosEpl(in(Libro.LIBRO_AUTORES, Libro.flattenToAscii(nombre))),
+        Autor::new);
+  }
+
+  private void recopilaIdiomas() {
+    recopila("idiomas", idiomas, libreria.stream()
+        .map(Libro::getIdioma),
+        libro -> StringUtils.isBlank(libro.getIdioma()) ? List.of()
+            : List.of(libro.getIdioma()
+                .trim()),
+        Libro::flattenToAscii, nombre -> cuentaLibrosEpl(contains(Libro.LIBRO_IDIOMA, Libro.flattenToAscii(nombre))), Idioma::new);
+  }
+
+  private void recopilaGeneros() {
+    recopila("géneros", generos, libreria.stream()
+        .flatMap(libro -> libro.getListaGeneros()
+            .stream()),
+        LibroCalibre::getListaGeneros, Libro::flattenToAscii, nombre -> cuentaLibrosEpl(in(Libro.LIBRO_GENEROS, Libro.flattenToAscii(nombre))),
+        Genero::new);
+  }
+
+  /**
+   * Reconstruye una colección de elementos con los de la biblioteca de EPL y los
+   * de Calibre, para poder marcar como favoritos también los que solo están en
+   * Calibre. Los de Calibre que coinciden con uno de EPL, una vez normalizados,
+   * se cuentan en él; el resto se añaden con su nombre de Calibre.
+   *
+   * @param descripcion    nombre de los elementos, para las trazas
+   * @param coleccion      colección a reconstruir
+   * @param nombresEpl     nombres de los elementos en los libros de EPL, con
+   *                       repeticiones
+   * @param nombresCalibre nombres de los elementos de cada libro de Calibre
+   * @param normalizacion  normalización con la que se comparan los nombres
+   * @param librosEpl      número de libros de EPL de un elemento
+   * @param creador        constructor de los elementos
+   */
+  private <E extends PuedeSerFavorito> void recopila(String descripcion,
+      IndexedCollection<E> coleccion,
+      Stream<String> nombresEpl,
+      Function<LibroCalibre, List<String>> nombresCalibre,
+      UnaryOperator<String> normalizacion,
+      ToIntFunction<String> librosEpl,
+      CreadorElemento<E> creador) {
+    log.info("Recopilando {}...", descripcion);
+    RecuentoCalibre recuento = cuentaLibrosCalibre(nombresCalibre, normalizacion);
+    List<E> deEpl = nombresEpl.filter(StringUtils::isNotBlank)
+        .map(String::trim)
+        .distinct()
+        .map(nombre -> creador.crea(nombre, librosEpl.applyAsInt(nombre), recuento.librosDe(normalizacion.apply(nombre))))
+        .toList();
+    Set<String> normalizadosEpl = deEpl.stream()
+        .map(elemento -> normalizacion.apply(elemento.getNombre()))
+        .collect(Collectors.toSet());
+    coleccion.clear();
+    coleccion.addAll(deEpl);
+    recuento.nombres()
+        .forEach((normalizado,
+            nombre) -> {
+          if (!normalizadosEpl.contains(normalizado)) {
+            coleccion.add(creador.crea(nombre, 0, recuento.librosDe(normalizado)));
+          }
+        });
+    log.info("Recopilados {} {}", coleccion.size(), descripcion);
+  }
+
+  /**
+   * Cuenta en cuántos libros de Calibre aparece cada elemento; si un libro lo
+   * repite con variantes del nombre, cuenta una sola vez.
+   */
+  private RecuentoCalibre cuentaLibrosCalibre(Function<LibroCalibre, List<String>> nombresCalibre,
+      UnaryOperator<String> normalizacion) {
+    Map<String, Integer> libros = new HashMap<>();
+    Map<String, String> nombres = new LinkedHashMap<>();
+    librosCalibre.forEach(libro -> nombresCalibre.apply(libro)
+        .stream()
+        .collect(Collectors.toMap(normalizacion, nombre -> nombre, (primero,
+            segundo) -> primero, LinkedHashMap::new))
+        .forEach((normalizado,
+            nombre) -> {
+          libros.merge(normalizado, 1, Integer::sum);
+          nombres.putIfAbsent(normalizado, nombre);
+        }));
+    return new RecuentoCalibre(libros, nombres);
+  }
+
+  private int cuentaLibrosEpl(Query<Libro> consulta) {
+    try (final ResultSet<Libro> queryResult = libreria.retrieve(consulta)) {
       return queryResult.size();
     }
   }

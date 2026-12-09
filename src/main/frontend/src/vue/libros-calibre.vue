@@ -37,7 +37,7 @@
       @sort="onSort"
       striped
     >
-      <b-table-column field="POR_TITULO" label="Titulo" searchable sortable width="30%" v-slot="props">
+      <b-table-column field="POR_TITULO" label="Titulo" searchable sortable width="25%" v-slot="props">
         {{ props.row.titulo }}
       </b-table-column>
 
@@ -71,6 +71,21 @@
         <template v-slot="props">
           <boton-filtro :valor="props.row.idioma" descripcion="el idioma" @filtrar="filtraPor('POR_IDIOMA', $event)"></boton-filtro>
           {{ props.row.idioma }}
+        </template>
+      </b-table-column>
+
+      <b-table-column field="POR_GENERO" label="Géneros" searchable width="15%">
+        <template v-slot:header="{ column }">
+          {{ column.label }}
+          <br/>
+          <b-tooltip class="onlyFilter" @click.stop :label="soloGenerosFavoritos ? 'Click para todos los géneros' : 'Click para solo géneros favoritos'" position="is-left" dashed>
+            <b-switch v-model="soloGenerosFavoritos" @update:model-value="recargaDesdePrimeraPagina()" />
+          </b-tooltip>
+        </template>
+        <template v-slot="props">
+          <span v-for="(genero, indice) in listaGeneros(props.row)" :key="genero" class="genero-calibre">
+            <boton-filtro :valor="genero" descripcion="el género" @filtrar="filtraPor('POR_GENERO', $event)"></boton-filtro>{{ genero }}<span v-if="indice < listaGeneros(props.row).length - 1">, </span>
+          </span>
         </template>
       </b-table-column>
 
@@ -171,6 +186,7 @@ export default {
       soloNoEnBiblioteca: false,
       soloAutoresFavoritos: false,
       soloIdiomasFavoritos: false,
+      soloGenerosFavoritos: false,
       soloPuntuados: false,
       longitudMaximaNotas: LONGITUD_MAXIMA_NOTAS,
       // Notas que se están editando y aún no se han guardado, por uuid
@@ -192,10 +208,12 @@ export default {
         filtro_coleccion: this.filterOnCriteria("POR_COLECCION"),
         filtro_autor: this.filterOnCriteria("POR_AUTOR"),
         filtro_idioma: this.filterOnCriteria("POR_IDIOMA"),
+        filtro_genero: this.filterOnCriteria("POR_GENERO"),
         por_pagina: this.perPage,
         solo_no_en_biblioteca: this.soloNoEnBiblioteca,
         favoritos_autores: this.soloAutoresFavoritos,
         favoritos_idiomas: this.soloIdiomasFavoritos,
+        favoritos_generos: this.soloGenerosFavoritos,
         solo_puntuados: this.soloPuntuados
       });
 
@@ -243,6 +261,10 @@ export default {
       this.page = 1;
       this.loadAsyncData();
     },
+    // Géneros (etiquetas de Calibre) del libro, separados por comas
+    listaGeneros(row) {
+      return (row.generos || "").split(",").map(genero => genero.trim()).filter(genero => genero);
+    },
     datosPropios(row) {
       return row.datosPropios || {};
     },
@@ -288,7 +310,7 @@ export default {
   watch: {
     // Han cambiado los favoritos: solo afecta a la tabla si se están filtrando
     lastupdate: function() {
-      if (this.soloAutoresFavoritos || this.soloIdiomasFavoritos) {
+      if (this.soloAutoresFavoritos || this.soloIdiomasFavoritos || this.soloGenerosFavoritos) {
         this.loadAsyncData();
       }
     }
@@ -311,6 +333,10 @@ export default {
 .puntuacion {
   display: inline-flex;
   align-items: center;
+}
+
+.genero-calibre {
+  white-space: nowrap;
 }
 
 .solo-puntuados {

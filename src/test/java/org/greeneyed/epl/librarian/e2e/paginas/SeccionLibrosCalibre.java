@@ -215,6 +215,38 @@ public class SeccionLibrosCalibre {
   }
 
   /**
+   * Devuelve el campo de filtro de la columna de géneros, el quinto de la tabla.
+   *
+   * @return localizador del campo
+   */
+  public Locator filtroGenero() {
+    return tabla.filtros()
+        .nth(4);
+  }
+
+  /**
+   * Devuelve los botones de filtro de los géneros de un libro.
+   *
+   * @param titulo título del libro
+   * @return localizador de los botones
+   */
+  public Locator botonesFiltroGenero(String titulo) {
+    return tabla.botonesFiltro(titulo, "Géneros");
+  }
+
+  /**
+   * Filtra la tabla por uno de los géneros de un libro con su botón.
+   *
+   * @param titulo título del libro
+   * @param genero nombre del género
+   */
+  public void filtraPorGenero(String titulo,
+      String genero) {
+    tabla.botonFiltro(titulo, "Filtrar por el género " + genero)
+        .click();
+  }
+
+  /**
    * Puntúa un libro haciendo clic en una de sus estrellas.
    *
    * @param titulo    título del libro
