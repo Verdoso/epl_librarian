@@ -31,7 +31,8 @@ import lombok.extern.slf4j.Slf4j;
  * la aplicación cada vez que se recopilan los autores, busca en Wikidata en
  * segundo plano el de los autores nuevos y permite fijarlo a mano. Después de
  * cada búsqueda, busca los continentes de los países nuevos
- * ({@link ContinentesService}).
+ * ({@link ContinentesService}). En desarrollo, los países fijados a mano se
+ * llevan también a la lista inicial ({@link CorreccionesPaisesAutores}).
  * <p>
  * La búsqueda recorre todo el catálogo por lotes y guarda cada lote al
  * acabarlo, de manera que si se interrumpe sigue por donde iba la próxima vez.
@@ -54,6 +55,7 @@ public class PaisAutorService {
   private final ConsultaWikidata consultaWikidata;
   private final SemillaPaisesAutores semilla;
   private final ContinentesService continentesService;
+  private final CorreccionesPaisesAutores correcciones;
   private final boolean busquedaHabilitada;
 
   private final ExecutorService ejecutor = Executors.newSingleThreadExecutor(tarea -> {
@@ -76,17 +78,21 @@ public class PaisAutorService {
    * @param semilla            lista inicial de países distribuida con la
    *                           aplicación
    * @param continentesService continentes de los países de los autores
+   * @param correcciones       registro en desarrollo de los países fijados a mano
+   *                           en la lista inicial
    * @param busquedaHabilitada si se busca en Wikidata el país de los autores que
    *                           no lo tienen
    */
   @Autowired
   public PaisAutorService(BibliotecaService bibliotecaService, PaisesAutoresRepositorio repositorio, ConsultaWikidata consultaWikidata,
-      SemillaPaisesAutores semilla, ContinentesService continentesService, @Value("${buscar_paises_autores:true}") boolean busquedaHabilitada) {
+      SemillaPaisesAutores semilla, ContinentesService continentesService, CorreccionesPaisesAutores correcciones,
+      @Value("${buscar_paises_autores:true}") boolean busquedaHabilitada) {
     this.bibliotecaService = bibliotecaService;
     this.repositorio = repositorio;
     this.consultaWikidata = consultaWikidata;
     this.semilla = semilla;
     this.continentesService = continentesService;
+    this.correcciones = correcciones;
     this.busquedaHabilitada = busquedaHabilitada;
   }
 
@@ -126,17 +132,19 @@ public class PaisAutorService {
     if (nombre == null || !bibliotecaService.existeAutor(nombre)) {
       throw new NoSuchElementException("No hay ningún autor con el nombre " + nombre);
     }
-    String asignado = normalizaPais(pais);
-    if (asignado == null) {
+    String manual = normalizaPais(pais);
+    String asignado = manual;
+    if (manual == null) {
       repositorio.borra(nombre);
       PaisAutor deSemilla = semilla.entradas()
           .get(nombre);
       asignado = deSemilla == null ? null : deSemilla.pais();
       log.info("Borrado el país fijado a mano del autor {}", nombre);
     } else {
-      repositorio.guardaManual(new PaisAutor(nombre, null, asignado, EstadoPaisAutor.MANUAL, LocalDateTime.now()));
-      log.info("Fijado a mano el país del autor {}: {}", nombre, asignado);
+      repositorio.guardaManual(new PaisAutor(nombre, null, manual, EstadoPaisAutor.MANUAL, LocalDateTime.now()));
+      log.info("Fijado a mano el país del autor {}: {}", nombre, manual);
     }
+    correcciones.registra(nombre, manual);
     Map<String, String> asignacion = new HashMap<>();
     asignacion.put(nombre, asignado);
     bibliotecaService.asignaPaisesAutores(asignacion);

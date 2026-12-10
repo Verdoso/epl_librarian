@@ -61,6 +61,9 @@ class PaisAutorServiceTest {
   @Mock
   private ContinentesService continentesService;
 
+  @Mock
+  private CorreccionesPaisesAutores correcciones;
+
   private PaisAutorService servicio;
 
   @BeforeEach
@@ -69,7 +72,8 @@ class PaisAutorServiceTest {
   }
 
   private PaisAutorService creaServicio(boolean busquedaHabilitada) {
-    PaisAutorService nuevo = new PaisAutorService(bibliotecaService, repositorio, consultaWikidata, semilla, continentesService, busquedaHabilitada);
+    PaisAutorService nuevo = new PaisAutorService(bibliotecaService, repositorio, consultaWikidata, semilla, continentesService, correcciones,
+        busquedaHabilitada);
     nuevo.pausaEntreLotes = Duration.ZERO;
     return nuevo;
   }
@@ -161,6 +165,7 @@ class PaisAutorServiceTest {
         .extracting(PaisAutor::nombre, PaisAutor::pais, PaisAutor::estado)
         .containsExactly("Mercè Rodoreda", "España", EstadoPaisAutor.MANUAL);
     verify(bibliotecaService).asignaPaisesAutores(Map.of("Mercè Rodoreda", "España"));
+    verify(correcciones).registra("Mercè Rodoreda", "España");
   }
 
   @Test
@@ -176,6 +181,20 @@ class PaisAutorServiceTest {
     verify(repositorio).borra("Mercè Rodoreda");
     verify(repositorio, never()).guardaManual(any());
     verify(bibliotecaService).asignaPaisesAutores(sinPais);
+    verify(correcciones).registra("Mercè Rodoreda", null);
+  }
+
+  @Test
+  void fijaPaisManual_paisVacioConListaInicial_vuelveAlDeLaListaYQuitaLaCorreccion() {
+    when(bibliotecaService.existeAutor("Mercè Rodoreda")).thenReturn(true);
+    when(semilla.entradas()).thenReturn(Map.of("Mercè Rodoreda", guardado("Mercè Rodoreda", "España", EstadoPaisAutor.ENCONTRADO, AHORA)));
+
+    String pais = servicio.fijaPaisManual("Mercè Rodoreda", "  ");
+
+    assertThat(pais).as("País de la lista inicial")
+        .isEqualTo("España");
+    verify(correcciones).registra("Mercè Rodoreda", null);
+    verify(bibliotecaService).asignaPaisesAutores(Map.of("Mercè Rodoreda", "España"));
   }
 
   @Test
@@ -185,6 +204,7 @@ class PaisAutorServiceTest {
     assertThatThrownBy(() -> servicio.fijaPaisManual("Nadie", "España")).as("Autor que no existe")
         .isInstanceOf(NoSuchElementException.class);
     verify(repositorio, never()).guardaManual(any());
+    verify(correcciones, never()).registra(any(), any());
   }
 
   @Test

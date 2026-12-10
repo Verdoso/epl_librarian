@@ -4,12 +4,8 @@ import java.io.BufferedInputStream;
 import java.io.EOFException;
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.ObjectInputStream;
-import java.io.OutputStream;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
@@ -133,13 +129,13 @@ public final class GeneradorSemillaPaisesAutores {
   public static void main(String[] argumentos) throws IOException, InterruptedException {
     Opciones opciones = Opciones.de(argumentos);
     List<String> autores = autoresDelCatalogo(opciones.catalogo());
-    Map<String, PaisAutor> lista = Files.exists(opciones.semilla()) ? leeLista(opciones.semilla()) : new TreeMap<>();
+    Map<String, PaisAutor> lista = new TreeMap<>(SemillaPaisesAutores.lee(opciones.semilla()));
     List<String> pendientes = pendientes(autores, lista, opciones);
     System.out.printf("Catálogo %s: %d autores. En la lista: %d. A buscar: %d.%n", opciones.catalogo()
         .getName(), autores.size(), lista.size(), pendientes.size());
     Instant inicio = Instant.now();
     Map<String, PaisAutor> nuevos = busca(pendientes, lista, opciones);
-    escribeLista(lista, opciones.salida());
+    SemillaPaisesAutores.escribe(lista.values(), opciones.salida());
     informa(nuevos, Duration.between(inicio, Instant.now()), opciones.salida());
     completaContinentes(lista.values(), opciones.continentes(), opciones.pausa());
   }
@@ -262,7 +258,7 @@ public final class GeneradorSemillaPaisesAutores {
       System.out.printf("Lote %d: %d de %d autores buscados%n", lote, Math.min(inicio + PaisAutorService.TAMANO_LOTE, pendientes.size()),
           pendientes.size());
       if (lote % LOTES_ENTRE_GUARDADOS == 0) {
-        escribeLista(lista, opciones.salida());
+        SemillaPaisesAutores.escribe(lista.values(), opciones.salida());
       }
     }
     lista.putAll(nuevos);
@@ -299,24 +295,6 @@ public final class GeneradorSemillaPaisesAutores {
         Thread.sleep(espera.toMillis());
       }
     }
-  }
-
-  private static Map<String, PaisAutor> leeLista(Path fichero) throws IOException {
-    try (InputStream entrada = Files.newInputStream(fichero)) {
-      return new TreeMap<>(SemillaPaisesAutores.lee(entrada));
-    }
-  }
-
-  private static void escribeLista(Map<String, PaisAutor> lista,
-      Path fichero) throws IOException {
-    Path temporal = fichero.resolveSibling(fichero.getFileName() + ".tmp");
-    if (fichero.getParent() != null) {
-      Files.createDirectories(fichero.getParent());
-    }
-    try (OutputStream salida = new FileOutputStream(temporal.toFile())) {
-      SemillaPaisesAutores.escribe(lista.values(), salida);
-    }
-    Files.move(temporal, fichero, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
   }
 
   private static void informa(Map<String, PaisAutor> nuevos,

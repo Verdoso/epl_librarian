@@ -87,6 +87,8 @@ Opciones (en `-Dexec.args="..."`):
 
 La lista se guarda cada pocos lotes, así que si se interrumpe se puede volver a lanzar y continúa donde lo dejó.
 
+Para corregir autores de la lista, se arranca la aplicación en desarrollo con la propiedad `-Dactualizar_paises_autores=src/main/resources/paises-autores.tsv.gz` y se fija el país a mano desde la columna País de Autores. La corrección se guarda en la lista con el estado `MANUAL`: el generador no la vuelve a buscar y, en la próxima versión, los usuarios recibirán el país corregido. Si se borra un país corregido, el autor se quita de la lista para que el generador lo vuelva a buscar en Wikidata. Los países nuevos que aparezcan así se añaden a la lista de continentes como cualquier otro (ver la sección siguiente).
+
 ## Lista de continentes de los países
 
 El fichero `src/main/resources/continentes.tsv` contiene el continente de cada país de los autores y se incluye en la aplicación. Es un fichero de texto con una línea por país: país, continentes separados por comas (vacío si no tiene) y estado. Tiene prioridad sobre lo que cada usuario encuentre en Wikidata.

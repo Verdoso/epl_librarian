@@ -9,6 +9,9 @@ import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.Collection;
@@ -33,7 +36,8 @@ import lombok.extern.slf4j.Slf4j;
  * Es un fichero de texto comprimido con gzip, con una línea por autor y los
  * campos separados por tabuladores: nombre, identificador de Wikidata, país,
  * estado y fecha de la búsqueda. Los campos vacíos son nulos. Las líneas que
- * empiezan por {@code #} son comentarios.
+ * empiezan por {@code #} son comentarios. Los autores con estado
+ * {@link EstadoPaisAutor#MANUAL} son correcciones hechas en desarrollo.
  */
 @Component
 @Slf4j
@@ -135,8 +139,24 @@ public class SemillaPaisesAutores {
   }
 
   /**
-   * Escribe una lista de países de autores comprimida, ordenada por nombre. Los
-   * países fijados a mano no se incluyen, porque son de un usuario concreto.
+   * Lee una lista de países de autores comprimida de un fichero.
+   *
+   * @param fichero fichero de la lista
+   * @return autores por nombre, ordenados por nombre; vacío si el fichero no
+   *         existe
+   * @throws IOException si no se puede leer o descomprimir
+   */
+  public static Map<String, PaisAutor> lee(Path fichero) throws IOException {
+    if (!Files.exists(fichero)) {
+      return new TreeMap<>();
+    }
+    try (InputStream entrada = Files.newInputStream(fichero)) {
+      return lee(entrada);
+    }
+  }
+
+  /**
+   * Escribe una lista de países de autores comprimida, ordenada por nombre.
    *
    * @param paises autores a escribir
    * @param salida destino del contenido comprimido con gzip
@@ -148,7 +168,6 @@ public class SemillaPaisesAutores {
       escritor.write(CABECERA);
       escritor.write('\n');
       for (PaisAutor paisAutor : paises.stream()
-          .filter(paisAutor -> paisAutor.estado() != EstadoPaisAutor.MANUAL)
           .sorted(Comparator.comparing(PaisAutor::nombre))
           .toList()) {
         escritor.write(String.join(SEPARADOR, limpia(paisAutor.nombre()), limpia(paisAutor.idWikidata()), limpia(paisAutor.pais()), paisAutor.estado()
@@ -159,6 +178,25 @@ public class SemillaPaisesAutores {
         escritor.write('\n');
       }
     }
+  }
+
+  /**
+   * Escribe una lista de países de autores comprimida en un fichero,
+   * sustituyéndolo de una vez para no dejarlo a medias si falla.
+   *
+   * @param paises  autores a escribir
+   * @param fichero fichero de la lista; se crea su directorio si no existe
+   * @throws IOException si no se puede escribir
+   */
+  public static void escribe(Collection<PaisAutor> paises,
+      Path fichero) throws IOException {
+    Path absoluto = fichero.toAbsolutePath();
+    Files.createDirectories(absoluto.getParent());
+    Path temporal = absoluto.resolveSibling(absoluto.getFileName() + ".tmp");
+    try (OutputStream salida = Files.newOutputStream(temporal)) {
+      escribe(paises, salida);
+    }
+    Files.move(temporal, absoluto, StandardCopyOption.REPLACE_EXISTING);
   }
 
   private static String limpia(String valor) {

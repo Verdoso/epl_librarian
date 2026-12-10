@@ -10,7 +10,10 @@ public enum EstadoPaisAutor {
   NO_ENCONTRADO,
   /** Hay varios autores con ese nombre y no se puede saber cuál es. */
   AMBIGUO,
-  /** El país lo ha fijado el usuario y no se vuelve a buscar. */
+  /**
+   * El país lo ha fijado a mano el usuario o, en la lista inicial, se ha
+   * corregido en desarrollo; no se vuelve a buscar.
+   */
   MANUAL;
 
   /**

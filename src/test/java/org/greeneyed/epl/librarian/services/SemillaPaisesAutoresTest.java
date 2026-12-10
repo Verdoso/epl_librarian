@@ -6,15 +6,19 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import java.util.zip.GZIPOutputStream;
 
 import org.greeneyed.epl.librarian.model.EstadoPaisAutor;
 import org.greeneyed.epl.librarian.model.PaisAutor;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Tests unitarios de la lectura y escritura de la lista inicial de países de
@@ -24,6 +28,9 @@ class SemillaPaisesAutoresTest {
 
   private static final LocalDateTime FECHA = LocalDate.of(2026, 12, 10)
       .atStartOfDay();
+
+  @TempDir
+  Path directorio;
 
   private static Map<String, PaisAutor> idaYVuelta(List<PaisAutor> paises) throws IOException {
     ByteArrayOutputStream salida = new ByteArrayOutputStream();
@@ -52,10 +59,34 @@ class SemillaPaisesAutoresTest {
   }
 
   @Test
-  void escribe_paisManual_noLoIncluye() throws IOException {
-    Map<String, PaisAutor> leidas = idaYVuelta(List.of(new PaisAutor("Mercè Rodoreda", null, "España", EstadoPaisAutor.MANUAL, FECHA)));
+  void escribe_paisManual_loIncluye() throws IOException {
+    PaisAutor manual = new PaisAutor("Mercè Rodoreda", null, "España", EstadoPaisAutor.MANUAL, FECHA);
 
-    assertThat(leidas).as("Los países fijados a mano son de un usuario y no van en la lista")
+    Map<String, PaisAutor> leidas = idaYVuelta(List.of(manual));
+
+    assertThat(leidas).as("Las correcciones hechas en desarrollo van en la lista")
+        .containsExactly(Map.entry("Mercè Rodoreda", manual));
+  }
+
+  @Test
+  void escribeYLee_fichero_seLeenIgualSinDejarTemporal() throws IOException {
+    Path fichero = directorio.resolve("subdirectorio")
+        .resolve("paises.tsv.gz");
+    PaisAutor asimov = new PaisAutor("Isaac Asimov", "Q34981", "Estados Unidos", EstadoPaisAutor.ENCONTRADO, FECHA);
+
+    SemillaPaisesAutores.escribe(List.of(asimov), fichero);
+
+    assertThat(SemillaPaisesAutores.lee(fichero)).as("Lista leída del fichero")
+        .containsExactly(Map.entry("Isaac Asimov", asimov));
+    try (Stream<Path> ficheros = Files.list(fichero.getParent())) {
+      assertThat(ficheros).as("Solo queda la lista")
+          .containsExactly(fichero);
+    }
+  }
+
+  @Test
+  void lee_ficheroInexistente_devuelveListaVacia() throws IOException {
+    assertThat(SemillaPaisesAutores.lee(directorio.resolve("no-existe.tsv.gz"))).as("Sin fichero")
         .isEmpty();
   }
 
