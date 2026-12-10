@@ -9,7 +9,10 @@
           <generos-chart />
         </b-tab-item>
         <b-tab-item value="idiomas" label="Idiomas" icon="flag" icon-pack="fa">
-          <idiomas-chart />
+          <grafico-circular chart-id="idiomas-chart" url-catalogo="/librarian/idiomas" url-calibre="/librarian/top_idiomas_propios" />
+        </b-tab-item>
+        <b-tab-item value="paises" label="Países" icon="globe" icon-pack="fa">
+          <grafico-circular chart-id="paises-chart" url-catalogo="/librarian/paises" url-calibre="/librarian/top_paises_propios" />
         </b-tab-item>
     </b-tabs>    
   </section>
@@ -18,13 +21,13 @@
 <script>
 import generosChart from './generos-chart.vue';
 import autoresChart from './autores-chart.vue';
-import idiomasChart from './idiomas-chart.vue';
+import graficoCircular from './grafico-circular.vue';
 
 export default {
   components: {
     'generos-chart': generosChart,
     'autores-chart': autoresChart,
-    'idiomas-chart': idiomasChart
+    'grafico-circular': graficoCircular
   },
   data() {
     return {

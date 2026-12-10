@@ -3,6 +3,8 @@
 // También aplica las peticiones de filtro de otras secciones (mutación "pideFiltro") dirigidas al
 // componente, que se identifica por su nombre.
 
+import limpiaFiltro from "./limpia-filtro";
+
 // Interruptor de "solo favoritos" de cada columna filtrable
 const INTERRUPTOR_FAVORITOS_POR_CAMPO = {
   POR_AUTOR: "soloAutoresFavoritos",
@@ -11,6 +13,7 @@ const INTERRUPTOR_FAVORITOS_POR_CAMPO = {
 };
 
 export default {
+  mixins: [limpiaFiltro],
   props: ["peticionfiltro"],
   watch: {
     peticionfiltro: function() {
@@ -22,10 +25,6 @@ export default {
     this.aplicaPeticionFiltro();
   },
   methods: {
-    // Vacía la caja de búsqueda de la columna; la tabla avisa del cambio de filtros
-    limpiaFiltro(props) {
-      props.filters[props.column.field] = "";
-    },
     aplicaPeticionFiltro() {
       const peticion = this.peticionfiltro;
       if (!peticion || peticion.seccion !== this.$options.name || peticion.momento === this.momentoUltimaPeticion) {

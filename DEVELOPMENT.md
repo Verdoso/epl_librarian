@@ -65,6 +65,27 @@ Los tests no usan selectores directamente: pasan por los objetos de página de `
 
 Los tests describen el comportamiento actual, peculiaridades incluidas, que se explican en el Javadoc de cada test.
 
+## Lista inicial de países de los autores
+
+El fichero `src/main/resources/paises-autores.tsv.gz` contiene el país de los autores del catálogo, obtenido de Wikidata. Se incluye en la aplicación para que cada usuario no tenga que buscar todos los autores desde cero: los autores de la lista no se vuelven a buscar, y solo se consultan en Wikidata los nuevos.
+
+Se genera con `GeneradorSemillaPaisesAutores` (en los tests), que lee el backup del catálogo más reciente (`Libros*.epl_bck` del directorio temporal, que deja la aplicación al arrancar) y busca solo los autores que todavía no están en la lista:
+
+```
+mvn -Pcli test-compile exec:java -Dexec.classpathScope=test -Dexec.mainClass=org.greeneyed.epl.librarian.services.GeneradorSemillaPaisesAutores
+```
+
+Opciones (en `-Dexec.args="..."`):
+
+* `--catalogo <fichero>`: backup del catálogo que se usa en lugar del más reciente.
+* `--semilla <fichero>`: lista de partida (por defecto, la de `src/main/resources`).
+* `--salida <fichero>`: dónde se escribe la lista (por defecto, sobre la de partida).
+* `--muestra <n>`: busca solo `n` autores al azar, para probar.
+* `--reintenta`: vuelve a buscar los autores no encontrados o ambiguos.
+* `--pausa <ms>`: pausa entre lotes de consultas (por defecto, 1000).
+
+La lista se guarda cada pocos lotes, así que si se interrumpe se puede volver a lanzar y continúa donde lo dejó.
+
 ## Referencias
 
 * https://docs.spring.io/spring-boot/docs/current/reference/html/native-image.html

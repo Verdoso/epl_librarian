@@ -12,15 +12,18 @@ import java.time.ZoneId;
 import java.util.NoSuchElementException;
 
 import org.greeneyed.epl.librarian.model.Autor;
+import org.greeneyed.epl.librarian.model.CambioPaisAutor;
 import org.greeneyed.epl.librarian.model.DatosLibro;
 import org.greeneyed.epl.librarian.model.Libro;
 import org.greeneyed.epl.librarian.model.LibroCalibre;
 import org.greeneyed.epl.librarian.model.Pagina;
+import org.greeneyed.epl.librarian.model.Pais;
 import org.greeneyed.epl.librarian.model.Sumario;
 import org.greeneyed.epl.librarian.services.BibliotecaService;
 import org.greeneyed.epl.librarian.services.BibliotecaService.AUTOR_ORDERING;
 import org.greeneyed.epl.librarian.services.BibliotecaService.BOOK_ORDERING;
 import org.greeneyed.epl.librarian.services.DataLoaderService;
+import org.greeneyed.epl.librarian.services.PaisAutorService;
 import org.greeneyed.epl.librarian.services.model.BusquedaElemento;
 import org.greeneyed.epl.librarian.services.model.BusquedaLibro;
 import org.greeneyed.epl.librarian.services.model.BusquedaLibroCalibre;
@@ -54,11 +57,14 @@ class LibrarianAPIControllerTest {
   @Mock
   private ApplicationContext applicationContext;
 
+  @Mock
+  private PaisAutorService paisAutorService;
+
   private LibrarianAPIController controller;
 
   @BeforeEach
   void setUp() {
-    controller = new LibrarianAPIController(bibliotecaService, dataLoaderService, applicationContext);
+    controller = new LibrarianAPIController(bibliotecaService, dataLoaderService, paisAutorService, applicationContext);
   }
 
   @Test
@@ -183,7 +189,7 @@ class LibrarianAPIControllerTest {
     ArgumentCaptor<BusquedaElemento<Autor>> captor = ArgumentCaptor.forClass(BusquedaElemento.class);
     when(bibliotecaService.paginaAutor(captor.capture())).thenReturn(new Pagina<>());
 
-    controller.paginaAutores(3, 15, true, AUTOR_ORDERING.POR_LIBROS, true, "rodoreda");
+    controller.paginaAutores(3, 15, true, AUTOR_ORDERING.POR_LIBROS, true, "rodoreda", null);
 
     BusquedaElemento<Autor> busqueda = captor.getValue();
     assertThat(busqueda.getNumeroPagina()).as("Número de página")
@@ -212,7 +218,7 @@ class LibrarianAPIControllerTest {
 
   @Test
   void paginaElementos_paginacionInvalida_lanzaPeticionIncorrecta() {
-    assertThatThrownBy(() -> controller.paginaAutores(0, 10, false, AUTOR_ORDERING.POR_AUTOR, false, null)).as("Autores con página cero")
+    assertThatThrownBy(() -> controller.paginaAutores(0, 10, false, AUTOR_ORDERING.POR_AUTOR, false, null, null)).as("Autores con página cero")
         .isInstanceOf(ResponseStatusException.class);
     assertThatThrownBy(() -> controller.paginaGeneros(1, -1, false, null, false, null)).as("Géneros con tamaño negativo")
         .isInstanceOf(ResponseStatusException.class);
@@ -311,5 +317,82 @@ class LibrarianAPIControllerTest {
 
     assertThatThrownBy(() -> controller.guardaDatosLibroCalibre(UUID_LIBRO, datos)).as("Libro que no está en Calibre")
         .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+  }
+
+  @Test
+  void paginaAutores_filtroPais_filtraTambienPorElPaisDelAutor() {
+    @SuppressWarnings("unchecked")
+    ArgumentCaptor<BusquedaElemento<Autor>> captor = ArgumentCaptor.forClass(BusquedaElemento.class);
+    when(bibliotecaService.paginaAutor(captor.capture())).thenReturn(new Pagina<>());
+
+    controller.paginaAutores(1, 15, false, AUTOR_ORDERING.POR_PAIS, false, null, "españa");
+
+    assertThat(captor.getValue()
+        .getAtributoFiltroAdicional()).as("El filtro adicional es el país")
+        .isSameAs(Autor.AUTOR_PAIS);
+    assertThat(captor.getValue()
+        .getFiltroAdicional()).as("Texto del filtro de país")
+        .isEqualTo("españa");
+  }
+
+  @Test
+  void fijaPaisAutor_autorExistente_devuelvePaisGuardado() {
+    when(paisAutorService.fijaPaisManual("Mercè Rodoreda", " España ")).thenReturn("España");
+
+    ResponseEntity<CambioPaisAutor> respuesta = controller.fijaPaisAutor(new CambioPaisAutor("Mercè Rodoreda", " España "));
+
+    assertThat(respuesta.getBody()).as("Devuelve el país normalizado")
+        .isEqualTo(new CambioPaisAutor("Mercè Rodoreda", "España"));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = { "", "   " })
+  void fijaPaisAutor_nombreEnBlanco_lanzaPeticionIncorrecta(String nombre) {
+    CambioPaisAutor cambio = new CambioPaisAutor(nombre, "España");
+
+    assertThatThrownBy(() -> controller.fijaPaisAutor(cambio)).as("Nombre en blanco")
+        .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+    verifyNoInteractions(paisAutorService);
+  }
+
+  @Test
+  void fijaPaisAutor_autorDesconocido_lanzaNoEncontrado() {
+    when(paisAutorService.fijaPaisManual("Nadie", "España")).thenThrow(new NoSuchElementException("No hay ningún autor"));
+    CambioPaisAutor cambio = new CambioPaisAutor("Nadie", "España");
+
+    assertThatThrownBy(() -> controller.fijaPaisAutor(cambio)).as("Autor desconocido")
+        .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+  }
+
+  @Test
+  void fijaPaisAutor_paisDemasiadoLargo_lanzaPeticionIncorrecta() {
+    String largo = "x".repeat(200);
+    when(paisAutorService.fijaPaisManual("Mercè Rodoreda", largo)).thenThrow(new IllegalArgumentException("Demasiado largo"));
+    CambioPaisAutor cambio = new CambioPaisAutor("Mercè Rodoreda", largo);
+
+    assertThatThrownBy(() -> controller.fijaPaisAutor(cambio)).as("País demasiado largo")
+        .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+  }
+
+  @Test
+  void paginaPaises_catalogoYCalibre_delegaEnElServicio() {
+    Pagina<Pais> catalogo = new Pagina<>();
+    Pagina<Pais> propios = new Pagina<>();
+    when(bibliotecaService.getPaises(20, false)).thenReturn(catalogo);
+    when(bibliotecaService.getPaises(20, true)).thenReturn(propios);
+
+    assertThat(controller.paginaPaises(20)
+        .getBody()).as("Países del catálogo")
+        .isSameAs(catalogo);
+    assertThat(controller.paginaPaisesPropios(20)
+        .getBody()).as("Países de los libros en Calibre")
+        .isSameAs(propios);
+  }
+
+  @Test
+  void paginaPaises_tamanoCero_lanzaPeticionIncorrecta() {
+    assertThatThrownBy(() -> controller.paginaPaises(0)).as("Tamaño cero")
+        .isInstanceOf(ResponseStatusException.class);
+    verifyNoInteractions(bibliotecaService);
   }
 }

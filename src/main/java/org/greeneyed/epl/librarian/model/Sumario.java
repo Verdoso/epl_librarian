@@ -16,6 +16,8 @@ public class Sumario {
   private final int libros;
   private final int idiomas;
   private final int autores;
+  /** Autores con libros cuyo país se conoce. */
+  private final int autoresConPais;
   private final int generos;
   private final boolean integracionCalibreHabilitada;
   private final boolean recargaEPLHabilitada;

@@ -8,13 +8,16 @@ import java.util.NoSuchElementException;
 import java.util.regex.Pattern;
 
 import org.eclipse.jetty.http.HttpStatus;
+import org.apache.commons.lang3.StringUtils;
 import org.greeneyed.epl.librarian.model.Autor;
+import org.greeneyed.epl.librarian.model.CambioPaisAutor;
 import org.greeneyed.epl.librarian.model.DatosLibro;
 import org.greeneyed.epl.librarian.model.Genero;
 import org.greeneyed.epl.librarian.model.Idioma;
 import org.greeneyed.epl.librarian.model.Libro;
 import org.greeneyed.epl.librarian.model.LibroCalibre;
 import org.greeneyed.epl.librarian.model.Pagina;
+import org.greeneyed.epl.librarian.model.Pais;
 import org.greeneyed.epl.librarian.model.Sumario;
 import org.greeneyed.epl.librarian.services.BibliotecaService;
 import org.greeneyed.epl.librarian.services.BibliotecaService.AUTOR_ORDERING;
@@ -22,6 +25,7 @@ import org.greeneyed.epl.librarian.services.BibliotecaService.BOOK_ORDERING;
 import org.greeneyed.epl.librarian.services.BibliotecaService.GENERO_ORDERING;
 import org.greeneyed.epl.librarian.services.BibliotecaService.IDIOMA_ORDERING;
 import org.greeneyed.epl.librarian.services.DataLoaderService;
+import org.greeneyed.epl.librarian.services.PaisAutorService;
 import org.greeneyed.epl.librarian.services.model.BusquedaElemento;
 import org.greeneyed.epl.librarian.services.model.BusquedaLibro;
 import org.greeneyed.epl.librarian.services.model.BusquedaLibroCalibre;
@@ -57,10 +61,12 @@ public class LibrarianAPIController {
   private static final String DEFAULT_ORDER_AUTOR = "POR_AUTOR";
   private static final String DEFAULT_ORDER_GENERO = "POR_GENERO";
   private static final String DEFAULT_ORDER_IDIOMA = "POR_IDIOMA";
+  private static final int LONGITUD_MAXIMA_NOMBRE_AUTOR = 500;
   private static final Pattern FORMATO_UUID = Pattern.compile("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
 
   private final BibliotecaService bibliotecaService;
   private final DataLoaderService dataLoaderService;
+  private final PaisAutorService paisAutorService;
   private final ApplicationContext applicationContext;
 
   @GetMapping(value = "/sumario")
@@ -238,17 +244,80 @@ public class LibrarianAPIController {
     return ResponseEntity.ok(topGeneros);
   }
 
+  /**
+   * Devuelve una página de los autores de la biblioteca y de Calibre.
+   *
+   * @param numeroPagina         número de página, empezando por 1
+   * @param porPagina            autores por página
+   * @param reversed             si la ordenación es descendente
+   * @param ordering             criterio de ordenación
+   * @param soloAutoresFavoritos si solo se devuelven los autores favoritos
+   * @param filtroAutor          texto que ha de contener el nombre
+   * @param filtroPais           texto que ha de contener el país
+   * @return página de autores
+   */
   @GetMapping(value = "/autores")
   public ResponseEntity<Pagina<Autor>> paginaAutores(@RequestParam(name = "numero_pagina", defaultValue = DEFAULT_PAGINA) int numeroPagina,
       @RequestParam(name = "por_pagina", defaultValue = "10") int porPagina,
       @RequestParam(name = "desc", defaultValue = "false") boolean reversed,
       @RequestParam(name = "orden", defaultValue = DEFAULT_ORDER_AUTOR) AUTOR_ORDERING ordering,
       @RequestParam(name = "favoritos_autores", required = false) boolean soloAutoresFavoritos,
-      @RequestParam(name = "filtro_autor", required = false) String filtroAutor) {
+      @RequestParam(name = "filtro_autor", required = false) String filtroAutor,
+      @RequestParam(name = "filtro_pais", required = false) String filtroPais) {
     validaPaginacion(numeroPagina, porPagina);
-    BusquedaElemento<Autor> busquedaAutor = new BusquedaElemento<>(numeroPagina, porPagina, ordering, reversed, soloAutoresFavoritos, filtroAutor);
+    BusquedaElemento<Autor> busquedaAutor = new BusquedaElemento<>(numeroPagina, porPagina, ordering, reversed, soloAutoresFavoritos, filtroAutor,
+        Autor.AUTOR_PAIS, filtroPais);
     log.trace("BusquedaAutor: {}", busquedaAutor);
     return ResponseEntity.ok(bibliotecaService.paginaAutor(busquedaAutor));
+  }
+
+  /**
+   * Fija a mano el país de un autor, que la búsqueda automática ya no cambia. Un
+   * país vacío lo borra, para que se vuelva a buscar.
+   *
+   * @param cambio nombre exacto del autor y país
+   * @return nombre y país guardado, normalizado (nulo si se ha borrado)
+   */
+  @PutMapping(value = "/autores/pais")
+  public ResponseEntity<CambioPaisAutor> fijaPaisAutor(@RequestBody CambioPaisAutor cambio) {
+    if (cambio == null || StringUtils.isBlank(cambio.nombre()) || cambio.nombre()
+        .length() > LONGITUD_MAXIMA_NOMBRE_AUTOR) {
+      throw new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "El nombre del autor no es válido");
+    }
+    try {
+      String pais = paisAutorService.fijaPaisManual(cambio.nombre(), cambio.pais());
+      return ResponseEntity.ok(new CambioPaisAutor(cambio.nombre(), pais));
+    } catch (NoSuchElementException e) {
+      throw new ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND, e.getMessage());
+    } catch (IllegalArgumentException e) {
+      throw new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, e.getMessage());
+    }
+  }
+
+  /**
+   * Devuelve los países con más libros de la biblioteca, según el país de sus
+   * autores.
+   *
+   * @param porPagina número máximo de países
+   * @return países ordenados de más a menos libros
+   */
+  @GetMapping(value = "/paises")
+  public ResponseEntity<Pagina<Pais>> paginaPaises(@RequestParam(name = "por_pagina", defaultValue = "10") int porPagina) {
+    validaPaginacion(1, porPagina);
+    return ResponseEntity.ok(bibliotecaService.getPaises(porPagina, false));
+  }
+
+  /**
+   * Devuelve los países con más libros de la biblioteca que están en Calibre,
+   * según el país de sus autores.
+   *
+   * @param porPagina número máximo de países
+   * @return países ordenados de más a menos libros
+   */
+  @GetMapping(value = "/top_paises_propios")
+  public ResponseEntity<Pagina<Pais>> paginaPaisesPropios(@RequestParam(name = "por_pagina", defaultValue = "10") int porPagina) {
+    validaPaginacion(1, porPagina);
+    return ResponseEntity.ok(bibliotecaService.getPaises(porPagina, true));
   }
 
   @GetMapping(value = "/generos")

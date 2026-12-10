@@ -39,6 +39,7 @@ import org.greeneyed.epl.librarian.model.Idioma;
 import org.greeneyed.epl.librarian.model.Libro;
 import org.greeneyed.epl.librarian.model.LibroCalibre;
 import org.greeneyed.epl.librarian.model.Pagina;
+import org.greeneyed.epl.librarian.model.Pais;
 import org.greeneyed.epl.librarian.model.PuedeSerFavorito;
 import org.greeneyed.epl.librarian.model.Sumario;
 import org.greeneyed.epl.librarian.services.CalibreService.TriFunction;
@@ -48,6 +49,7 @@ import org.greeneyed.epl.librarian.services.model.BusquedaLibro;
 import org.greeneyed.epl.librarian.services.model.BusquedaLibroCalibre;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import com.googlecode.cqengine.ConcurrentIndexedCollection;
@@ -113,7 +115,9 @@ public class BibliotecaService {
     POR_AUTOR(queryOptions(orderBy(ascending(Autor.AUTOR_NOMBRE))), queryOptions(orderBy(descending(Autor.AUTOR_NOMBRE)))),
     POR_LIBROS(queryOptions(orderBy(ascending(Autor.AUTOR_LIBROS))), queryOptions(orderBy(descending(Autor.AUTOR_LIBROS)))),
     POR_LIBROS_CALIBRE(queryOptions(orderBy(ascending(Autor.AUTOR_LIBROS_CALIBRE), ascending(Autor.AUTOR_NOMBRE))),
-        queryOptions(orderBy(descending(Autor.AUTOR_LIBROS_CALIBRE), ascending(Autor.AUTOR_NOMBRE))));
+        queryOptions(orderBy(descending(Autor.AUTOR_LIBROS_CALIBRE), ascending(Autor.AUTOR_NOMBRE)))),
+    POR_PAIS(queryOptions(orderBy(ascending(Autor.AUTOR_PAIS), ascending(Autor.AUTOR_NOMBRE))),
+        queryOptions(orderBy(descending(Autor.AUTOR_PAIS), ascending(Autor.AUTOR_NOMBRE))));
 
     private final QueryOptions queryOptionsAscending;
     private final QueryOptions queryOptionsDescending;
@@ -158,6 +162,7 @@ public class BibliotecaService {
   private final CalibreService calibreService;
   private final VersionService versionService;
   private final DatosLibroService datosLibroService;
+  private final ApplicationEventPublisher publicadorEventos;
 
   @Getter
   private final IndexedCollection<Libro> libreria = new ConcurrentIndexedCollection<>();
@@ -249,6 +254,10 @@ public class BibliotecaService {
           .libros(libreria.size())
           .autores((int) autores.stream()
               .filter(Autor::tieneLibros)
+              .count())
+          .autoresConPais((int) autores.stream()
+              .filter(Autor::tieneLibros)
+              .filter(autor -> autor.getPais() != null)
               .count())
           .generos((int) generos.stream()
               .filter(Genero::tieneLibros)
@@ -535,6 +544,117 @@ public class BibliotecaService {
     return new Pagina<Autor>(topAutores, topAutores.size());
   }
 
+  /**
+   * Devuelve los países con más libros, contando cada libro una vez en cada país
+   * de sus autores. Los libros sin ningún autor con país no se cuentan.
+   *
+   * @param porPagina     número máximo de países
+   * @param soloEnCalibre si solo se cuentan los libros que están en Calibre
+   * @return países ordenados de más a menos libros
+   */
+  public Pagina<Pais> getPaises(int porPagina,
+      boolean soloEnCalibre) {
+    readLock.lock();
+    try {
+      Map<String, List<String>> paisesPorAutor = autores.stream()
+          .filter(autor -> autor.getPais() != null)
+          .collect(Collectors.toMap(Autor::getNombre, autor -> Arrays.stream(autor.getPais()
+              .split(","))
+              .map(String::strip)
+              .filter(StringUtils::isNotEmpty)
+              .toList()));
+      Map<String, Integer> librosPorPais = new HashMap<>();
+      libreria.stream()
+          .filter(libro -> !soloEnCalibre || Boolean.TRUE.equals(libro.getInCalibre()))
+          .map(libro -> libro.getListaAutores()
+              .stream()
+              .map(String::trim)
+              .flatMap(autor -> paisesPorAutor.getOrDefault(autor, List.of())
+                  .stream())
+              .collect(Collectors.toSet()))
+          .forEach(paises -> paises.forEach(pais -> librosPorPais.merge(pais, 1, Integer::sum)));
+      List<Pais> paises = librosPorPais.entrySet()
+          .stream()
+          .map(entrada -> new Pais(entrada.getKey(), entrada.getValue()))
+          .sorted(Comparator.comparing(Pais::libros)
+              .reversed()
+              .thenComparing(Pais::nombre))
+          .limit(porPagina)
+          .toList();
+      return new Pagina<>(paises, paises.size());
+    } finally {
+      readLock.unlock();
+    }
+  }
+
+  /**
+   * Asigna el país a los autores indicados; los que no están en la biblioteca se
+   * ignoran.
+   *
+   * @param paisPorAutor país de cada autor, por nombre; un país nulo lo quita
+   */
+  public void asignaPaisesAutores(Map<String, String> paisPorAutor) {
+    if (paisPorAutor.isEmpty()) {
+      return;
+    }
+    writeLock.lock();
+    try {
+      List<Autor> cambiados = autores.stream()
+          .filter(autor -> paisPorAutor.containsKey(autor.getNombre()))
+          .filter(autor -> !Objects.equals(paisPorAutor.get(autor.getNombre()), autor.getPais()))
+          .toList();
+      cambiados.forEach(autor -> {
+        autores.remove(autor);
+        autor.setPais(paisPorAutor.get(autor.getNombre()));
+        autores.add(autor);
+      });
+      if (!cambiados.isEmpty()) {
+        sumario = null;
+      }
+    } finally {
+      writeLock.unlock();
+    }
+  }
+
+  /**
+   * Devuelve los nombres de los autores por orden de prioridad para buscar su
+   * país: primero los que tienen libros en Calibre o son favoritos, y después el
+   * resto, de más a menos libros. No incluye los autores indeterminados (AA.
+   * VV.).
+   *
+   * @return nombres de los autores
+   */
+  public List<String> nombresAutoresPorPrioridad() {
+    readLock.lock();
+    try {
+      return autores.stream()
+          .filter(AUTOR_INDETERMINADO.negate())
+          .sorted(Comparator.comparing((Autor autor) -> autor.getLibrosCalibre() > 0 || Boolean.TRUE.equals(autor.getFavorito()))
+              .thenComparing(Autor::getLibros)
+              .reversed()
+              .thenComparing(Autor::getNombre))
+          .map(Autor::getNombre)
+          .toList();
+    } finally {
+      readLock.unlock();
+    }
+  }
+
+  /**
+   * Indica si hay un autor con ese nombre exacto en la biblioteca o en Calibre.
+   *
+   * @param nombre nombre del autor
+   * @return cierto si el autor existe
+   */
+  public boolean existeAutor(String nombre) {
+    readLock.lock();
+    try (ResultSet<Autor> resultado = autores.retrieve(equal(Autor.AUTOR_ID, nombre))) {
+      return resultado.isNotEmpty();
+    } finally {
+      readLock.unlock();
+    }
+  }
+
   public Pagina<Idioma> getTopIdiomas(int porPagina) {
     List<Idioma> topIdiomas = idiomas.stream()
         .map(idioma -> {
@@ -600,6 +720,7 @@ public class BibliotecaService {
       log.info("Recopilados {} libros de Calibre", enCalibre.size());
       recopilaAutores();
       actualizaAutoresPreferidos(preferencesService.getAutoresPreferidos());
+      publicadorEventos.publishEvent(new AutoresRecopiladosEvent());
       recopilaIdiomas();
       actualizaIdiomasFavoritos(preferencesService.getIdiomasPreferidos());
       recopilaGeneros();

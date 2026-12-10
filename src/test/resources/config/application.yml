@@ -1,0 +1,4 @@
+# Los tests no consultan Wikidata: la búsqueda del país de los autores se prueba con respuestas simuladas
+buscar_paises_autores: false
+# Los tests usan sus propios datos, sin la lista inicial de países que se distribuye
+lista_inicial_paises_autores: sin-lista-inicial.tsv.gz
