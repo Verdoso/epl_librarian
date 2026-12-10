@@ -49,6 +49,13 @@ public class BaseDatosLibrarian {
         estado TEXT NOT NULL,
         actualizado TEXT NOT NULL
       )
+      """, """
+      CREATE TABLE IF NOT EXISTS continentes_pais (
+        pais TEXT PRIMARY KEY,
+        continentes TEXT,
+        estado TEXT NOT NULL,
+        actualizado TEXT NOT NULL
+      )
       """);
 
   private static final String CREA_VERSION_ESQUEMA = "CREATE TABLE IF NOT EXISTS version_esquema (version INTEGER NOT NULL)";

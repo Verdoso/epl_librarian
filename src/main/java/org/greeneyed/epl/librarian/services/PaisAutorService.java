@@ -29,7 +29,9 @@ import lombok.extern.slf4j.Slf4j;
  * Mantiene el país de los autores: lo asigna desde la lista inicial distribuida
  * con la aplicación ({@link SemillaPaisesAutores}) y desde la base de datos de
  * la aplicación cada vez que se recopilan los autores, busca en Wikidata en
- * segundo plano el de los autores nuevos y permite fijarlo a mano.
+ * segundo plano el de los autores nuevos y permite fijarlo a mano. Después de
+ * cada búsqueda, busca los continentes de los países nuevos
+ * ({@link ContinentesService}).
  * <p>
  * La búsqueda recorre todo el catálogo por lotes y guarda cada lote al
  * acabarlo, de manera que si se interrumpe sigue por donde iba la próxima vez.
@@ -51,6 +53,7 @@ public class PaisAutorService {
   private final PaisesAutoresRepositorio repositorio;
   private final ConsultaWikidata consultaWikidata;
   private final SemillaPaisesAutores semilla;
+  private final ContinentesService continentesService;
   private final boolean busquedaHabilitada;
 
   private final ExecutorService ejecutor = Executors.newSingleThreadExecutor(tarea -> {
@@ -72,29 +75,32 @@ public class PaisAutorService {
    * @param consultaWikidata   consulta del país de los autores en Wikidata
    * @param semilla            lista inicial de países distribuida con la
    *                           aplicación
+   * @param continentesService continentes de los países de los autores
    * @param busquedaHabilitada si se busca en Wikidata el país de los autores que
    *                           no lo tienen
    */
   @Autowired
   public PaisAutorService(BibliotecaService bibliotecaService, PaisesAutoresRepositorio repositorio, ConsultaWikidata consultaWikidata,
-      SemillaPaisesAutores semilla, @Value("${buscar_paises_autores:true}") boolean busquedaHabilitada) {
+      SemillaPaisesAutores semilla, ContinentesService continentesService, @Value("${buscar_paises_autores:true}") boolean busquedaHabilitada) {
     this.bibliotecaService = bibliotecaService;
     this.repositorio = repositorio;
     this.consultaWikidata = consultaWikidata;
     this.semilla = semilla;
+    this.continentesService = continentesService;
     this.busquedaHabilitada = busquedaHabilitada;
   }
 
   /**
    * Asigna a los autores recién recopilados el país de la lista inicial y el
-   * guardado y, si está habilitada, lanza la búsqueda de los que no están en
-   * ninguno de los dos.
+   * guardado, y los continentes conocidos de los países, y, si está habilitada,
+   * lanza la búsqueda de los que no están en ninguno de los dos.
    *
    * @param evento aviso de que se han recopilado los autores
    */
   @EventListener
   public void alRecopilarAutores(AutoresRecopiladosEvent evento) {
     bibliotecaService.asignaPaisesAutores(paisesConocidos(semilla.entradas(), repositorio.leeTodos()));
+    continentesService.asignaConocidos();
     if (busquedaHabilitada) {
       lanzaBusqueda();
     } else {
@@ -217,10 +223,27 @@ public class PaisAutorService {
 
   /**
    * Busca el país de los autores que lo necesitan, por lotes y por orden de
-   * prioridad. Un error de Wikidata o de la base de datos detiene la búsqueda,
-   * que seguirá la próxima vez que se recopilen los autores.
+   * prioridad, y después los continentes de los países nuevos. Un error de
+   * Wikidata o de la base de datos detiene la búsqueda, que seguirá la próxima
+   * vez que se recopilen los autores.
    */
   void buscaPendientes() {
+    try {
+      buscaPaisesPendientes();
+      Map<String, PaisAutor> paisesAutores = new HashMap<>(semilla.entradas());
+      paisesAutores.putAll(repositorio.leeTodos());
+      continentesService.buscaPendientes(paisesAutores.values());
+    } catch (InterruptedException e) {
+      Thread.currentThread()
+          .interrupt();
+      log.warn("Búsqueda del país de los autores interrumpida");
+    } catch (IOException | ErrorPaisesAutores e) {
+      log.error("Búsqueda del país de los autores detenida: {}", e.getMessage());
+      log.debug("Error detallado", e);
+    }
+  }
+
+  private void buscaPaisesPendientes() throws IOException, InterruptedException {
     Map<String, PaisAutor> guardados = repositorio.leeTodos();
     Map<String, PaisAutor> deSemilla = semilla.entradas();
     LocalDateTime ahora = LocalDateTime.now();
@@ -233,22 +256,13 @@ public class PaisAutorService {
       return;
     }
     log.info("Buscando en Wikidata el país de {} autores...", pendientes.size());
-    try {
-      for (int inicio = 0; inicio < pendientes.size(); inicio += TAMANO_LOTE) {
-        if (inicio > 0) {
-          Thread.sleep(pausaEntreLotes.toMillis());
-        }
-        buscaLote(pendientes.subList(inicio, Math.min(inicio + TAMANO_LOTE, pendientes.size())));
+    for (int inicio = 0; inicio < pendientes.size(); inicio += TAMANO_LOTE) {
+      if (inicio > 0) {
+        Thread.sleep(pausaEntreLotes.toMillis());
       }
-      log.info("Búsqueda del país de los autores terminada");
-    } catch (InterruptedException e) {
-      Thread.currentThread()
-          .interrupt();
-      log.warn("Búsqueda del país de los autores interrumpida");
-    } catch (IOException | ErrorPaisesAutores e) {
-      log.error("Búsqueda del país de los autores detenida: {}", e.getMessage());
-      log.debug("Error detallado", e);
+      buscaLote(pendientes.subList(inicio, Math.min(inicio + TAMANO_LOTE, pendientes.size())));
     }
+    log.info("Búsqueda del país de los autores terminada");
   }
 
   private void buscaLote(List<String> lote) throws IOException, InterruptedException {

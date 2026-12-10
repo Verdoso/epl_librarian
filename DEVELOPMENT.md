@@ -82,9 +82,24 @@ Opciones (en `-Dexec.args="..."`):
 * `--salida <fichero>`: dónde se escribe la lista (por defecto, sobre la de partida).
 * `--muestra <n>`: busca solo `n` autores al azar, para probar.
 * `--reintenta`: vuelve a buscar los autores no encontrados o ambiguos.
+* `--continentes <fichero>`: lista de continentes que se completa (por defecto, `src/main/resources/continentes.tsv`).
 * `--pausa <ms>`: pausa entre lotes de consultas (por defecto, 1000).
 
 La lista se guarda cada pocos lotes, así que si se interrumpe se puede volver a lanzar y continúa donde lo dejó.
+
+## Lista de continentes de los países
+
+El fichero `src/main/resources/continentes.tsv` contiene el continente de cada país de los autores y se incluye en la aplicación. Es un fichero de texto con una línea por país: país, continentes separados por comas (vacío si no tiene) y estado. Tiene prioridad sobre lo que cada usuario encuentre en Wikidata.
+
+* `REVISADO`: revisado a mano. Los países que se extienden por varios continentes se asignan al de su capital (Rusia y la Unión Soviética a Europa, Turquía a Asia, el Imperio otomano a Europa...).
+* `ENCONTRADO` / `NO_ENCONTRADO`: añadido automáticamente desde Wikidata y pendiente de revisar. Al revisarlo, hay que pasarlo a `REVISADO`.
+
+Los países nuevos se añaden de dos maneras:
+
+* Al generar la lista inicial de países de los autores, `GeneradorSemillaPaisesAutores` añade los países que falten.
+* Al arrancar la aplicación en desarrollo con la propiedad `-Dactualizar_continentes=src/main/resources/continentes.tsv`, después de buscar los autores nuevos se añaden al fichero los países de los autores que no estén en él, incluidos los fijados a mano.
+
+Antes de cada versión hay que revisar las líneas que no estén en `REVISADO`: el test `ListaContinentesTest` falla si la lista tiene países sin revisar o si falta algún país de la lista inicial de autores.
 
 ## Referencias
 

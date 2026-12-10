@@ -5,8 +5,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.SortedSet;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -221,6 +225,82 @@ class ConsultaWikidataTest {
   @Test
   void buscaPaises_sinNombres_noConsultaWikidata() throws IOException {
     assertThat(consulta.buscaPaises(List.of())).as("Sin nombres no hay consulta ni resultados")
+        .isEmpty();
+  }
+
+  /** Fila de la respuesta de la consulta de continentes. */
+  private static String filaContinente(String pais,
+      boolean directo,
+      String continente) {
+    return "{\"paisLabel\":{\"type\":\"literal\",\"value\":\"" + pais + "\"},\"directo\":{\"type\":\"literal\",\"value\":\"" + directo
+        + "\"},\"continenteLabel\":{\"type\":\"literal\",\"value\":\"" + continente + "\"}}";
+  }
+
+  @Test
+  void construyeConsulta_cualquierNombre_excluyeApatridaComoNacionalidad() {
+    assertThat(ConsultaWikidata.construyeConsulta(List.of("Hannah Arendt"))).as("Apátrida no es un país")
+        .contains("FILTER(?nacionalidad != wd:Q223050)");
+  }
+
+  @Test
+  void limpiaPais_etiquetaConComas_quitaLasComas() {
+    assertThat(ConsultaWikidata.limpiaPais(" Reino de los Serbios, Croatas y Eslovenos ")).as("Las comas separan los países de un autor")
+        .isEqualTo("Reino de los Serbios Croatas y Eslovenos");
+  }
+
+  @Test
+  void limpiaPais_valorDesconocidoOIdentificador_devuelveNulo() {
+    assertThat(ConsultaWikidata.limpiaPais("http://www.wikidata.org/.well-known/genid/869943ae")).as("Valor desconocido de Wikidata")
+        .isNull();
+    assertThat(ConsultaWikidata.limpiaPais("Q12345")).as("Identificador sin etiqueta")
+        .isNull();
+    assertThat(ConsultaWikidata.limpiaPais(" ")).as("Vacío")
+        .isNull();
+  }
+
+  @Test
+  void interpreta_nacionalidadDesconocida_noLaIncluyeComoPais() throws IOException {
+    ResultadoPais resultado = interpretaUno("Longino", fila("Longino", "Q744540", true, "http://www.wikidata.org/.well-known/genid/54dc", null));
+
+    assertThat(resultado).as("Un valor desconocido no es un país")
+        .isEqualTo(new ResultadoPais("Q744540", null, EstadoPaisAutor.NO_ENCONTRADO));
+  }
+
+  @Test
+  void interpretaContinentes_paisConContinenteYCapital_prefiereElDelPais() throws IOException {
+    Map<String, SortedSet<String>> continentes = consulta.interpretaContinentes(respuesta(filaContinente("Francia", true, "Europa"),
+        filaContinente("Francia", false, "América del Norte"), filaContinente("Imperio alemán", false, "Europa")));
+
+    assertThat(continentes).as("El continente del país antes que el de su capital, que solo se usa si no tiene")
+        .containsOnlyKeys("Francia", "Imperio alemán")
+        .containsEntry("Francia", new TreeSet<>(Set.of("Europa")))
+        .containsEntry("Imperio alemán", new TreeSet<>(Set.of("Europa")));
+  }
+
+  @Test
+  void interpretaContinentes_continentesCompuestos_losReparteEntreLosHabituales() throws IOException {
+    Map<String, SortedSet<String>> continentes = consulta
+        .interpretaContinentes(respuesta(filaContinente("Rusia", true, "Eurasia"), filaContinente("Rusia", true, "Europa"),
+            filaContinente("Fiyi", true, "Oceanía insular"), filaContinente("Guatemala", true, "América Central")));
+
+    assertThat(continentes).as("Eurasia, Oceanía insular y América Central se reparten entre los continentes habituales")
+        .containsEntry("Rusia", new TreeSet<>(Set.of("Asia", "Europa")))
+        .containsEntry("Fiyi", new TreeSet<>(Set.of("Oceanía")))
+        .containsEntry("Guatemala", new TreeSet<>(Set.of("América del Norte")));
+  }
+
+  @Test
+  void interpretaContinentes_paisConComas_usaElNombreLimpio() throws IOException {
+    Map<String, SortedSet<String>> continentes = consulta
+        .interpretaContinentes(respuesta(filaContinente("Reino de los Serbios, Croatas y Eslovenos", false, "Europa")));
+
+    assertThat(continentes).as("El país se identifica igual que en el país de los autores")
+        .containsOnlyKeys("Reino de los Serbios Croatas y Eslovenos");
+  }
+
+  @Test
+  void buscaContinentes_sinIdentificadoresValidos_noConsultaWikidata() throws IOException {
+    assertThat(consulta.buscaContinentes(Arrays.asList(null, "", "Q1 } DROP", "wd:Q2"))).as("Solo se aceptan identificadores Q con dígitos")
         .isEmpty();
   }
 }

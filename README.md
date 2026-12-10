@@ -81,7 +81,9 @@ EPL Librarian busca en [Wikidata](https://www.wikidata.org) el país de los auto
 
 El país aparece en la lista de autores, donde se puede filtrar y ordenar por él, y en un gráfico de libros por país. Como la búsqueda es por nombre, puede fallar: con el lápiz de la columna País podemos fijarlo a mano, y la búsqueda automática ya no lo cambiará. Si lo dejamos vacío, se vuelve al país de la lista inicial o de la búsqueda automática.
 
-A Wikidata solo se envían los nombres de los autores. Si no queremos que el programa acceda a Wikidata, podemos añadir la propiedad ```-Dbuscar_paises_autores=false``` al arranque.
+En los gráficos también podemos ver los libros por continente, según el país de sus autores. El programa incluye una lista revisada con el continente de cada país; el de los países que no están en ella se busca en Wikidata a partir de los autores de ese país. Los países que se extienden por varios continentes están asignados al de su capital (por ejemplo, Rusia a Europa y Turquía a Asia), pero los que se encuentran en Wikidata cuentan en todos sus continentes hasta que se incluyen en la lista.
+
+A Wikidata solo se envían los nombres de los autores y, para buscar los continentes, sus identificadores de Wikidata. Si no queremos que el programa acceda a Wikidata, podemos añadir la propiedad ```-Dbuscar_paises_autores=false``` al arranque.
 
 
 ## Uso avanzado

@@ -16,6 +16,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -27,6 +28,7 @@ import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import org.greeneyed.epl.librarian.model.ContinentesPais;
 import org.greeneyed.epl.librarian.model.EstadoPaisAutor;
 import org.greeneyed.epl.librarian.model.Libro;
 import org.greeneyed.epl.librarian.model.PaisAutor;
@@ -47,6 +49,10 @@ import tools.jackson.databind.json.JsonMapper;
  * lista, de manera que regenerarla con un catálogo nuevo solo consulta los
  * autores nuevos. Guarda el progreso cada pocos lotes: si se interrumpe, se
  * puede volver a lanzar y sigue donde iba.
+ * <p>
+ * Después completa la lista de continentes ({@link ListaContinentes#RECURSO})
+ * con los países de la lista que no estén en ella, buscados en Wikidata y
+ * pendientes de revisar.
  * <p>
  * Uso, desde la raíz del proyecto:
  *
@@ -69,6 +75,8 @@ import tools.jackson.databind.json.JsonMapper;
  * faltan, para probar la cobertura sin consultar todo el catálogo.</li>
  * <li>{@code --reintenta}: vuelve a buscar también los no encontrados y los
  * ambiguos de la lista.</li>
+ * <li>{@code --continentes <fichero>}: lista de continentes que se completa;
+ * por defecto, {@code src/main/resources/continentes.tsv}.</li>
  * <li>{@code --pausa <ms>}: pausa entre lotes; por defecto, 1000.</li>
  * </ul>
  */
@@ -78,6 +86,7 @@ public final class GeneradorSemillaPaisesAutores {
   private static final String PREFIJO_BACKUP = "Libros";
   private static final String SUFIJO_BACKUP = ".epl_bck";
   private static final Path SEMILLA_POR_DEFECTO = Path.of("src", "main", "resources", SemillaPaisesAutores.RECURSO);
+  private static final Path CONTINENTES_POR_DEFECTO = Path.of("src", "main", "resources", ListaContinentes.RECURSO);
   private static final int LOTES_ENTRE_GUARDADOS = 10;
   private static final int MAXIMO_INTENTOS_POR_LOTE = 5;
   private static final Duration ESPERA_TRAS_ERROR = Duration.ofSeconds(30);
@@ -88,7 +97,7 @@ public final class GeneradorSemillaPaisesAutores {
   }
 
   /** Opciones de la línea de órdenes. */
-  private record Opciones(File catalogo, Path semilla, Path salida, Integer muestra, boolean reintenta, Duration pausa) {
+  private record Opciones(File catalogo, Path semilla, Path salida, Path continentes, Integer muestra, boolean reintenta, Duration pausa) {
 
     static Opciones de(String[] argumentos) throws IOException {
       Map<String, String> valores = new HashMap<>();
@@ -106,13 +115,15 @@ public final class GeneradorSemillaPaisesAutores {
       Path semilla = Path.of(valores.getOrDefault("--semilla", SEMILLA_POR_DEFECTO.toString()));
       File catalogo = valores.containsKey("--catalogo") ? new File(valores.get("--catalogo")) : backupMasReciente();
       return new Opciones(catalogo, semilla, Path.of(valores.getOrDefault("--salida", semilla.toString())),
+          Path.of(valores.getOrDefault("--continentes", CONTINENTES_POR_DEFECTO.toString())),
           valores.containsKey("--muestra") ? Integer.valueOf(valores.get("--muestra")) : null, reintenta,
           Duration.ofMillis(Long.parseLong(valores.getOrDefault("--pausa", "1000"))));
     }
   }
 
   /**
-   * Genera o completa la lista inicial de países de los autores.
+   * Genera o completa la lista inicial de países de los autores y la lista de
+   * continentes de los países.
    *
    * @param argumentos opciones descritas en la documentación de la clase
    * @throws IOException          si no se puede leer el catálogo o escribir la
@@ -130,6 +141,36 @@ public final class GeneradorSemillaPaisesAutores {
     Map<String, PaisAutor> nuevos = busca(pendientes, lista, opciones);
     escribeLista(lista, opciones.salida());
     informa(nuevos, Duration.between(inicio, Instant.now()), opciones.salida());
+    completaContinentes(lista.values(), opciones.continentes(), opciones.pausa());
+  }
+
+  /**
+   * Busca en Wikidata los continentes de los países de la lista que no están en
+   * la lista de continentes y los añade a esta, pendientes de revisar.
+   */
+  private static void completaContinentes(Collection<PaisAutor> paisesAutores,
+      Path fichero,
+      Duration pausa) throws IOException, InterruptedException {
+    Map<String, ContinentesPais> enFichero = ListaContinentes.lee(fichero);
+    Map<String, List<String>> pendientes = ContinentesService.autoresPorPais(paisesAutores, pais -> !enFichero.containsKey(pais));
+    if (pendientes.isEmpty()) {
+      System.out.printf("No hay países nuevos para %s%n", fichero);
+      return;
+    }
+    System.out.printf("Buscando el continente de %d países nuevos...%n", pendientes.size());
+    ConsultaWikidata consulta = new ConsultaWikidata(JsonMapper.builder()
+        .build());
+    Map<String, ContinentesPais> nuevos = ContinentesService.busca(ids -> conEsperas(() -> consulta.buscaContinentes(ids)), pendientes, pausa);
+    nuevos.values()
+        .forEach(continentesPais -> enFichero.put(continentesPais.pais(),
+            new ContinentesPais(continentesPais.pais(), continentesPais.continentes(), continentesPais.estado(), null)));
+    ListaContinentes.escribe(enFichero.values(), fichero);
+    System.out.printf("Añadidos a %s %d países pendientes de revisar; sin continente: %s%n", fichero, nuevos.size(), nuevos.values()
+        .stream()
+        .filter(continentesPais -> continentesPais.continentes()
+            .isEmpty())
+        .map(ContinentesPais::pais)
+        .collect(Collectors.joining(", ")));
   }
 
   private static File backupMasReciente() throws IOException {
@@ -228,11 +269,25 @@ public final class GeneradorSemillaPaisesAutores {
     return nuevos;
   }
 
+  /** Consulta a Wikidata que se puede reintentar. */
+  @FunctionalInterface
+  private interface Consulta<T> {
+    T ejecuta() throws IOException;
+  }
+
   private static Map<String, ResultadoPais> consultaConEsperas(ConsultaWikidata consulta,
       List<String> nombres) throws IOException, InterruptedException {
+    return conEsperas(() -> consulta.buscaPaises(nombres));
+  }
+
+  /**
+   * Ejecuta una consulta a Wikidata, reintentándola si falla con esperas
+   * crecientes o con la que pida Wikidata.
+   */
+  private static <T> T conEsperas(Consulta<T> consulta) throws IOException, InterruptedException {
     for (int intento = 1;; intento++) {
       try {
-        return consulta.buscaPaises(nombres);
+        return consulta.ejecuta();
       } catch (IOException e) {
         // Además de los límites de uso, Wikidata falla a veces de forma pasajera (502,
         // 503...)

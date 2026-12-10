@@ -8434,6 +8434,9 @@
       "glob": "paises-autores.tsv.gz"
     },
     {
+      "glob": "continentes.tsv"
+    },
+    {
       "glob": "META-INF/maven/org.xerial/sqlite-jdbc/pom.properties"
     },
     {

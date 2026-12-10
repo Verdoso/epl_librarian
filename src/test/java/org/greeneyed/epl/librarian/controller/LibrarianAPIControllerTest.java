@@ -395,4 +395,26 @@ class LibrarianAPIControllerTest {
         .isInstanceOf(ResponseStatusException.class);
     verifyNoInteractions(bibliotecaService);
   }
+
+  @Test
+  void paginaContinentes_catalogoYCalibre_delegaEnElServicio() {
+    Pagina<Pais> catalogo = new Pagina<>();
+    Pagina<Pais> propios = new Pagina<>();
+    when(bibliotecaService.getContinentes(20, false)).thenReturn(catalogo);
+    when(bibliotecaService.getContinentes(20, true)).thenReturn(propios);
+
+    assertThat(controller.paginaContinentes(20)
+        .getBody()).as("Continentes del catálogo")
+        .isSameAs(catalogo);
+    assertThat(controller.paginaContinentesPropios(20)
+        .getBody()).as("Continentes de los libros en Calibre")
+        .isSameAs(propios);
+  }
+
+  @Test
+  void paginaContinentes_tamanoCero_lanzaPeticionIncorrecta() {
+    assertThatThrownBy(() -> controller.paginaContinentesPropios(0)).as("Tamaño cero")
+        .isInstanceOf(ResponseStatusException.class);
+    verifyNoInteractions(bibliotecaService);
+  }
 }

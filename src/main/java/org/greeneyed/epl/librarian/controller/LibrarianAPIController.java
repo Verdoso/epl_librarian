@@ -320,6 +320,32 @@ public class LibrarianAPIController {
     return ResponseEntity.ok(bibliotecaService.getPaises(porPagina, true));
   }
 
+  /**
+   * Devuelve los continentes con más libros de la biblioteca, según el país de
+   * sus autores.
+   *
+   * @param porPagina número máximo de continentes
+   * @return continentes ordenados de más a menos libros
+   */
+  @GetMapping(value = "/continentes")
+  public ResponseEntity<Pagina<Pais>> paginaContinentes(@RequestParam(name = "por_pagina", defaultValue = "10") int porPagina) {
+    validaPaginacion(1, porPagina);
+    return ResponseEntity.ok(bibliotecaService.getContinentes(porPagina, false));
+  }
+
+  /**
+   * Devuelve los continentes con más libros de la biblioteca que están en
+   * Calibre, según el país de sus autores.
+   *
+   * @param porPagina número máximo de continentes
+   * @return continentes ordenados de más a menos libros
+   */
+  @GetMapping(value = "/top_continentes_propios")
+  public ResponseEntity<Pagina<Pais>> paginaContinentesPropios(@RequestParam(name = "por_pagina", defaultValue = "10") int porPagina) {
+    validaPaginacion(1, porPagina);
+    return ResponseEntity.ok(bibliotecaService.getContinentes(porPagina, true));
+  }
+
   @GetMapping(value = "/generos")
   public ResponseEntity<Pagina<Genero>> paginaGeneros(@RequestParam(name = "numero_pagina", defaultValue = DEFAULT_PAGINA) int numeroPagina,
       @RequestParam(name = "por_pagina", defaultValue = "10") int porPagina,

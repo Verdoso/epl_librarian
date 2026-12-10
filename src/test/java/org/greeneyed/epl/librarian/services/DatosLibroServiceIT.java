@@ -108,7 +108,7 @@ class DatosLibroServiceIT {
     otraInstancia.guardar(UUID_2, null, new DatosLibro(5, null));
 
     assertThat(versionesEsquema()).as("Cada migración se aplica una sola vez")
-        .containsExactly(1, 2);
+        .containsExactly(1, 2, 3);
     assertThat(otraInstancia.obtener(List.of(UUID_1, UUID_2))).as("Los datos persisten entre instancias")
         .hasSize(2);
   }

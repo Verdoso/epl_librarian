@@ -1086,4 +1086,39 @@ class BibliotecaServiceTest {
     assertThat(bibliotecaService.existeAutor("merce rodoreda")).as("El nombre ha de ser exacto")
         .isFalse();
   }
+
+  @Test
+  void getContinentes_catalogo_cuentaCadaLibroUnaVezPorContinente() {
+    cargaBiblioteca();
+    asignaPaisesDePrueba();
+    bibliotecaService.asignaContinentesPaises(
+        Map.of("Estados Unidos", List.of("América del Norte"), "Reino Unido", List.of("Europa"), "España", List.of("Europa")));
+
+    Pagina<Pais> continentes = bibliotecaService.getContinentes(10, false);
+
+    assertThat(continentes.getResults()).as("Good Omens cuenta una vez en cada continente de sus autores")
+        .containsExactly(new Pais("América del Norte", 3), new Pais("Europa", 2));
+  }
+
+  @Test
+  void getContinentes_paisSinContinente_noCuentaSusLibros() {
+    cargaBiblioteca();
+    asignaPaisesDePrueba();
+    bibliotecaService.asignaContinentesPaises(Map.of("España", List.of("Europa")));
+
+    assertThat(bibliotecaService.getContinentes(10, false)
+        .getResults()).as("Solo cuentan los países con continente conocido")
+        .containsExactly(new Pais("Europa", 1));
+  }
+
+  @Test
+  void getContinentes_soloEnCalibre_cuentaSoloLosLibrosDeCalibre() {
+    cargaBibliotecaConCalibre(Set.of(3));
+    asignaPaisesDePrueba();
+    bibliotecaService.asignaContinentesPaises(Map.of("Estados Unidos", List.of("América del Norte"), "Reino Unido", List.of("Europa")));
+
+    assertThat(bibliotecaService.getContinentes(10, true)
+        .getResults()).as("Solo cuenta Good Omens, que está en Calibre")
+        .containsExactly(new Pais("América del Norte", 1), new Pais("Europa", 1));
+  }
 }

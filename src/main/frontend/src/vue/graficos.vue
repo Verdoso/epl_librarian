@@ -14,6 +14,9 @@
         <b-tab-item value="paises" label="Países" icon="globe" icon-pack="fa">
           <grafico-circular chart-id="paises-chart" url-catalogo="/librarian/paises" url-calibre="/librarian/top_paises_propios" />
         </b-tab-item>
+        <b-tab-item value="continentes" label="Continentes" icon="map" icon-pack="fa">
+          <grafico-circular chart-id="continentes-chart" url-catalogo="/librarian/continentes" url-calibre="/librarian/top_continentes_propios" />
+        </b-tab-item>
     </b-tabs>    
   </section>
 </template>

@@ -3,6 +3,7 @@ package org.greeneyed.epl.librarian.services;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -24,6 +25,7 @@ import org.apache.hc.core5.http.HttpStatus;
 import org.apache.hc.core5.http.io.entity.EntityUtils;
 import org.apache.hc.core5.http.message.BasicNameValuePair;
 import org.greeneyed.epl.librarian.model.EstadoPaisAutor;
+import org.greeneyed.epl.librarian.model.Pais;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -43,6 +45,9 @@ import tools.jackson.databind.json.JsonMapper;
  * es el de nacionalidad (P27) o, si no tiene, el del lugar de nacimiento (P19,
  * P17). Entre varias personas con el mismo nombre se elige la que tiene muchos
  * más artículos en las distintas Wikipedias que las demás.
+ * <p>
+ * También busca el continente (P30) de los países de los autores ya
+ * encontrados.
  */
 @Component
 @RequiredArgsConstructor(onConstructor = @__({ @Autowired }))
@@ -58,7 +63,6 @@ public class ConsultaWikidata {
   private static final Duration ESPERA_POR_DEFECTO = Duration.ofSeconds(60);
   private static final List<String> IDIOMAS = List.of("es", "mul", "en");
   private static final Pattern ID_WIKIDATA = Pattern.compile("^Q\\d+$");
-  private static final String SEPARADOR_PAISES = ", ";
 
   /**
    * Veces que el candidato con más artículos en Wikipedia debe superar al
@@ -84,11 +88,37 @@ public class ConsultaWikidata {
                wdt:P31 wd:Q5 .
         BIND(EXISTS { ?autor wdt:P106 ?ocupacion . VALUES ?ocupacion { %s } } AS ?escritor)
         OPTIONAL { ?autor wikibase:sitelinks ?enlaces . }
-        OPTIONAL { ?autor wdt:P27 ?nacionalidad . }
+        OPTIONAL { ?autor wdt:P27 ?nacionalidad . FILTER(?nacionalidad != wd:%s) }
         OPTIONAL { ?autor wdt:P19/wdt:P17 ?paisNacimiento . }
         SERVICE wikibase:label { bd:serviceParam wikibase:language "es,mul,en". }
       }
       """;
+
+  /** Apátrida: Wikidata lo usa como nacionalidad, pero no es un país. */
+  private static final String APATRIDA = "Q223050";
+
+  /**
+   * Continentes de los países de los autores: los del propio país (P30) o, si no
+   * tiene, los del país de su capital (P36, P17, P30), que suele ser el caso de
+   * los estados históricos.
+   */
+  private static final String CONSULTA_CONTINENTES = """
+      SELECT ?paisLabel ?directo ?continente ?continenteLabel WHERE {
+        VALUES ?autor { %s }
+        { ?autor wdt:P27 ?pais . FILTER(?pais != wd:%s) } UNION { ?autor wdt:P19/wdt:P17 ?pais . }
+        { ?pais wdt:P30 ?continente . BIND(true AS ?directo) }
+        UNION { ?pais wdt:P36/wdt:P17/wdt:P30 ?continente . BIND(false AS ?directo) }
+        SERVICE wikibase:label { bd:serviceParam wikibase:language "es,mul,en". }
+      }
+      """;
+
+  /**
+   * Continentes de Wikidata que se reparten entre los habituales: Eurasia y
+   * Eurafrasia, en sus continentes; Oceanía insular, en Oceanía, y América
+   * Central, en América del Norte, como hace Wikidata con México.
+   */
+  private static final Map<String, List<String>> EQUIVALENCIAS_CONTINENTES = Map.of("Eurasia", List.of("Asia", "Europa"), "Eurafrasia",
+      List.of("África", "Asia", "Europa"), "Oceanía insular", List.of("Oceanía"), "América Central", List.of("América del Norte"));
 
   /**
    * País encontrado para un nombre.
@@ -147,13 +177,40 @@ public class ConsultaWikidata {
     if (nombres.isEmpty()) {
       return Map.of();
     }
+    return interpreta(consulta(construyeConsulta(nombres)), nombres);
+  }
+
+  /**
+   * Busca en Wikidata los continentes de los países de los autores indicados.
+   *
+   * @param idsAutores identificadores de Wikidata de los autores; se ignoran los
+   *                   que no tienen el formato de un identificador
+   * @return continentes de cada país de esos autores, por el nombre del país tal
+   *         como aparece en el país de los autores; los países sin continente no
+   *         se incluyen
+   * @throws LimiteExcedido si Wikidata pide esperar antes de volver a consultar
+   * @throws IOException    si la consulta falla o la respuesta no es válida
+   */
+  public Map<String, SortedSet<String>> buscaContinentes(Collection<String> idsAutores) throws IOException {
+    String valores = idsAutores.stream()
+        .filter(id -> id != null && ID_WIKIDATA.matcher(id)
+            .matches())
+        .distinct()
+        .map(id -> "wd:" + id)
+        .collect(Collectors.joining(" "));
+    if (valores.isEmpty()) {
+      return Map.of();
+    }
+    return interpretaContinentes(consulta(CONSULTA_CONTINENTES.formatted(valores, APATRIDA)));
+  }
+
+  private static String consulta(String sparql) throws IOException {
     HttpPost peticion = new HttpPost(URL_SPARQL);
     peticion.setHeader(HttpHeaders.ACCEPT, TIPO_RESPUESTA);
     peticion.setHeader(HttpHeaders.USER_AGENT, AGENTE_USUARIO);
-    peticion.setEntity(new UrlEncodedFormEntity(List.of(new BasicNameValuePair("query", construyeConsulta(nombres))), StandardCharsets.UTF_8));
+    peticion.setEntity(new UrlEncodedFormEntity(List.of(new BasicNameValuePair("query", sparql)), StandardCharsets.UTF_8));
     try (CloseableHttpClient cliente = ClientesHttp.conTiempoMaximo(TIEMPO_MAXIMO_HTTP)) {
-      String respuesta = cliente.execute(peticion, ConsultaWikidata::leeRespuesta);
-      return interpreta(respuesta, nombres);
+      return cliente.execute(peticion, ConsultaWikidata::leeRespuesta);
     }
   }
 
@@ -204,7 +261,7 @@ public class ConsultaWikidata {
         .flatMap(nombre -> IDIOMAS.stream()
             .map(idioma -> literal(nombre) + "@" + idioma))
         .collect(Collectors.joining(" "));
-    return CONSULTA.formatted(valores, OCUPACIONES_ESCRITOR);
+    return CONSULTA.formatted(valores, OCUPACIONES_ESCRITOR, APATRIDA);
   }
 
   /**
@@ -246,19 +303,50 @@ public class ConsultaWikidata {
   Map<String, ResultadoPais> interpreta(String json,
       Collection<String> nombres) throws IOException {
     Map<String, Map<String, Candidato>> candidatosPorNombre = new HashMap<>();
-    try {
-      for (JsonNode fila : jsonMapper.readTree(json)
-          .path("results")
-          .path("bindings")) {
-        anadeFila(candidatosPorNombre, fila);
-      }
-    } catch (JacksonException e) {
-      throw new IOException("Respuesta de Wikidata con formato incorrecto", e);
+    for (JsonNode fila : filas(json)) {
+      anadeFila(candidatosPorNombre, fila);
     }
     Map<String, ResultadoPais> resultados = new LinkedHashMap<>();
     nombres.forEach(nombre -> resultados.put(nombre, resuelve(candidatosPorNombre.getOrDefault(nombre, Map.of())
         .values())));
     return resultados;
+  }
+
+  /**
+   * Interpreta la respuesta JSON de la consulta de continentes: para cada país,
+   * los continentes del propio país o, si no tiene, los del país de su capital.
+   *
+   * @param json respuesta de Wikidata en formato SPARQL JSON
+   * @return continentes de cada país, ya repartidos entre los habituales
+   * @throws IOException si la respuesta no es un JSON válido
+   */
+  Map<String, SortedSet<String>> interpretaContinentes(String json) throws IOException {
+    Map<String, SortedSet<String>> directos = new HashMap<>();
+    Map<String, SortedSet<String>> porCapital = new HashMap<>();
+    for (JsonNode fila : filas(json)) {
+      String pais = limpiaPais(valor(fila, "paisLabel"));
+      String continente = limpiaPais(valor(fila, "continenteLabel"));
+      if (pais != null && continente != null) {
+        (Boolean.parseBoolean(valor(fila, "directo")) ? directos : porCapital).computeIfAbsent(pais, clave -> new TreeSet<>())
+            .addAll(EQUIVALENCIAS_CONTINENTES.getOrDefault(continente, List.of(continente)));
+      }
+    }
+    Map<String, SortedSet<String>> continentes = new HashMap<>(porCapital);
+    continentes.putAll(directos);
+    return continentes;
+  }
+
+  private List<JsonNode> filas(String json) throws IOException {
+    try {
+      List<JsonNode> filas = new ArrayList<>();
+      jsonMapper.readTree(json)
+          .path("results")
+          .path("bindings")
+          .forEach(filas::add);
+      return filas;
+    } catch (JacksonException e) {
+      throw new IOException("Respuesta de Wikidata con formato incorrecto", e);
+    }
   }
 
   private static void anadeFila(Map<String, Map<String, Candidato>> candidatosPorNombre,
@@ -279,11 +367,30 @@ public class ConsultaWikidata {
 
   private static void anadePais(SortedSet<String> paises,
       String etiqueta) {
-    // Sin etiqueta en ningún idioma, Wikidata devuelve el identificador
-    if (!etiqueta.isBlank() && !ID_WIKIDATA.matcher(etiqueta)
-        .matches()) {
-      paises.add(etiqueta.strip());
+    String pais = limpiaPais(etiqueta);
+    if (pais != null) {
+      paises.add(pais);
     }
+  }
+
+  /**
+   * Limpia la etiqueta de un país o un continente. Quita las comas, que separan
+   * los países de un autor (Reino de los Serbios, Croatas y Eslovenos), y
+   * descarta lo que no es una etiqueta: el identificador, que Wikidata devuelve
+   * si no hay etiqueta en ningún idioma, o la URL de un valor desconocido.
+   *
+   * @param etiqueta etiqueta de Wikidata
+   * @return etiqueta limpia, o nula si no es una etiqueta
+   */
+  static String limpiaPais(String etiqueta) {
+    String limpia = etiqueta.replace(",", "")
+        .replaceAll("\\s+", " ")
+        .strip();
+    if (limpia.isEmpty() || limpia.startsWith("http") || ID_WIKIDATA.matcher(limpia)
+        .matches()) {
+      return null;
+    }
+    return limpia;
   }
 
   private static String valor(JsonNode fila,
@@ -326,7 +433,7 @@ public class ConsultaWikidata {
     }
     SortedSet<String> paises = candidato.paises();
     return paises.isEmpty() ? new ResultadoPais(candidato.id(), null, EstadoPaisAutor.NO_ENCONTRADO)
-        : new ResultadoPais(candidato.id(), String.join(SEPARADOR_PAISES, paises), EstadoPaisAutor.ENCONTRADO);
+        : new ResultadoPais(candidato.id(), String.join(Pais.SEPARADOR, paises), EstadoPaisAutor.ENCONTRADO);
   }
 
   /**

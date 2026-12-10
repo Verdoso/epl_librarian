@@ -1,6 +1,7 @@
 package org.greeneyed.epl.librarian.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
@@ -8,6 +9,7 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
@@ -56,6 +58,9 @@ class PaisAutorServiceTest {
   @Mock
   private SemillaPaisesAutores semilla;
 
+  @Mock
+  private ContinentesService continentesService;
+
   private PaisAutorService servicio;
 
   @BeforeEach
@@ -64,7 +69,7 @@ class PaisAutorServiceTest {
   }
 
   private PaisAutorService creaServicio(boolean busquedaHabilitada) {
-    PaisAutorService nuevo = new PaisAutorService(bibliotecaService, repositorio, consultaWikidata, semilla, busquedaHabilitada);
+    PaisAutorService nuevo = new PaisAutorService(bibliotecaService, repositorio, consultaWikidata, semilla, continentesService, busquedaHabilitada);
     nuevo.pausaEntreLotes = Duration.ZERO;
     return nuevo;
   }
@@ -191,7 +196,48 @@ class PaisAutorServiceTest {
     deshabilitado.alRecopilarAutores(new AutoresRecopiladosEvent());
 
     verify(bibliotecaService).asignaPaisesAutores(Map.of("Mercè Rodoreda", "España"));
+    verify(continentesService).asignaConocidos();
     verify(consultaWikidata, never()).buscaPaises(anyCollection());
+  }
+
+  @Test
+  void buscaPendientes_sinAutoresPendientes_buscaLosContinentesDeLaListaYLosGuardados() throws Exception {
+    PaisAutor deSemilla = guardado("Isaac Asimov", "Estados Unidos", EstadoPaisAutor.ENCONTRADO, AHORA);
+    PaisAutor deSemillaCorregido = guardado("Mercè Rodoreda", "España", EstadoPaisAutor.ENCONTRADO, AHORA);
+    PaisAutor manual = guardado("Mercè Rodoreda", "Cataluña", EstadoPaisAutor.MANUAL, AHORA);
+    when(bibliotecaService.nombresAutoresPorPrioridad()).thenReturn(List.of("Isaac Asimov", "Mercè Rodoreda"));
+    when(semilla.entradas()).thenReturn(Map.of("Isaac Asimov", deSemilla, "Mercè Rodoreda", deSemillaCorregido));
+    when(repositorio.leeTodos()).thenReturn(Map.of("Mercè Rodoreda", manual));
+
+    servicio.buscaPendientes();
+
+    ArgumentCaptor<Collection<PaisAutor>> paises = ArgumentCaptor.forClass(Collection.class);
+    verify(continentesService).buscaPendientes(paises.capture());
+    assertThat(paises.getValue()).as("Los de la lista inicial y los guardados, con prioridad de los guardados")
+        .containsExactlyInAnyOrder(deSemilla, manual);
+    verify(consultaWikidata, never()).buscaPaises(anyCollection());
+  }
+
+  @Test
+  void buscaPendientes_errorBuscandoAutores_noBuscaContinentes() throws Exception {
+    when(bibliotecaService.nombresAutoresPorPrioridad()).thenReturn(List.of("Isaac Asimov"));
+    when(repositorio.leeTodos()).thenReturn(Map.of());
+    when(consultaWikidata.buscaPaises(anyCollection())).thenThrow(new IOException("Wikidata no responde"));
+
+    servicio.buscaPendientes();
+
+    verify(continentesService, never()).buscaPendientes(anyCollection());
+  }
+
+  @Test
+  void buscaPendientes_errorBuscandoContinentes_noLanzaExcepcion() throws Exception {
+    when(bibliotecaService.nombresAutoresPorPrioridad()).thenReturn(List.of());
+    when(repositorio.leeTodos()).thenReturn(Map.of());
+    doThrow(new IOException("Wikidata no responde")).when(continentesService)
+        .buscaPendientes(anyCollection());
+
+    assertThatCode(() -> servicio.buscaPendientes()).as("El error se registra y no se propaga")
+        .doesNotThrowAnyException();
   }
 
   @Test

@@ -45,7 +45,7 @@ public class PaisesAutoresRepositorio {
   private static final String BORRA = "DELETE FROM pais_autor WHERE nombre = ?";
 
   /**
-   * Error al guardar el país de los autores.
+   * Error al guardar el país de los autores o los continentes de los países.
    */
   public static class ErrorPaisesAutores extends RuntimeException {
     private static final long serialVersionUID = 1L;
