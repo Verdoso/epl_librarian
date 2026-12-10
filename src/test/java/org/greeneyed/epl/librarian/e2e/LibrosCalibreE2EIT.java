@@ -163,6 +163,24 @@ class LibrosCalibreE2EIT extends BaseE2E {
     esperaUrl(urls, "filtro_genero=Fantas%C3%ADa");
   }
 
+  @Test
+  void filtro_borrarConIcono_vaciaFiltroYPideLosLibrosSinFiltrar() {
+    modificaSumario(Map.of("integracionCalibreHabilitada", true));
+    List<String> urls = simulaLibrosCalibre();
+    SeccionLibrosCalibre calibre = abreCalibre();
+    calibre.filtraPorIdiomaDe("Libro propio");
+    assertThat(calibre.filtroIdioma()).hasValue("Español");
+    esperaUrl(urls, "filtro_idioma=Espa%C3%B1ol");
+    int peticionesPrevias = urls.size();
+
+    calibre.borraFiltro(calibre.filtroIdioma());
+
+    assertThat(calibre.filtroIdioma()).hasValue("");
+    pagina().waitForCondition(() -> urls.stream()
+        .skip(peticionesPrevias)
+        .anyMatch(url -> url.contains("filtro_idioma=&")), new Page.WaitForConditionOptions().setTimeout(5_000));
+  }
+
   private SeccionLibrosCalibre abreCalibre() {
     PaginaPrincipal principal = abreAplicacion();
     principal.irA(Seccion.CALIBRE);

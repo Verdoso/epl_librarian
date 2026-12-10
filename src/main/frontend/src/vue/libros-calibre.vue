@@ -37,16 +37,47 @@
       @sort="onSort"
       striped
     >
-      <b-table-column field="POR_TITULO" label="Titulo" searchable sortable width="25%" v-slot="props">
-        {{ props.row.titulo }}
+      <b-table-column field="POR_TITULO" label="Titulo" searchable sortable width="25%">
+        <template #searchable="props">
+          <b-input
+            v-model="props.filters[props.column.field]"
+            placeholder="titulo..."
+            icon-right="close-circle"
+            icon-right-clickable
+            @icon-right-click="limpiaFiltro(props)"
+          />
+        </template>
+        <template v-slot="props">
+          {{ props.row.titulo }}
+        </template>
       </b-table-column>
 
-      <b-table-column field="POR_COLECCION" label="Coleccion" searchable sortable width="20%" v-slot="props">
-        <boton-filtro :valor="props.row.coleccion" descripcion="la colección" @filtrar="filtraPor('POR_COLECCION', $event)"></boton-filtro>
-        {{ props.row.coleccionCompleta }}
+      <b-table-column field="POR_COLECCION" label="Coleccion" searchable sortable width="20%">
+        <template #searchable="props">
+          <b-input
+            v-model="props.filters[props.column.field]"
+            placeholder="colección..."
+            icon-right="close-circle"
+            icon-right-clickable
+            @icon-right-click="limpiaFiltro(props)"
+          />
+        </template>
+        <template v-slot="props">
+          <boton-filtro :valor="props.row.coleccion" descripcion="la colección" @filtrar="filtraPor('POR_COLECCION', $event)"></boton-filtro>
+          {{ props.row.coleccionCompleta }}
+        </template>
       </b-table-column>
 
       <b-table-column field="POR_AUTOR" label="Autor" searchable sortable width="25%">
+        <template #searchable="props">
+          <b-input
+            v-model="props.filters[props.column.field]"
+            placeholder="autor..."
+            icon-right="close-circle"
+            icon-right-clickable
+            @icon-right-click="limpiaFiltro(props)"
+          />
+        </template>
         <template v-slot:header="{ column }">
           {{ column.label }}
           <br/>
@@ -61,6 +92,15 @@
       </b-table-column>
 
       <b-table-column field="POR_IDIOMA" label="Idioma" searchable sortable width="15%">
+        <template #searchable="props">
+          <b-input
+            v-model="props.filters[props.column.field]"
+            placeholder="idioma..."
+            icon-right="close-circle"
+            icon-right-clickable
+            @icon-right-click="limpiaFiltro(props)"
+          />
+        </template>
         <template v-slot:header="{ column }">
           {{ column.label }}
           <br/>
@@ -75,6 +115,15 @@
       </b-table-column>
 
       <b-table-column field="POR_GENERO" label="Géneros" searchable width="15%">
+        <template #searchable="props">
+          <b-input
+            v-model="props.filters[props.column.field]"
+            placeholder="genero..."
+            icon-right="close-circle"
+            icon-right-clickable
+            @icon-right-click="limpiaFiltro(props)"
+          />
+        </template>
         <template v-slot:header="{ column }">
           {{ column.label }}
           <br/>
