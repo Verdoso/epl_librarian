@@ -12,4 +12,4 @@ src/main/frontend/node/
 /.apt_generated/
 /.apt_generated_tests/
 /*.log
-.vscode/settings.json
+.vscode/
