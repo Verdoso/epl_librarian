@@ -485,9 +485,6 @@ export default {
       this.filters = filters;
       this.loadAsyncData();
     },
-    limpiaFiltro(props) {
-      props.filters[props.column.field] = '';
-    },
     fechaBaseHoy() {
       this.fechaBase = new Date();
       this.guardarFechaBase();

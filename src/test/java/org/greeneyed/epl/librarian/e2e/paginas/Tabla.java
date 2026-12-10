@@ -128,6 +128,17 @@ public class Tabla {
   }
 
   /**
+   * Borra un campo de filtro con el icono de su derecha.
+   *
+   * @param campo campo de filtro de la tabla
+   */
+  public void borraFiltro(Locator campo) {
+    campo.locator("xpath=..")
+        .locator(".icon.is-right")
+        .click();
+  }
+
+  /**
    * Devuelve la fila de filtros de la cabecera de la tabla.
    *
    * @return localizador de la fila

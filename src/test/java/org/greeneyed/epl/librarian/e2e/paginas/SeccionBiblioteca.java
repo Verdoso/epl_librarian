@@ -82,9 +82,7 @@ public class SeccionBiblioteca {
    * @param columna columna filtrable
    */
   public void borraFiltro(ColumnaLibros columna) {
-    filtro(columna).locator("xpath=..")
-        .locator(".icon.is-right")
-        .click();
+    tabla.borraFiltro(filtro(columna));
   }
 
   /**

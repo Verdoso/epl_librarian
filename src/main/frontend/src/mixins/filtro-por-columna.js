@@ -22,6 +22,10 @@ export default {
     this.aplicaPeticionFiltro();
   },
   methods: {
+    // Vacía la caja de búsqueda de la columna; la tabla avisa del cambio de filtros
+    limpiaFiltro(props) {
+      props.filters[props.column.field] = "";
+    },
     aplicaPeticionFiltro() {
       const peticion = this.peticionfiltro;
       if (!peticion || peticion.seccion !== this.$options.name || peticion.momento === this.momentoUltimaPeticion) {

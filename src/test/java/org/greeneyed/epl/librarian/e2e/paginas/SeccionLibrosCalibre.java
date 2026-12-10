@@ -205,6 +205,15 @@ public class SeccionLibrosCalibre {
   }
 
   /**
+   * Borra un campo de filtro con el icono de su derecha.
+   *
+   * @param campo campo de filtro de la tabla, p. ej. {@link #filtroIdioma()}
+   */
+  public void borraFiltro(Locator campo) {
+    tabla.borraFiltro(campo);
+  }
+
+  /**
    * Filtra la tabla por el idioma de un libro con el botón de su celda.
    *
    * @param titulo título del libro
