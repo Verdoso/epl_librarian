@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.SortedSet;
 import java.util.TreeSet;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -39,12 +40,17 @@ import tools.jackson.databind.json.JsonMapper;
  * Busca el país de los autores en Wikidata a partir de su nombre, con una sola
  * consulta SPARQL para cada lote de nombres.
  * <p>
- * Un nombre se asocia a las personas (P31 = Q5) cuya etiqueta en castellano, en
- * el valor por defecto o en inglés coincide exactamente con él. Si alguna de
- * ellas es escritora (P106), solo se tienen en cuenta las escritoras. El país
- * es el de nacionalidad (P27) o, si no tiene, el del lugar de nacimiento (P19,
- * P17). Entre varias personas con el mismo nombre se elige la que tiene muchos
- * más artículos en las distintas Wikipedias que las demás.
+ * Un nombre se asocia a las personas (P31 = Q5) cuya etiqueta o alias, en
+ * castellano, en el valor por defecto o en otros idiomas habituales del
+ * catálogo, coincide exactamente con él. Se busca el nombre tal cual, el nombre
+ * normalizado y, si no aparece, sin el segundo apellido
+ * ({@link VariantesNombre}). Las personas cuya etiqueta en castellano, el valor
+ * por defecto o inglés coincide con el nombre tienen preferencia: los alias y
+ * los otros idiomas solo cuentan si no hay ninguna. Si alguna de las personas
+ * es escritora (P106), solo se tienen en cuenta las escritoras. El país es el
+ * de nacionalidad (P27) o, si no tiene, el del lugar de nacimiento (P19, P17).
+ * Entre varias personas con el mismo nombre se elige la que tiene muchos más
+ * artículos en las distintas Wikipedias que las demás.
  * <p>
  * También busca el continente (P30) de los países de los autores ya
  * encontrados.
@@ -61,7 +67,11 @@ public class ConsultaWikidata {
   private static final String TIPO_RESPUESTA = "application/sparql-results+json";
   private static final Duration TIEMPO_MAXIMO_HTTP = Duration.ofSeconds(60);
   private static final Duration ESPERA_POR_DEFECTO = Duration.ofSeconds(60);
-  private static final List<String> IDIOMAS = List.of("es", "mul", "en");
+  /** Idiomas de las etiquetas que identifican mejor a un autor. */
+  private static final List<String> IDIOMAS_PRINCIPALES = List.of("es", "mul", "en");
+
+  /** Idiomas en los que se buscan las etiquetas y los alias. */
+  private static final List<String> IDIOMAS = List.of("es", "mul", "en", "fr", "de", "it", "pt", "ca", "gl", "eu", "nl", "pl", "sv");
   private static final Pattern ID_WIKIDATA = Pattern.compile("^Q\\d+$");
 
   /**
@@ -78,15 +88,30 @@ public class ConsultaWikidata {
    * infantil, escritor de ciencia ficción, dramaturgo, guionista, periodista,
    * ensayista, traductor, historiador, filósofo, cuentista y editor.
    */
-  private static final String OCUPACIONES_ESCRITOR = "wd:Q36180 wd:Q482980 wd:Q6625963 wd:Q49757 wd:Q4853732 wd:Q18844224 wd:Q214917 "
-      + "wd:Q28389 wd:Q1930187 wd:Q11774202 wd:Q333634 wd:Q201788 wd:Q4964182 wd:Q15949613 wd:Q1607826";
+  private static final String OCUPACIONES_ESCRITOR = "wd:Q36180, wd:Q482980, wd:Q6625963, wd:Q49757, wd:Q4853732, wd:Q18844224, wd:Q214917, "
+      + "wd:Q28389, wd:Q1930187, wd:Q11774202, wd:Q333634, wd:Q201788, wd:Q4964182, wd:Q15949613, wd:Q1607826";
 
+  /**
+   * Consulta del país de los autores. Se ejecuta en el orden escrito, empezando
+   * por los nombres: con muchos nombres, el optimizador de Wikidata empieza por
+   * todas las personas y la consulta no acaba a tiempo. Las coincidencias se
+   * agrupan por persona y nombre, para no repetir el resto de la consulta en cada
+   * idioma; {@code ?principal} vale 1 si alguna es con la etiqueta en un idioma
+   * principal. Sin optimizador, {@code EXISTS} no filtra bien las ocupaciones,
+   * por lo que se usa un {@code OPTIONAL}.
+   */
   private static final String CONSULTA = """
-      SELECT ?nombre ?autor ?escritor ?enlaces ?nacionalidadLabel ?paisNacimientoLabel WHERE {
-        VALUES ?nombre { %s }
-        ?autor rdfs:label ?nombre ;
-               wdt:P31 wd:Q5 .
-        BIND(EXISTS { ?autor wdt:P106 ?ocupacion . VALUES ?ocupacion { %s } } AS ?escritor)
+      SELECT ?nombre ?autor ?principal ?escritor ?enlaces ?nacionalidadLabel ?paisNacimientoLabel WHERE {
+        hint:Query hint:optimizer "None" .
+        { SELECT ?nombre ?autor (MAX(?esPrincipal) AS ?principal) WHERE {
+            VALUES ?etiqueta { %s }
+            { ?autor rdfs:label ?etiqueta . BIND(IF(LANG(?etiqueta) IN (%s), 1, 0) AS ?esPrincipal) }
+            UNION { ?autor skos:altLabel ?etiqueta . BIND(0 AS ?esPrincipal) }
+            BIND(STR(?etiqueta) AS ?nombre)
+          } GROUP BY ?nombre ?autor }
+        ?autor wdt:P31 wd:Q5 .
+        OPTIONAL { ?autor wdt:P106 ?ocupacion . FILTER(?ocupacion IN (%s)) }
+        BIND(BOUND(?ocupacion) AS ?escritor)
         OPTIONAL { ?autor wikibase:sitelinks ?enlaces . }
         OPTIONAL { ?autor wdt:P27 ?nacionalidad . FILTER(?nacionalidad != wd:%s) }
         OPTIONAL { ?autor wdt:P19/wdt:P17 ?paisNacimiento . }
@@ -147,15 +172,20 @@ public class ConsultaWikidata {
     }
   }
 
-  /** Persona de Wikidata cuya etiqueta coincide con un nombre. */
-  private record Candidato(String id, boolean escritor, int enlaces, SortedSet<String> nacionalidades, SortedSet<String> paisesNacimiento) {
+  /**
+   * Persona de Wikidata cuya etiqueta o alias coincide con un nombre; es
+   * principal si coincide con la etiqueta en uno de los idiomas principales.
+   */
+  private record Candidato(String id, boolean principal, boolean escritor, int enlaces, SortedSet<String> nacionalidades,
+      SortedSet<String> paisesNacimiento) {
     Candidato(String id) {
-      this(id, false, 0, new TreeSet<>(), new TreeSet<>());
+      this(id, false, false, 0, new TreeSet<>(), new TreeSet<>());
     }
 
-    Candidato combina(boolean esEscritor,
+    Candidato combina(boolean esPrincipal,
+        boolean esEscritor,
         int enlacesFila) {
-      return new Candidato(id, escritor || esEscritor, Math.max(enlaces, enlacesFila), nacionalidades, paisesNacimiento);
+      return new Candidato(id, principal || esPrincipal, escritor || esEscritor, Math.max(enlaces, enlacesFila), nacionalidades, paisesNacimiento);
     }
 
     SortedSet<String> paises() {
@@ -249,19 +279,25 @@ public class ConsultaWikidata {
   }
 
   /**
-   * Construye la consulta SPARQL que busca a la vez todos los nombres, en cada
-   * uno de los idiomas de las etiquetas.
+   * Construye la consulta SPARQL que busca a la vez todas las variantes de todos
+   * los nombres, en cada uno de los idiomas de las etiquetas.
    *
    * @param nombres nombres de los autores
    * @return consulta SPARQL
    */
   static String construyeConsulta(Collection<String> nombres) {
     String valores = nombres.stream()
+        .flatMap(nombre -> VariantesNombre.de(nombre)
+            .stream()
+            .map(VariantesNombre.Variante::texto))
         .distinct()
         .flatMap(nombre -> IDIOMAS.stream()
             .map(idioma -> literal(nombre) + "@" + idioma))
         .collect(Collectors.joining(" "));
-    return CONSULTA.formatted(valores, OCUPACIONES_ESCRITOR, APATRIDA);
+    String principales = IDIOMAS_PRINCIPALES.stream()
+        .map(idioma -> "\"" + idioma + "\"")
+        .collect(Collectors.joining(", "));
+    return CONSULTA.formatted(valores, principales, OCUPACIONES_ESCRITOR, APATRIDA);
   }
 
   /**
@@ -293,7 +329,8 @@ public class ConsultaWikidata {
   }
 
   /**
-   * Interpreta la respuesta JSON de la consulta y decide el país de cada nombre.
+   * Interpreta la respuesta JSON de la consulta y decide el país de cada nombre
+   * con la primera de sus variantes que encuentra a alguien.
    *
    * @param json    respuesta de Wikidata en formato SPARQL JSON
    * @param nombres nombres buscados
@@ -307,9 +344,27 @@ public class ConsultaWikidata {
       anadeFila(candidatosPorNombre, fila);
     }
     Map<String, ResultadoPais> resultados = new LinkedHashMap<>();
-    nombres.forEach(nombre -> resultados.put(nombre, resuelve(candidatosPorNombre.getOrDefault(nombre, Map.of())
-        .values())));
+    nombres.forEach(nombre -> resultados.put(nombre, resuelveVariantes(VariantesNombre.de(nombre), candidatosPorNombre)));
     return resultados;
+  }
+
+  /**
+   * Decide el país con la primera variante del nombre que encuentra a alguien;
+   * una variante parcial solo cuenta si encuentra a escritores.
+   */
+  private static ResultadoPais resuelveVariantes(List<VariantesNombre.Variante> variantes,
+      Map<String, Map<String, Candidato>> candidatosPorNombre) {
+    for (VariantesNombre.Variante variante : variantes) {
+      List<Candidato> candidatos = candidatosPorNombre.getOrDefault(variante.texto(), Map.of())
+          .values()
+          .stream()
+          .filter(candidato -> !variante.parcial() || candidato.escritor())
+          .toList();
+      if (!candidatos.isEmpty()) {
+        return resuelve(candidatos);
+      }
+    }
+    return new ResultadoPais(null, null, EstadoPaisAutor.NO_ENCONTRADO);
   }
 
   /**
@@ -359,10 +414,18 @@ public class ConsultaWikidata {
     }
     Map<String, Candidato> candidatos = candidatosPorNombre.computeIfAbsent(nombre, clave -> new LinkedHashMap<>());
     Candidato candidato = candidatos.computeIfAbsent(id, Candidato::new)
-        .combina(Boolean.parseBoolean(valor(fila, "escritor")), enlacesDe(valor(fila, "enlaces")));
+        .combina(esPrincipal(fila), Boolean.parseBoolean(valor(fila, "escritor")), enlacesDe(valor(fila, "enlaces")));
     anadePais(candidato.nacionalidades(), valor(fila, "nacionalidadLabel"));
     anadePais(candidato.paisesNacimiento(), valor(fila, "paisNacimientoLabel"));
     candidatos.put(id, candidato);
+  }
+
+  /**
+   * Indica si la fila coincide con la etiqueta, no con un alias, en uno de los
+   * idiomas principales.
+   */
+  private static boolean esPrincipal(JsonNode fila) {
+    return "1".equals(valor(fila, "principal"));
   }
 
   private static void anadePais(SortedSet<String> paises,
@@ -415,15 +478,14 @@ public class ConsultaWikidata {
 
   /**
    * Decide el país de un nombre a partir de las personas que lo llevan: si alguna
-   * es escritora, solo cuentan las escritoras; con una sola, su país; con varias,
-   * la que tiene muchos más artículos que las demás o, si no la hay, el nombre es
-   * ambiguo.
+   * coincide con la etiqueta en un idioma principal, solo cuentan esas, y los
+   * alias y los otros idiomas solo se usan si no hay ninguna; entre ellas, si
+   * alguna es escritora, solo cuentan las escritoras; con una sola, su país; con
+   * varias, la que tiene muchos más artículos que las demás o, si no la hay, el
+   * nombre es ambiguo.
    */
   private static ResultadoPais resuelve(Collection<Candidato> candidatos) {
-    List<Candidato> escritores = candidatos.stream()
-        .filter(Candidato::escritor)
-        .toList();
-    List<Candidato> validos = escritores.isEmpty() ? List.copyOf(candidatos) : escritores;
+    List<Candidato> validos = preferidos(preferidos(List.copyOf(candidatos), Candidato::principal), Candidato::escritor);
     if (validos.isEmpty()) {
       return new ResultadoPais(null, null, EstadoPaisAutor.NO_ENCONTRADO);
     }
@@ -434,6 +496,14 @@ public class ConsultaWikidata {
     SortedSet<String> paises = candidato.paises();
     return paises.isEmpty() ? new ResultadoPais(candidato.id(), null, EstadoPaisAutor.NO_ENCONTRADO)
         : new ResultadoPais(candidato.id(), String.join(Pais.SEPARADOR, paises), EstadoPaisAutor.ENCONTRADO);
+  }
+
+  private static List<Candidato> preferidos(List<Candidato> candidatos,
+      Predicate<Candidato> preferencia) {
+    List<Candidato> preferidos = candidatos.stream()
+        .filter(preferencia)
+        .toList();
+    return preferidos.isEmpty() ? candidatos : preferidos;
   }
 
   /**

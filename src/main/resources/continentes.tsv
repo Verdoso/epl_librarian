@@ -2,6 +2,7 @@
 # vienen de Wikidata y están pendientes de revisar: al revisarlos, pasarlos a REVISADO.
 # pais	continentes	estado
 Afganistán	Asia	REVISADO
+Agyrion	Europa	REVISADO
 Albania	Europa	REVISADO
 Alemania	Europa	REVISADO
 Alemania Occidental	Europa	REVISADO
@@ -18,6 +19,7 @@ Apodaca	América del Norte	REVISADO
 Arabia Saudí	Asia	REVISADO
 Argelia	África	REVISADO
 Argentina	América del Sur	REVISADO
+Armenia	Asia	REVISADO
 Australia	Oceanía	REVISADO
 Austria	Europa	REVISADO
 Bahamas	América del Norte	REVISADO
@@ -42,6 +44,7 @@ Camboya	Asia	REVISADO
 Camerún	África	REVISADO
 Canadá	América del Norte	REVISADO
 Capitanía General de las Filipinas	Asia	REVISADO
+Castilla la Vieja	Europa	REVISADO
 Cataluña	Europa	REVISADO
 Catar	Asia	REVISADO
 Ceilán británica	Asia	REVISADO
@@ -52,8 +55,10 @@ China	Asia	REVISADO
 Chipre	Europa	REVISADO
 Cime	Asia	REVISADO
 Cisleitania	Europa	REVISADO
+Ciudad del Vaticano	Europa	REVISADO
 Ciudad libre de Dánzig	Europa	REVISADO
 Colombia	América del Sur	REVISADO
+Colonia de la Corona de Malta	Europa	REVISADO
 Comoras	África	REVISADO
 Condado de Barcelona	Europa	REVISADO
 Confederación Alemana del Norte	Europa	REVISADO
@@ -84,7 +89,9 @@ Egipto	África	REVISADO
 Egipto ptolemaico	África	REVISADO
 El Salvador	América del Norte	REVISADO
 Electorado de Brunswick-Luneburgo	Europa	REVISADO
+Electorado de Colonia	Europa	REVISADO
 Electorado de Sajonia	Europa	REVISADO
+Electorado del Palatinado	Europa	REVISADO
 Eritrea	África	REVISADO
 Escocia	Europa	REVISADO
 Eslovaquia	Europa	REVISADO
@@ -93,19 +100,24 @@ España	Europa	REVISADO
 España en el Festival de la Canción de Eurovisión 2010	Europa	REVISADO
 Estado Libre Irlandés	Europa	REVISADO
 Estado Qi	Asia	REVISADO
+Estado Song	Asia	REVISADO
 Estado Wu	Asia	REVISADO
 Estado de los Eslovenos Croatas y Serbios	Europa	REVISADO
+Estado del Gran Líbano	Asia	REVISADO
 Estados Confederados de América	América del Norte	REVISADO
 Estados Pontificios	Europa	REVISADO
 Estados Unidos	América del Norte	REVISADO
 Estonia	Europa	REVISADO
+Etiopía	África	REVISADO
 Federación de Nigeria	África	REVISADO
 Filipinas	Asia	REVISADO
 Finlandia	Europa	REVISADO
 Fiyi	Oceanía	REVISADO
 Francia	Europa	REVISADO
+Galicia	Europa	REVISADO
 Georgia	Europa	REVISADO
 Ghana	África	REVISADO
+Glywysing	Europa	REVISADO
 Gran Ducado de Baden	Europa	REVISADO
 Gran Ducado de Finlandia	Europa	REVISADO
 Gran Ducado de Toscana	Europa	REVISADO
@@ -113,8 +125,10 @@ Granada	América del Norte	REVISADO
 Grecia	Europa	REVISADO
 Guatemala	América del Norte	REVISADO
 Guinea	África	REVISADO
+Guinea Ecuatorial	África	REVISADO
 Guyana	América del Sur	REVISADO
 Haití	América del Norte	REVISADO
+Halicarnaso	Asia	REVISADO
 Hesse-Darmstadt	Europa	REVISADO
 Honduras	América del Norte	REVISADO
 Hong Kong británico	Asia	REVISADO
@@ -133,6 +147,7 @@ Imperio español	Europa	REVISADO
 Imperio otomano	Europa	REVISADO
 Imperio romano	Europa	REVISADO
 Imperio ruso	Europa	REVISADO
+Imperio sasánida	Asia	REVISADO
 Imperio selyúcida	Asia	REVISADO
 Imperio seléucida	Asia	REVISADO
 India	Asia	REVISADO
@@ -175,7 +190,9 @@ Mauricio	África	REVISADO
 Mecklemburgo-Schwerin	Europa	REVISADO
 Mitilene	Europa	REVISADO
 Monarquía Habsburgo	Europa	REVISADO
+Monarquía Hispánica	Europa	REVISADO
 Mongolia	Asia	REVISADO
+Montenegro	Europa	REVISADO
 Mozambique	África	REVISADO
 México	América del Norte	REVISADO
 Namibia	África	REVISADO
@@ -191,6 +208,7 @@ Palestina	Asia	REVISADO
 Panamá	América del Norte	REVISADO
 Paraguay	América del Sur	REVISADO
 Países Bajos	Europa	REVISADO
+Países Bajos Austríacos	Europa	REVISADO
 Países Bajos Borgoñones	Europa	REVISADO
 Perú	América del Sur	REVISADO
 Polonia	Europa	REVISADO
@@ -226,6 +244,7 @@ Reino de Italia	Europa	REVISADO
 Reino de Lombardía-Venecia	Europa	REVISADO
 Reino de Macedonia	Europa	REVISADO
 Reino de Mallorca	Europa	REVISADO
+Reino de Montenegro	Europa	REVISADO
 Reino de Navarra	Europa	REVISADO
 Reino de Nápoles	Europa	REVISADO
 Reino de Polonia (1025-1385)	Europa	REVISADO
@@ -261,6 +280,7 @@ República Social Italiana	Europa	REVISADO
 República Socialista Federativa Soviética de Rusia	Europa	REVISADO
 República Socialista Soviética de Ucrania	Europa	REVISADO
 República Socialista de Bosnia y Herzegovina	Europa	REVISADO
+República Soviética de China	Asia	REVISADO
 República de China	Asia	REVISADO
 República de Egipto	África	REVISADO
 República de Florencia	Europa	REVISADO
@@ -284,6 +304,7 @@ Rusia Soviética	Europa	REVISADO
 Sacro Imperio Romano Germánico	Europa	REVISADO
 Santa Lucía	América del Norte	REVISADO
 Santo Tomé y Príncipe	África	REVISADO
+Schwarzburgo-Sondershausen	Europa	REVISADO
 Segunda República Española	Europa	REVISADO
 Segunda República polaca	Europa	REVISADO
 Senegal	África	REVISADO
@@ -333,4 +354,6 @@ franceses	Europa	REVISADO
 landgraviato de Hesse-Darmstadt	Europa	REVISADO
 ocupación aliada en Alemania	Europa	REVISADO
 reino de Asturias	Europa	REVISADO
+reino de Palmira	Asia	REVISADO
+reino ostrogodo de Italia	Europa	REVISADO
 Éfeso	Asia	REVISADO

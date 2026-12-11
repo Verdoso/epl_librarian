@@ -42,7 +42,7 @@ class ConsultaWikidataTest {
     StringBuilder json = new StringBuilder("{\"nombre\":{\"type\":\"literal\",\"xml:lang\":\"es\",\"value\":\"").append(nombre)
         .append("\"},\"autor\":{\"type\":\"uri\",\"value\":\"http://www.wikidata.org/entity/")
         .append(id)
-        .append("\"},\"escritor\":{\"type\":\"literal\",\"value\":\"")
+        .append("\"},\"principal\":{\"type\":\"literal\",\"value\":\"1\"},\"escritor\":{\"type\":\"literal\",\"value\":\"")
         .append(escritor)
         .append("\"}");
     if (nacionalidad != null) {
@@ -90,6 +90,86 @@ class ConsultaWikidataTest {
         .contains("\"Mercè Rodoreda\"@es");
     assertThat(sparql.split("\"Isaac Asimov\"@es", -1)).as("Los nombres repetidos se buscan una vez")
         .hasSize(2);
+  }
+
+  @Test
+  void construyeConsulta_nombreConVariantes_buscaCadaVarianteEnEtiquetasYAlias() {
+    String sparql = ConsultaWikidata.construyeConsulta(List.of("Braulio Foz y Burges"));
+
+    assertThat(sparql).as("Nombre completo y sin el segundo apellido, en otros idiomas y en los alias")
+        .contains("\"Braulio Foz y Burges\"@ca")
+        .contains("\"Braulio Foz\"@es")
+        .contains("skos:altLabel");
+  }
+
+  /**
+   * Fila de la respuesta SPARQL de un alias, o de una etiqueta en otro idioma.
+   */
+  private static String filaSecundaria(String nombre,
+      String id,
+      boolean escritor,
+      String nacionalidad) {
+    return fila(nombre, id, escritor, nacionalidad, null).replace("\"principal\":{\"type\":\"literal\",\"value\":\"1\"}",
+        "\"principal\":{\"type\":\"literal\",\"value\":\"0\"}");
+  }
+
+  @Test
+  void interpreta_escritorPorEtiquetaYOtroPorAlias_prefiereLaEtiqueta() throws IOException {
+    ResultadoPais resultado = interpretaUno("John Smith", fila("John Smith", "Q1", true, "Reino Unido", null),
+        filaSecundaria("John Smith", "Q2", true, "Canadá"));
+
+    assertThat(resultado).as("La etiqueta principal identifica mejor que un alias")
+        .isEqualTo(new ResultadoPais("Q1", "Reino Unido", EstadoPaisAutor.ENCONTRADO));
+  }
+
+  @Test
+  void interpreta_soloAliasDeEscritor_loEncuentra() throws IOException {
+    ResultadoPais resultado = interpretaUno("Zygmunt Miloszewski", filaSecundaria("Zygmunt Miloszewski", "Q9", true, "Polonia"));
+
+    assertThat(resultado).as("Encontrado por un alias")
+        .isEqualTo(new ResultadoPais("Q9", "Polonia", EstadoPaisAutor.ENCONTRADO));
+  }
+
+  @Test
+  void interpreta_etiquetaNoEscritorYAliasEscritor_prefiereLaEtiqueta() throws IOException {
+    ResultadoPais resultado = interpretaUno("Alex George", fila("Alex George", "Q5", false, null, null),
+        filaSecundaria("Alex George", "Q9", true, "Australia"));
+
+    assertThat(resultado).as("Los alias solo cuentan si nadie tiene esa etiqueta")
+        .isEqualTo(new ResultadoPais("Q5", null, EstadoPaisAutor.NO_ENCONTRADO));
+  }
+
+  @Test
+  void interpreta_etiquetaEnOtroIdioma_loEncuentra() throws IOException {
+    ResultadoPais resultado = interpretaUno("Antoni Olivé", filaSecundaria("Antoni Olivé", "Q7", true, "España"));
+
+    assertThat(resultado.estado()).as("Etiqueta en catalán")
+        .isEqualTo(EstadoPaisAutor.ENCONTRADO);
+  }
+
+  @Test
+  void interpreta_sinSegundoApellidoNoEscritor_noLoUsa() throws IOException {
+    ResultadoPais resultado = interpretaUno("Pablo Tapias y Cantos", fila("Pablo Tapias", "Q3", false, "España", null));
+
+    assertThat(resultado.estado()).as("Una variante parcial solo vale si es escritor")
+        .isEqualTo(EstadoPaisAutor.NO_ENCONTRADO);
+  }
+
+  @Test
+  void interpreta_sinSegundoApellidoEscritor_loEncuentra() throws IOException {
+    ResultadoPais resultado = interpretaUno("Braulio Foz y Burges", fila("Braulio Foz", "Q4", true, "España", null));
+
+    assertThat(resultado).as("Encontrada sin el segundo apellido")
+        .isEqualTo(new ResultadoPais("Q4", "España", EstadoPaisAutor.ENCONTRADO));
+  }
+
+  @Test
+  void interpreta_nombreCompletoYParcial_usaElCompleto() throws IOException {
+    ResultadoPais resultado = interpretaUno("Braulio Foz y Burges", fila("Braulio Foz y Burges", "Q4", true, "España", null),
+        fila("Braulio Foz", "Q8", true, "México", null));
+
+    assertThat(resultado.idWikidata()).as("La variante más fiable manda")
+        .isEqualTo("Q4");
   }
 
   @Test
