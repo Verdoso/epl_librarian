@@ -39,11 +39,11 @@ class DatosLibroServiceIT {
   void setUp() {
     preferencesService = mock(PreferencesService.class);
     when(preferencesService.getDirectorioDatos()).thenReturn(directorioDatos);
-    datosLibroService = new DatosLibroService(preferencesService);
+    datosLibroService = new DatosLibroService(new BaseDatosLibrarian(preferencesService));
   }
 
   private File ficheroBdd() {
-    return new File(directorioDatos, DatosLibroService.NOMBRE_BDD);
+    return new File(directorioDatos, BaseDatosLibrarian.NOMBRE_BDD);
   }
 
   private List<Integer> versionesEsquema() throws SQLException {
@@ -103,12 +103,12 @@ class DatosLibroServiceIT {
   @Test
   void guardar_variasInstancias_creaEsquemaUnaSolaVez() throws SQLException {
     datosLibroService.guardar(UUID_1, null, new DatosLibro(1, null));
-    DatosLibroService otraInstancia = new DatosLibroService(preferencesService);
+    DatosLibroService otraInstancia = new DatosLibroService(new BaseDatosLibrarian(preferencesService));
 
     otraInstancia.guardar(UUID_2, null, new DatosLibro(5, null));
 
     assertThat(versionesEsquema()).as("Cada migración se aplica una sola vez")
-        .containsExactly(1);
+        .containsExactly(1, 2, 3);
     assertThat(otraInstancia.obtener(List.of(UUID_1, UUID_2))).as("Los datos persisten entre instancias")
         .hasSize(2);
   }

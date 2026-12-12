@@ -4,8 +4,8 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.options.AriaRole;
 
 /**
- * Sección de gráficos: una pestaña para los autores, los géneros y los idiomas
- * con más libros.
+ * Sección de gráficos: una pestaña para los autores, los géneros, los idiomas y
+ * los países con más libros.
  */
 public class SeccionGraficos {
 
@@ -22,7 +22,7 @@ public class SeccionGraficos {
   /**
    * Devuelve la pestaña de un gráfico.
    *
-   * @param nombre texto de la pestaña (Autores, Generos o Idiomas)
+   * @param nombre texto de la pestaña (Autores, Generos, Idiomas o Países)
    * @return localizador de la pestaña
    */
   public Locator pestana(String nombre) {
@@ -42,8 +42,8 @@ public class SeccionGraficos {
   /**
    * Devuelve el lienzo de un gráfico.
    *
-   * @param idGrafico identificador del gráfico (autores-chart, generos-chart o
-   *                  idiomas-chart)
+   * @param idGrafico identificador del gráfico (autores-chart, generos-chart,
+   *                  idiomas-chart o paises-chart)
    * @return localizador del lienzo
    */
   public Locator grafico(String idGrafico) {

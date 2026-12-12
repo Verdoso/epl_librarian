@@ -2303,6 +2303,42 @@
         {
           "name": "getNombreNormalizado",
           "parameterTypes": []
+        },
+        {
+          "name": "getPais",
+          "parameterTypes": []
+        },
+        {
+          "name": "getPaisNormalizado",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.greeneyed.epl.librarian.model.CambioPaisAutor",
+      "fields": [
+        {
+          "name": "nombre"
+        },
+        {
+          "name": "pais"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String"
+          ]
+        },
+        {
+          "name": "nombre",
+          "parameterTypes": []
+        },
+        {
+          "name": "pais",
+          "parameterTypes": []
         }
       ]
     },
@@ -2540,6 +2576,27 @@
       ]
     },
     {
+      "type": "org.greeneyed.epl.librarian.model.Pais",
+      "fields": [
+        {
+          "name": "libros"
+        },
+        {
+          "name": "nombre"
+        }
+      ],
+      "methods": [
+        {
+          "name": "libros",
+          "parameterTypes": []
+        },
+        {
+          "name": "nombre",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
       "type": "org.greeneyed.epl.librarian.model.PuedeSerFavorito"
     },
     {
@@ -2547,6 +2604,10 @@
       "methods": [
         {
           "name": "getAutores",
+          "parameterTypes": []
+        },
+        {
+          "name": "getAutoresConPais",
           "parameterTypes": []
         },
         {
@@ -8368,6 +8429,12 @@
   "resources": [
     {
       "glob": "META-INF/build-info.properties"
+    },
+    {
+      "glob": "paises-autores.tsv.gz"
+    },
+    {
+      "glob": "continentes.tsv"
     },
     {
       "glob": "META-INF/maven/org.xerial/sqlite-jdbc/pom.properties"

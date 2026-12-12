@@ -65,6 +65,44 @@ Los tests no usan selectores directamente: pasan por los objetos de página de `
 
 Los tests describen el comportamiento actual, peculiaridades incluidas, que se explican en el Javadoc de cada test.
 
+## Lista inicial de países de los autores
+
+El fichero `src/main/resources/paises-autores.tsv.gz` contiene el país de los autores del catálogo, obtenido de Wikidata. Los autores que tienen nacionalidad en el directorio de autores de ePubLibre tienen esa nacionalidad, con el estado `MANUAL`, porque es una selección manual y más fiable que la búsqueda en Wikidata; se cargaron una sola vez, sin código en el proyecto, y las correcciones posteriores se hacen como cualquier otra corrección manual (ver más abajo). Se incluye en la aplicación para que cada usuario no tenga que buscar todos los autores desde cero: los autores de la lista no se vuelven a buscar, y solo se consultan en Wikidata los nuevos.
+
+Se genera con `GeneradorSemillaPaisesAutores` (en los tests), que lee el backup del catálogo más reciente (`Libros*.epl_bck` del directorio temporal, que deja la aplicación al arrancar) y busca solo los autores que todavía no están en la lista:
+
+```
+mvn -Pcli test-compile exec:java -Dexec.classpathScope=test -Dexec.mainClass=org.greeneyed.epl.librarian.services.GeneradorSemillaPaisesAutores
+```
+
+Opciones (en `-Dexec.args="..."`):
+
+* `--catalogo <fichero>`: backup del catálogo que se usa en lugar del más reciente.
+* `--semilla <fichero>`: lista de partida (por defecto, la de `src/main/resources`).
+* `--salida <fichero>`: dónde se escribe la lista (por defecto, sobre la de partida).
+* `--muestra <n>`: busca solo `n` autores al azar, para probar.
+* `--reintenta`: vuelve a buscar los autores no encontrados o ambiguos.
+* `--continentes <fichero>`: lista de continentes que se completa (por defecto, `src/main/resources/continentes.tsv`).
+* `--pausa <ms>`: pausa entre lotes de consultas (por defecto, 1000).
+
+La lista se guarda cada pocos lotes, así que si se interrumpe se puede volver a lanzar y continúa donde lo dejó.
+
+Para corregir autores de la lista, se arranca la aplicación en desarrollo con la propiedad `-Dactualizar_paises_autores=src/main/resources/paises-autores.tsv.gz` y se fija el país a mano desde la columna País de Autores. La corrección se guarda en la lista con el estado `MANUAL`: el generador no la vuelve a buscar y, en la próxima versión, los usuarios recibirán el país corregido. Si se borra un país corregido, el autor se quita de la lista para que el generador lo vuelva a buscar en Wikidata. Los países nuevos que aparezcan así se añaden a la lista de continentes como cualquier otro (ver la sección siguiente).
+
+## Lista de continentes de los países
+
+El fichero `src/main/resources/continentes.tsv` contiene el continente de cada país de los autores y se incluye en la aplicación. Es un fichero de texto con una línea por país: país, continentes separados por comas (vacío si no tiene) y estado. Tiene prioridad sobre lo que cada usuario encuentre en Wikidata.
+
+* `REVISADO`: revisado a mano. Los países que se extienden por varios continentes se asignan al de su capital (Rusia y la Unión Soviética a Europa, Turquía a Asia, el Imperio otomano a Europa...).
+* `ENCONTRADO` / `NO_ENCONTRADO`: añadido automáticamente desde Wikidata y pendiente de revisar. Al revisarlo, hay que pasarlo a `REVISADO`.
+
+Los países nuevos se añaden de dos maneras:
+
+* Al generar la lista inicial de países de los autores, `GeneradorSemillaPaisesAutores` añade los países que falten.
+* Al arrancar la aplicación en desarrollo con la propiedad `-Dactualizar_continentes=src/main/resources/continentes.tsv`, después de buscar los autores nuevos se añaden al fichero los países de los autores que no estén en él, incluidos los fijados a mano.
+
+Antes de cada versión hay que revisar las líneas que no estén en `REVISADO`: el test `ListaContinentesTest` falla si la lista tiene países sin revisar o si falta algún país de la lista inicial de autores.
+
 ## Referencias
 
 * https://docs.spring.io/spring-boot/docs/current/reference/html/native-image.html

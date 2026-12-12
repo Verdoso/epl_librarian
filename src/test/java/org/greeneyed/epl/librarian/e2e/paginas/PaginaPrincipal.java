@@ -175,6 +175,15 @@ public class PaginaPrincipal {
   }
 
   /**
+   * Devuelve la sección de autores, con la columna de país.
+   *
+   * @return sección de autores
+   */
+  public SeccionAutores autores() {
+    return new SeccionAutores(pagina.locator("#page-wrapper"), pagina);
+  }
+
+  /**
    * Devuelve la sección de gráficos. Debe ser la sección activa.
    *
    * @return objeto de página de los gráficos

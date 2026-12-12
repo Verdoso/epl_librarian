@@ -27,7 +27,9 @@ class GraficosE2EIT extends BaseE2E {
   static Stream<Arguments> pestanas() {
     return Stream.of(Arguments.of("Autores", "autores-chart", "**/librarian/autores?**", "por_pagina=30"),
         Arguments.of("Generos", "generos-chart", "**/librarian/generos?**", "por_pagina=30"),
-        Arguments.of("Idiomas", "idiomas-chart", "**/librarian/idiomas?**", "por_pagina=20"));
+        Arguments.of("Idiomas", "idiomas-chart", "**/librarian/idiomas?**", "por_pagina=20"),
+        Arguments.of("Países", "paises-chart", "**/librarian/paises?**", "por_pagina=20"),
+        Arguments.of("Continentes", "continentes-chart", "**/librarian/continentes?**", "por_pagina=20"));
   }
 
   private SeccionGraficos abreGraficos() {
@@ -51,6 +53,8 @@ class GraficosE2EIT extends BaseE2E {
       String idGrafico,
       String patronPeticion,
       String tamanoPeticion) {
+    // Los gráficos de países y continentes necesitan autores con país
+    estado().asignaPaisesAutores(DatosPruebaE2E.PAISES_AUTORES);
     List<Request> peticiones = registraPeticiones(patronPeticion);
     SeccionGraficos graficos = abreGraficos();
 

@@ -11,6 +11,7 @@
 </template>
 
 <script>
+// Gráfico circular de los elementos con más libros (idiomas, países), del catálogo o de la biblioteca de Calibre
 import axios from "axios";
 import { Doughnut } from 'vue-chartjs'
 import Chart from 'chart.js/auto';
@@ -25,7 +26,21 @@ export default {
   props: {
     chartId: {
       type: String,
-      default: 'idiomas-chart'
+      required: true
+    },
+    // URL de los elementos con más libros del catálogo
+    urlCatalogo: {
+      type: String,
+      required: true
+    },
+    // URL de los elementos con más libros de la biblioteca de Calibre
+    urlCalibre: {
+      type: String,
+      required: true
+    },
+    porPagina: {
+      type: Number,
+      default: 20
     },
     datasetIdKey: {
       type: String,
@@ -138,10 +153,9 @@ export default {
         `orden=POR_LIBROS`,
         `numero_pagina=1`,
         `desc=true`,
-        `por_pagina=20`,
-        `favoritos_idiomas=false`
+        `por_pagina=${this.porPagina}`
       ].join("&");
-      let url = this.calibre ? 'top_idiomas_propios' : '/librarian/idiomas';
+      let url = this.calibre ? this.urlCalibre : this.urlCatalogo;
       axios.get(`${url}?${params}`)
         .then(({ data }) => {
           // vue-chartjs solo redibuja el gráfico si recibe un objeto de datos nuevo

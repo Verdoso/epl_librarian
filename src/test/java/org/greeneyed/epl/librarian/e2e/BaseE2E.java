@@ -9,6 +9,7 @@ import java.util.regex.Pattern;
 
 import org.greeneyed.epl.librarian.e2e.paginas.PaginaPrincipal;
 import org.greeneyed.epl.librarian.services.BibliotecaService;
+import org.greeneyed.epl.librarian.services.PaisesAutoresRepositorio;
 import org.greeneyed.epl.librarian.services.PreferencesService;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -55,6 +56,9 @@ public abstract class BaseE2E {
   @Autowired
   private BibliotecaService bibliotecaService;
 
+  @Autowired
+  private PaisesAutoresRepositorio paisesAutoresRepositorio;
+
   private EstadoAplicacionE2E estado;
 
   @BeforeAll
@@ -66,7 +70,7 @@ public abstract class BaseE2E {
 
   @BeforeEach
   void restableceEstado() {
-    estado = new EstadoAplicacionE2E(preferencesService, bibliotecaService);
+    estado = new EstadoAplicacionE2E(preferencesService, bibliotecaService, paisesAutoresRepositorio);
     estado.restablece();
   }
 
@@ -88,6 +92,16 @@ public abstract class BaseE2E {
    */
   protected PreferencesService preferencias() {
     return preferencesService;
+  }
+
+  /**
+   * Devuelve el repositorio de los países de los autores, para comprobar qué ha
+   * guardado la interfaz.
+   *
+   * @return repositorio de la aplicación arrancada
+   */
+  protected PaisesAutoresRepositorio paisesAutores() {
+    return paisesAutoresRepositorio;
   }
 
   /**

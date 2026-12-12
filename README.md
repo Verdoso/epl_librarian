@@ -76,6 +76,15 @@ A partir de la versión 1.17.30, EPL Librarian consulta este mismo README en Git
 
 ![Botón que indica que hay una nueva versión publicada](https://raw.githubusercontent.com/Verdoso/epl_librarian/master/docs/NuevaVersion.PNG)
 
+## País de los autores
+EPL Librarian busca en [Wikidata](https://www.wikidata.org) el país de los autores a partir de su nombre, ya que ni el catálogo de ePubLibre ni Calibre lo incluyen. La búsqueda se hace en segundo plano, por lotes y empezando por los autores que tenemos en Calibre y los favoritos, y su resultado se guarda en el fichero `librarian.db`, junto a las preferencias, de manera que solo se busca una vez cada autor. Además, el programa incluye una lista inicial con el país de los autores del catálogo, sacado de la nacionalidad que indica el [directorio de autores de ePubLibre](https://www.epublibre.org/directorio/index/autores) o, si no la indica, de Wikidata, así que solo se buscan en Wikidata los autores nuevos que no están en ella. El nombre se busca tal cual y normalizado (por ejemplo, «Mª» como «María» o «J.R.R.» como «J. R. R.»), primero como nombre principal de la persona y, si no hay nadie con ese nombre, también entre sus otros nombres y en otros idiomas, lo que permite encontrar autores que firman con seudónimo. Los autores que no se encuentran, o que tienen homónimos y no se puede saber cuál es (si uno de ellos tiene muchos más artículos en Wikipedia que los demás, se elige ese), se vuelven a buscar pasados 90 días.
+
+El país aparece en la lista de autores, donde se puede filtrar y ordenar por él, y en un gráfico de libros por país. Como la búsqueda es por nombre, puede fallar: con el lápiz de la columna País podemos fijarlo a mano, y la búsqueda automática ya no lo cambiará. Si lo dejamos vacío, se vuelve al país de la lista inicial o de la búsqueda automática.
+
+En los gráficos también podemos ver los libros por continente, según el país de sus autores. El programa incluye una lista revisada con el continente de cada país; el de los países que no están en ella se busca en Wikidata a partir de los autores de ese país. Los países que se extienden por varios continentes están asignados al de su capital (por ejemplo, Rusia a Europa y Turquía a Asia), pero los que se encuentran en Wikidata cuentan en todos sus continentes hasta que se incluyen en la lista.
+
+A Wikidata solo se envían los nombres de los autores y, para buscar los continentes, sus identificadores de Wikidata. Si no queremos que el programa acceda a Wikidata, podemos añadir la propiedad ```-Dbuscar_paises_autores=false``` al arranque.
+
 
 ## Uso avanzado
 * En caso de que no queramos que intente descargarse una versión nueva de la biblioteca de ePubLibre, podemos añadir al arrancar la propiedad ```-Ddescarga_epl=false```. En ese caso intentará usar el backup o el fichero descargado manualmente, pero en ningún caso intentará acceder a ePubLibre.

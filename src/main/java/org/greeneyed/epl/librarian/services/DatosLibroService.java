@@ -1,12 +1,9 @@
 package org.greeneyed.epl.librarian.services;
 
-import java.io.File;
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.sql.Types;
 import java.time.LocalDateTime;
 import java.util.Collection;
@@ -23,32 +20,15 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Guarda los datos propios de los libros (puntuación y notas) en una base de
- * datos SQLite de la aplicación, en el mismo directorio que las preferencias.
- * La base de datos de Calibre no se modifica. La base de datos se crea la
- * primera vez que se guarda algo.
+ * Guarda los datos propios de los libros (puntuación y notas) en la base de
+ * datos de la aplicación ({@link BaseDatosLibrarian}). La base de datos de
+ * Calibre no se modifica. La base de datos se crea la primera vez que se guarda
+ * algo.
  */
 @Service
 @Slf4j
 @RequiredArgsConstructor(onConstructor = @__({ @Autowired }))
 public class DatosLibroService {
-
-  static final String NOMBRE_BDD = "librarian.db";
-
-  /** Sentencias que llevan el esquema de cada versión a la siguiente. */
-  private static final List<String> MIGRACIONES = List.of("""
-      CREATE TABLE IF NOT EXISTS datos_libro (
-        uuid_calibre TEXT PRIMARY KEY,
-        id_epl INTEGER,
-        puntuacion INTEGER,
-        notas TEXT,
-        actualizado TEXT NOT NULL
-      )
-      """);
-
-  private static final String CREA_VERSION_ESQUEMA = "CREATE TABLE IF NOT EXISTS version_esquema (version INTEGER NOT NULL)";
-  private static final String LEE_VERSION_ESQUEMA = "SELECT MAX(version) FROM version_esquema";
-  private static final String GUARDA_VERSION_ESQUEMA = "INSERT INTO version_esquema (version) VALUES (?)";
 
   private static final String LEE_TODOS_LOS_DATOS = "SELECT uuid_calibre, puntuacion, notas FROM datos_libro";
   private static final String LEE_DATOS = LEE_TODOS_LOS_DATOS + " WHERE uuid_calibre IN (%s)";
@@ -74,9 +54,7 @@ public class DatosLibroService {
     }
   }
 
-  private final PreferencesService preferencesService;
-
-  private boolean esquemaActualizado = false;
+  private final BaseDatosLibrarian baseDatos;
 
   /**
    * Devuelve los datos propios guardados de los libros indicados.
@@ -102,11 +80,11 @@ public class DatosLibroService {
 
   private Map<String, DatosLibro> lee(String sentencia,
       Collection<String> uuids) {
-    if (!ficheroBdd().exists()) {
+    if (!baseDatos.existe()) {
       return Collections.emptyMap();
     }
     Map<String, DatosLibro> datos = new HashMap<>();
-    try (Connection con = conexion(); PreparedStatement ps = con.prepareStatement(sentencia)) {
+    try (Connection con = baseDatos.conexion(); PreparedStatement ps = con.prepareStatement(sentencia)) {
       int indice = 1;
       for (String uuid : uuids) {
         ps.setString(indice++, uuid);
@@ -139,7 +117,7 @@ public class DatosLibroService {
       Integer idEpl,
       DatosLibro datos) {
     DatosLibro normalizados = normaliza(datos);
-    try (Connection con = conexion()) {
+    try (Connection con = baseDatos.conexion()) {
       if (normalizados.isVacio()) {
         borra(con, uuid);
         return null;
@@ -208,55 +186,6 @@ public class DatosLibroService {
       ps.setNull(indice, Types.INTEGER);
     } else {
       ps.setInt(indice, valor);
-    }
-  }
-
-  private File ficheroBdd() {
-    return new File(preferencesService.getDirectorioDatos(), NOMBRE_BDD);
-  }
-
-  private Connection conexion() throws SQLException {
-    File fichero = ficheroBdd();
-    if (!fichero.getParentFile()
-        .exists()
-        && !fichero.getParentFile()
-            .mkdirs()) {
-      throw new SQLException("No se ha podido crear el directorio " + fichero.getParent());
-    }
-    Connection con = DriverManager.getConnection("jdbc:sqlite:" + fichero.getAbsolutePath());
-    try {
-      actualizaEsquema(con);
-    } catch (SQLException e) {
-      con.close();
-      throw e;
-    }
-    return con;
-  }
-
-  private synchronized void actualizaEsquema(Connection con) throws SQLException {
-    if (esquemaActualizado) {
-      return;
-    }
-    try (Statement st = con.createStatement()) {
-      st.executeUpdate(CREA_VERSION_ESQUEMA);
-      int version;
-      try (ResultSet rs = st.executeQuery(LEE_VERSION_ESQUEMA)) {
-        version = rs.next() ? rs.getInt(1) : 0;
-      }
-      for (int siguiente = version; siguiente < MIGRACIONES.size(); siguiente++) {
-        st.executeUpdate(MIGRACIONES.get(siguiente));
-        guardaVersion(con, siguiente + 1);
-        log.info("Esquema de {} actualizado a la versión {}", NOMBRE_BDD, siguiente + 1);
-      }
-    }
-    esquemaActualizado = true;
-  }
-
-  private static void guardaVersion(Connection con,
-      int version) throws SQLException {
-    try (PreparedStatement ps = con.prepareStatement(GUARDA_VERSION_ESQUEMA)) {
-      ps.setInt(1, version);
-      ps.executeUpdate();
     }
   }
 }

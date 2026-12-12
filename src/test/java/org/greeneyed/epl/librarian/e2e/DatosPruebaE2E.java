@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.IntStream;
 
 import org.greeneyed.epl.librarian.services.EplCSVProcessor.LibroCSV;
@@ -63,6 +64,16 @@ public final class DatosPruebaE2E {
   private static final String ASIMOV = "Isaac Asimov";
   private static final String CIENCIA_FICCION = "Ciencia ficción";
   private static final String NOVELA = "Novela";
+
+  /**
+   * Países de algunos autores, para las pruebas de la columna y el gráfico de
+   * países.
+   */
+  public static final Map<String, String> PAISES_AUTORES = Map.of(RODOREDA, "España", ASIMOV, "Estados Unidos, Rusia", HERBERT, "Estados Unidos",
+      "Gabriel García Márquez", "Colombia");
+
+  /** Autores con libros y país conocido en {@link #PAISES_AUTORES}. */
+  public static final int TOTAL_AUTORES_CON_PAIS = 4;
 
   private DatosPruebaE2E() {
   }

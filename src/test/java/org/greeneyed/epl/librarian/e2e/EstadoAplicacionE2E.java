@@ -1,8 +1,10 @@
 package org.greeneyed.epl.librarian.e2e;
 
+import java.util.Map;
 import java.util.Set;
 
 import org.greeneyed.epl.librarian.services.BibliotecaService;
+import org.greeneyed.epl.librarian.services.PaisesAutoresRepositorio;
 import org.greeneyed.epl.librarian.services.EplCSVProcessor.UpdateSpec;
 import org.greeneyed.epl.librarian.services.PreferencesService;
 
@@ -21,10 +23,16 @@ public class EstadoAplicacionE2E {
 
   private final BibliotecaService bibliotecaService;
 
+  private final PaisesAutoresRepositorio paisesAutoresRepositorio;
+
   /**
-   * Restablece las preferencias y vuelve a cargar la biblioteca de prueba.
+   * Restablece las preferencias, borra los países guardados de los autores y
+   * vuelve a cargar la biblioteca de prueba.
    */
   public void restablece() {
+    paisesAutoresRepositorio.leeTodos()
+        .keySet()
+        .forEach(paisesAutoresRepositorio::borra);
     restableceFavoritos();
     restableceMarcados();
     preferencesService.getDescartadosOcultos()
@@ -41,6 +49,16 @@ public class EstadoAplicacionE2E {
   public void marcaAutoresFavoritos(String... autores) {
     preferencesService.actualizarAutoresPreferidos(Set.of(autores), Set.of());
     bibliotecaService.actualizaAutoresPreferidos(preferencesService.getAutoresPreferidos());
+  }
+
+  /**
+   * Asigna el país a los autores indicados, como si se hubiera encontrado en
+   * Wikidata.
+   *
+   * @param paises país de cada autor, por nombre
+   */
+  public void asignaPaisesAutores(Map<String, String> paises) {
+    bibliotecaService.asignaPaisesAutores(paises);
   }
 
   /**

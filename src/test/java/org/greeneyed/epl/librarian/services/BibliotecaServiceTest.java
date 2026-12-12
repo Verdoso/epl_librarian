@@ -24,6 +24,7 @@ import org.greeneyed.epl.librarian.model.Idioma;
 import org.greeneyed.epl.librarian.model.Libro;
 import org.greeneyed.epl.librarian.model.LibroCalibre;
 import org.greeneyed.epl.librarian.model.Pagina;
+import org.greeneyed.epl.librarian.model.Pais;
 import org.greeneyed.epl.librarian.model.Sumario;
 import org.greeneyed.epl.librarian.services.BibliotecaService.AUTOR_ORDERING;
 import org.greeneyed.epl.librarian.services.BibliotecaService.BOOK_ORDERING;
@@ -45,6 +46,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.context.ApplicationEventPublisher;
 
 /**
  * Tests unitarios de {@link BibliotecaService} con una biblioteca pequeña en
@@ -70,12 +72,15 @@ class BibliotecaServiceTest {
   @Mock
   private DatosLibroService datosLibroService;
 
+  @Mock
+  private ApplicationEventPublisher publicadorEventos;
+
   private BibliotecaService bibliotecaService;
 
   @BeforeEach
   void setUp() {
     bibliotecaService = new BibliotecaService(Mappers.getMapper(MapperService.class), preferencesService, calibreService, versionService,
-        datosLibroService);
+        datosLibroService, publicadorEventos);
     bibliotecaService.postConstruct();
   }
 
@@ -945,5 +950,175 @@ class BibliotecaServiceTest {
     assertThat(pagina.getResults()).extracting(Genero::getNombre, Genero::getLibrosCalibre)
         .as("Primero el que tiene más libros en Calibre")
         .containsExactly(tuple("Terror", 2), tuple("Humor", 1));
+  }
+
+  private void asignaPaisesDePrueba() {
+    bibliotecaService.asignaPaisesAutores(Map.of("Patrick Rothfuss", "Estados Unidos", "Terry Pratchett", "Reino Unido", "Neil Gaiman",
+        "Reino Unido, Estados Unidos", "Mercè Rodoreda", "España"));
+  }
+
+  private Pagina<Autor> paginaAutoresPorPais(String filtroPais,
+      boolean reversed) {
+    return bibliotecaService.paginaAutor(new BusquedaElemento<>(1, 10, AUTOR_ORDERING.POR_PAIS, reversed, false, null, Autor.AUTOR_PAIS, filtroPais));
+  }
+
+  @Test
+  void updateCalibre_autoresRecopilados_publicaEventoDeAutoresRecopilados() {
+    cargaBiblioteca();
+
+    verify(publicadorEventos).publishEvent(any(AutoresRecopiladosEvent.class));
+  }
+
+  @Test
+  void asignaPaisesAutores_paisesConocidos_asignaPaisYCuentaAutoresConPaisEnSumario() {
+    cargaBiblioteca();
+
+    bibliotecaService.asignaPaisesAutores(Map.of("Patrick Rothfuss", "Estados Unidos", "Autor inexistente", "Francia"));
+
+    assertThat(bibliotecaService.getAutores()).as("Solo cambia el autor con país")
+        .extracting(Autor::getNombre, Autor::getPais)
+        .contains(tuple("Patrick Rothfuss", "Estados Unidos"), tuple("Mercè Rodoreda", null));
+    assertThat(bibliotecaService.getSumario()
+        .getAutoresConPais()).as("Autores con país en el sumario")
+        .isEqualTo(1);
+  }
+
+  @Test
+  void asignaPaisesAutores_paisNulo_quitaElPais() {
+    cargaBiblioteca();
+    asignaPaisesDePrueba();
+    Map<String, String> sinPais = new java.util.HashMap<>();
+    sinPais.put("Mercè Rodoreda", null);
+
+    bibliotecaService.asignaPaisesAutores(sinPais);
+
+    assertThat(bibliotecaService.getAutores()).as("El país nulo lo quita")
+        .filteredOn(autor -> "Mercè Rodoreda".equals(autor.getNombre()))
+        .extracting(Autor::getPais)
+        .containsOnlyNulls();
+  }
+
+  @Test
+  void paginaAutor_filtroPaisSinAcentos_devuelveAutoresDeEsePais() {
+    cargaBiblioteca();
+    asignaPaisesDePrueba();
+
+    Pagina<Autor> pagina = paginaAutoresPorPais("espana", false);
+
+    assertThat(pagina.getResults()).as("El filtro de país ignora acentos y mayúsculas")
+        .extracting(Autor::getNombre)
+        .containsExactly("Mercè Rodoreda");
+  }
+
+  @Test
+  void paginaAutor_filtroPaisConVariosPaises_encuentraCualquieraDeEllos() {
+    cargaBiblioteca();
+    asignaPaisesDePrueba();
+
+    Pagina<Autor> pagina = paginaAutoresPorPais("Estados Unidos", false);
+
+    assertThat(pagina.getResults()).as("Un autor con varios países aparece en cada uno")
+        .extracting(Autor::getNombre)
+        .containsExactlyInAnyOrder("Patrick Rothfuss", "Neil Gaiman");
+  }
+
+  @Test
+  void paginaAutor_ordenPorPaisDescendente_ordenaPorPaisYNombre() {
+    cargaBiblioteca();
+    asignaPaisesDePrueba();
+
+    Pagina<Autor> pagina = paginaAutoresPorPais(null, true);
+
+    assertThat(pagina.getResults()).as("Orden descendente por el texto del país: «reino unido, estados unidos» va antes que «reino unido»")
+        .extracting(Autor::getNombre)
+        .containsExactly("Neil Gaiman", "Terry Pratchett", "Patrick Rothfuss", "Mercè Rodoreda");
+  }
+
+  @Test
+  void getPaises_catalogo_cuentaCadaLibroUnaVezPorPais() {
+    cargaBiblioteca();
+    asignaPaisesDePrueba();
+
+    Pagina<Pais> paises = bibliotecaService.getPaises(10, false);
+
+    assertThat(paises.getResults()).as("Good Omens cuenta una vez en Reino Unido aunque tenga dos autores británicos")
+        .containsExactly(new Pais("Estados Unidos", 3), new Pais("España", 1), new Pais("Reino Unido", 1));
+  }
+
+  @Test
+  void getPaises_soloEnCalibre_cuentaSoloLosLibrosDeCalibre() {
+    cargaBibliotecaConCalibre(Set.of(3));
+    asignaPaisesDePrueba();
+
+    Pagina<Pais> paises = bibliotecaService.getPaises(10, true);
+
+    assertThat(paises.getResults()).as("Solo cuenta Good Omens, que está en Calibre")
+        .containsExactly(new Pais("Estados Unidos", 1), new Pais("Reino Unido", 1));
+  }
+
+  @Test
+  void getPaises_limite_devuelveLosPaisesConMasLibros() {
+    cargaBiblioteca();
+    asignaPaisesDePrueba();
+
+    assertThat(bibliotecaService.getPaises(1, false)
+        .getResults()).as("Solo el país con más libros")
+        .containsExactly(new Pais("Estados Unidos", 3));
+  }
+
+  @Test
+  void nombresAutoresPorPrioridad_autoresDeCalibreYFavoritos_vanPrimero() {
+    when(preferencesService.getAutoresPreferidos()).thenReturn(Set.of("Mercè Rodoreda"));
+    when(calibreService.updateLibros(any())).thenReturn(List.of(new LibroCalibre(9, "Libro de Calibre", "Autora de Calibre", "Español", List.of()),
+        new LibroCalibre(10, "Anónimo", "AA. VV.", "Español", List.of())));
+    cargaBiblioteca();
+
+    assertThat(bibliotecaService.nombresAutoresPorPrioridad()).as("Primero Calibre y favoritos, después por libros, sin AA. VV.")
+        .containsExactly("Mercè Rodoreda", "Autora de Calibre", "Patrick Rothfuss", "Neil Gaiman", "Terry Pratchett");
+  }
+
+  @Test
+  void existeAutor_nombreExactoODesconocido_indicaSiExiste() {
+    cargaBiblioteca();
+
+    assertThat(bibliotecaService.existeAutor("Mercè Rodoreda")).as("Autor de la biblioteca")
+        .isTrue();
+    assertThat(bibliotecaService.existeAutor("merce rodoreda")).as("El nombre ha de ser exacto")
+        .isFalse();
+  }
+
+  @Test
+  void getContinentes_catalogo_cuentaCadaLibroUnaVezPorContinente() {
+    cargaBiblioteca();
+    asignaPaisesDePrueba();
+    bibliotecaService.asignaContinentesPaises(
+        Map.of("Estados Unidos", List.of("América del Norte"), "Reino Unido", List.of("Europa"), "España", List.of("Europa")));
+
+    Pagina<Pais> continentes = bibliotecaService.getContinentes(10, false);
+
+    assertThat(continentes.getResults()).as("Good Omens cuenta una vez en cada continente de sus autores")
+        .containsExactly(new Pais("América del Norte", 3), new Pais("Europa", 2));
+  }
+
+  @Test
+  void getContinentes_paisSinContinente_noCuentaSusLibros() {
+    cargaBiblioteca();
+    asignaPaisesDePrueba();
+    bibliotecaService.asignaContinentesPaises(Map.of("España", List.of("Europa")));
+
+    assertThat(bibliotecaService.getContinentes(10, false)
+        .getResults()).as("Solo cuentan los países con continente conocido")
+        .containsExactly(new Pais("Europa", 1));
+  }
+
+  @Test
+  void getContinentes_soloEnCalibre_cuentaSoloLosLibrosDeCalibre() {
+    cargaBibliotecaConCalibre(Set.of(3));
+    asignaPaisesDePrueba();
+    bibliotecaService.asignaContinentesPaises(Map.of("Estados Unidos", List.of("América del Norte"), "Reino Unido", List.of("Europa")));
+
+    assertThat(bibliotecaService.getContinentes(10, true)
+        .getResults()).as("Solo cuenta Good Omens, que está en Calibre")
+        .containsExactly(new Pais("América del Norte", 1), new Pais("Europa", 1));
   }
 }

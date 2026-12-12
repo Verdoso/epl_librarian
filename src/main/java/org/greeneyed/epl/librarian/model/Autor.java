@@ -15,6 +15,7 @@ public class Autor implements PuedeSerFavorito {
   private static final String AUTOR_FAVORITO_PARAM = "autorFAVORITO";
   private static final String AUTOR_LIBROS_PARAM = "autorLIBROS";
   private static final String AUTOR_LIBROS_CALIBRE_PARAM = "autorLIBROS_CALIBRE";
+  private static final String AUTOR_PAIS_PARAM = "autorPAIS";
 
   public static final SimpleAttribute<Autor, String> AUTOR_ID = attribute(Autor.class, String.class, AUTOR_ID_PARAM, Autor::getNombre);
 
@@ -25,6 +26,8 @@ public class Autor implements PuedeSerFavorito {
   public static final SimpleAttribute<Autor, Integer> AUTOR_LIBROS = attribute(Autor.class, Integer.class, AUTOR_LIBROS_PARAM, Autor::getLibros);
   public static final SimpleAttribute<Autor, Integer> AUTOR_LIBROS_CALIBRE = attribute(Autor.class, Integer.class, AUTOR_LIBROS_CALIBRE_PARAM,
       Autor::getLibrosCalibre);
+  /** País normalizado del autor; vacío si no se conoce. */
+  public static final SimpleAttribute<Autor, String> AUTOR_PAIS = attribute(Autor.class, String.class, AUTOR_PAIS_PARAM, Autor::getPaisNormalizado);
 
   @EqualsAndHashCode.Include
   private final String nombre;
@@ -34,6 +37,9 @@ public class Autor implements PuedeSerFavorito {
   private final int librosCalibre;
 
   private Boolean favorito = Boolean.FALSE;
+
+  /** País o países del autor separados por comas, o nulo si no se conoce. */
+  private String pais;
 
   /**
    * Crea un autor sin libros en Calibre.
@@ -64,6 +70,16 @@ public class Autor implements PuedeSerFavorito {
 
   public String getNombreNormalizado() {
     return Libro.flattenToAscii(nombre);
+  }
+
+  /**
+   * Devuelve el país normalizado para buscar y ordenar: sin acentos y en
+   * minúsculas.
+   *
+   * @return país normalizado, o una cadena vacía si no se conoce
+   */
+  public String getPaisNormalizado() {
+    return pais == null ? "" : Libro.flattenToAscii(pais);
   }
 
   /**
