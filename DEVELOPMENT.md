@@ -67,7 +67,7 @@ Los tests describen el comportamiento actual, peculiaridades incluidas, que se e
 
 ## Lista inicial de países de los autores
 
-El fichero `src/main/resources/paises-autores.tsv.gz` contiene el país de los autores del catálogo, obtenido de Wikidata. Se incluye en la aplicación para que cada usuario no tenga que buscar todos los autores desde cero: los autores de la lista no se vuelven a buscar, y solo se consultan en Wikidata los nuevos.
+El fichero `src/main/resources/paises-autores.tsv.gz` contiene el país de los autores del catálogo, obtenido de Wikidata. Los autores que tienen nacionalidad en el directorio de autores de ePubLibre tienen esa nacionalidad, con el estado `MANUAL`, porque es una selección manual y más fiable que la búsqueda en Wikidata; se cargaron una sola vez, sin código en el proyecto, y las correcciones posteriores se hacen como cualquier otra corrección manual (ver más abajo). Se incluye en la aplicación para que cada usuario no tenga que buscar todos los autores desde cero: los autores de la lista no se vuelven a buscar, y solo se consultan en Wikidata los nuevos.
 
 Se genera con `GeneradorSemillaPaisesAutores` (en los tests), que lee el backup del catálogo más reciente (`Libros*.epl_bck` del directorio temporal, que deja la aplicación al arrancar) y busca solo los autores que todavía no están en la lista:
 
